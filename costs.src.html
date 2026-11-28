@@ -14,7 +14,6 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="stylesheet" href="costs.css">
-<link rel="stylesheet" href="two.css">
 </head>
 <body>
 <div id="app">
@@ -22,24 +21,31 @@
   <div class="brand"><h1>تكاليف الموالح</h1><span class="sub">تكلفة طن الموالح الصافي ظهر الحاوية</span></div>
   <div class="tr"><span id="net" class="net"></span><span id="ls" class="ls"></span></div>
  </header>
- <!-- v2.7.0: ترتيب الشكل بس (طلب أمير «ورتب كمان التكاليف الشكل») — نفس الخانات ونفس الحساب -->
- <div id="stick" class="stick" role="button" tabindex="0" aria-label="النتيجة"></div>
- <section class="card cg" id="g1">
-  <h2 class="cn"><i>①</i> الصنف وسعر الخام</h2>
+ <!-- v2.8.1: صفحة التكاليف بس — مدخلات التكلفة والنتيجة للصنف/العبوة. القرار والصوافي في صفحاتهم. الخانات زي ما هي. -->
+ <section class="card" id="gOut">
+  <h2>النتيجة</h2>
+  <div class="hint flow">التكلفة من هنا بتروح تلقائي لتكلفة الطن في الصوافي وللقرار — من غير ما تكتبها هناك.</div>
+  <section class="sum" id="sum"></section>
+  <section id="mojmal"></section>
+  <div class="actions">
+   <button class="btn pri" id="bReport">عرض التقرير</button>
+   <button class="btn" id="bShare">PDF / واتساب</button>
+   <button class="btn" id="bPrint">طباعة</button>
+  </div>
+  <details class="adv" id="advCmp"><summary>مقارنة العبوات</summary><section id="cmp"></section></details>
+  <details class="adv" id="advDet"><summary>التفاصيل خطوة بخطوة</summary><section id="detail"></section></details>
+ </section>
+ <section class="card" id="gIn">
+  <h2>الصنف والعبوة</h2>
+  <div class="lblrow">الصنف</div>
   <nav id="vars" class="vars" aria-label="الصنف"></nav>
   <div id="notice" class="notice" hidden></div>
-  <div class="grid" id="inputs"></div>
- </section>
- <section class="card cg" id="g2">
-  <h2 class="cn"><i>②</i> الفرز والهالك</h2>
-  <div class="grid" id="inputs2"></div>
- </section>
- <details class="card adv big smwrap" id="advSm"><summary>محلي سوبرماركت <small>فرزة مقاسات صغيرة في صندوق</small> <b id="smSum"></b></summary><section class="smcard" id="smCard" hidden></section></details>
- <section class="card cg" id="g3">
-  <h2 class="cn"><i>③</i> العبوات والخلطة</h2>
   <div class="lblrow">العبوة <small>اختار واحدة أو أكتر للخلطة</small></div>
   <nav id="pkgs" class="vars" aria-label="العبوة"></nav>
+  <div class="grid" id="inputs"></div>
+  <div class="grid" id="inputs2"></div>
   <div class="grid" id="inputs3"></div>
+  <details class="adv smwrap" id="advSm"><summary>محلي سوبرماركت <small>فرزة مقاسات صغيرة في صندوق</small> <b id="smSum"></b></summary><section class="smcard" id="smCard" hidden></section></details>
   <details class="adv" id="advPk">
    <summary>أسعار العبوات <small>السعر · الصافي · صندوق/باليت</small></summary>
    <div id="pkt"></div>
@@ -58,9 +64,6 @@
     </div>
    </div>
   </details>
- </section>
- <section class="card cg" id="g4">
-  <h2 class="cn"><i>④</i> المستلزمات والغسيل</h2>
   <details class="adv" id="advSup">
    <summary>مستلزمات الإنتاج <small>ج / طن صافي</small> <b class="num" id="supSum"></b></summary>
    <div id="supt"></div>
@@ -71,19 +74,6 @@
    <button class="btn ghost wide" id="bAddVar">+ إضافة صنف</button>
   </details>
  </section>
- <section class="cg5" id="g5">
-  <h2 class="cn top"><i>⑤</i> النتيجة</h2>
-  <section class="card sum" id="sum"></section>
-  <section class="card" id="mojmal"></section>
-  <div class="actions">
-   <button class="btn pri" id="bReport">عرض التقرير</button>
-   <button class="btn" id="bShare">PDF / واتساب</button>
-   <button class="btn" id="bPrint">طباعة</button>
-  </div>
-  <details class="card adv big" id="advCmp"><summary>مقارنة العبوات</summary><section id="cmp"></section></details>
-  <details class="card adv big" id="advDet"><summary>التفاصيل خطوة بخطوة</summary><section id="detail"></section></details>
- </section>
- <section class="card two-card" id="costsDec"></section>
  <section class="card tools">
   <button class="btn ghost" id="bCostsImport">استيراد من برنامج التكاليف القديم</button>
   <button class="btn ghost" id="bCostsExport">تصدير بيانات التكاليف</button>
@@ -105,19 +95,12 @@
 <script src="nav.js?v=231"></script>
 <script src="costs-core.js?v=231"></script>
 <script src="pdf-share.js"></script>
-<script src="costs-app.js?v=270"></script>
-<script src="ship-cont.js?v=280"></script>
+<script src="costs-app.js?v=281"></script>
 <script src="be-core.js?v=280"></script>
 <script src="costs-io.js?v=230"></script>
-<script src="exp-migrate.js?v=201"></script>
-<script src="safi-fresh.js?v=210"></script>
-<script src="safi-autocost.js?v=240"></script>
-<script src="be-ship.js?v=280"></script>
-<script src="be-two.js?v=280"></script>
-<script src="costs-two.js?v=280"></script>
-<script src="costs-layout.js?v=270"></script>
+<script src="costs-layout.js?v=281"></script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=280').then(function(r){r.update&&r.update().catch(function(){});setInterval(function(){r.update().catch(function(){})},3600000)}).catch(function(){});var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=281').then(function(r){r.update&&r.update().catch(function(){});setInterval(function(){r.update().catch(function(){})},3600000)}).catch(function(){});var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})})}
 </script>
 </body>
 </html>

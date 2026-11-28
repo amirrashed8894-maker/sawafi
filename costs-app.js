@@ -1,5 +1,5 @@
 /* تكاليف الموالح — الواجهة والتقرير (v2.2.0: + محلي سوبرماركت بدل جزء من الفرزة، calcX في costs-core.js). الحساب كله من calc() الأصلية في core.js */
-const VER='2.7.0';
+const VER='2.8.1';
 /* calcX = calc الأصلية + فرق السوبرماركت (لو النسبة صفر = calc بالظبط). لو ملف قديم في الكاش من غير calcX، نرجع لـ calc */
 const CALC=typeof calcMix==='function'?calcMix:(typeof calcX==='function'?calcX:calc);const SMON=()=>typeof smState==='function';
 /* تحميل البيانات المحفوظة — نفس مفتاح وشكل وتحويل البرنامج الأصلي (منسوخ حرفيًا) */
@@ -117,11 +117,7 @@ function refreshMixNums(r){const host=$('#mix');if(!host||!r||!r.mix)return;
  host.querySelectorAll('.mixr').forEach(row=>{const inp=row.querySelector('[data-mixpal],[data-mixnet]');if(!inp)return;const i=+(inp.dataset.mixpal||inp.dataset.mixnet);const x=r.mix.rows.find(z=>z.i===i);if(!x)return;
   const q=row.querySelector('.mixq');if(q)q.innerHTML='<span class="num">'+f(x.net/1000,2)+' طن</span><span class="num">'+f(x.pct,1)+'%</span>'});
  const s=host.querySelector('.mixsum');if(s){const gap=Math.abs((r.mix.totNet||0)-S.net);s.innerHTML='الموزّع '+N(f((r.mix.totNet||0)/1000,2))+' طن من الحاوية '+N(f(S.net/1000,2))+' طن'+(r.mix.totPal?' · '+N(f(r.mix.totPal,0))+' باليت':'')+(gap>1?' <em>قرّب التوزيع من صافي الحاوية</em>':'')}}
-function renderDecBlend(r){let n=$('#decBlend');const host=$('#costsDec');
- if(!(r&&r.mix)){if(n)n.remove();return}
- if(!n){n=document.createElement('div');n.id='decBlend';n.className='decblend';if(host)host.parentNode.insertBefore(n,host);else return}
- const u=S.usd;
- n.innerHTML='<b>القرار على تكلفة الخلطة المرجّحة</b> — طن '+N(f(r.ton))+' ج / $'+N(f(r.ton/u))+' · كيلو '+N(f(r.kg))+' ج · الحاوية '+N(f(r.cont))+' ج. أرقام «القرار» تحت لكل صنف وعبوة في خطة الباليتات؛ استخدم الرقم المرجّح ده كتكلفة الصنف في الحاوية.'}
+function renderDecBlend(r){const n=$('#decBlend');if(n)n.remove();  /* v2.8.1: صندوق القرار اتشال من صفحة التكاليف — التكلفة المرجّحة ظاهرة في #sum */}
 function renderAll(){renderChips();renderInputs();renderTables();renderSM();renderLive();showSaved();$('#ver').textContent='· v'+VER}
 
 /* ---------- محلي سوبرماركت (v2.2.0) — فرزة مقاسات 100-113: مخرج لوحده من الخام، في صندوق بلاستيك، بسعر شامل وزن الصندوق ---------- */

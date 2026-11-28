@@ -64,8 +64,10 @@ const its=pg=>pg.evaluate(()=>DECAPP.state().dec.items.map(x=>[x.v,x.pk,x.pal,x.
  /* 9) الصنف من القرار ← اسم السطر في الصوافي */
  await pg.selectOption('select[data-hs="items.1.v"]','صيفي');await pg.waitForTimeout(150);s2=await ls(pg,'safiNetback.v2');assert.strictEqual(s2.lines[1][0],'صيفي');assert.strictEqual(s2.lines[1][7].v,'صيفي');
  await pg.selectOption('select[data-hs="items.1.v"]','أبو سرة');await pg.waitForTimeout(150);
- /* 10) صندوق القرار في التكاليف = نفس الأصناف */
- const cp=await ctx.newPage();watch(cp);await cp.goto(URL+'costs.html');await cp.waitForSelector('#costsDec #twoSell');const tx=await cp.textContent('#costsDec #twoSell');assert.match(tx,/يوسفي/);assert.match(tx,/أبو سرة/);assert.doesNotMatch(tx,/فريمونت/);
+ /* 10) v2.8.1: صفحة التكاليف للتكاليف بس — مفيش صندوق قرار، والأصناف لسة ظاهرة في تكاليفها وفي القرار */
+ const cp=await ctx.newPage();watch(cp);await cp.goto(URL+'costs.html');await cp.waitForSelector('#vars');
+ assert.strictEqual(await cp.$('#costsDec'),null);assert.ok((await cp.textContent('#vars')).includes('يوسفي'));
+ await pg.bringToFront();assert.ok((await pg.textContent('#quick')).includes('يوسفي'));
  if(SHOTS&&bt===webkit){await pg.bringToFront();await pg.reload();await pg.waitForSelector('#quick .qk-r');await shot(pg,'#quick','decision_v26_05_quick_after_best')}
  assert.deepStrictEqual(errs,[],errs.join(' | '));await b.close();console.log('✓ ship',bt.name())}
  console.log('ship passed')})().catch(e=>{console.error('FAIL',e.stack);process.exit(1)});

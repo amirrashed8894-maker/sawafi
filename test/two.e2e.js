@@ -1,6 +1,5 @@
 /* v2.6.0: الأصناف = سطور الصوافي (المثبّتة 12/11 باليت) والعبوات بكود التكاليف (كراتين صحيحة بوزن 7 ك) — الأرقام اتحسبت باليد (العبوات 3,447 كرتونة × السعر ÷ 24 طن).
-   v2.1.0 القرار في الاتجاهين (Playwright): نفس الأرقام في الرئيسية وصندوق التكاليف وتقرير القرار، وبتتحدّث مع الكتابة،
-   والصندوق على الشاشة بس (مش في تقرير التكاليف ولا الطباعة). Chromium ديسكتوب وموبايل + WebKit آيفون. */
+   v2.1.0 القرار في الاتجاهين (Playwright): نفس الأرقام في الرئيسية وتقرير القرار. v2.8.1: صفحة التكاليف للتكاليف بس (مفيش صندوق قرار)، وتغيير الخام هناك بيظهر في الرئيسية. Chromium ديسكتوب وموبايل + WebKit آيفون. */
 const {chromium,webkit}=require(process.env.PW||'playwright');const assert=require('assert');const fs=require('fs');
 const URL=process.env.URL||'http://localhost:8765/';const OUT=process.env.OUT||'';
 const IPH={viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'};
@@ -38,25 +37,24 @@ async function run(bt,name,opts){const b=await launch(bt);const ctx=await b.newC
  const over=await pg.$$eval('#pages .page',L=>L.filter(p=>{const pc=p.querySelector('.pc');const r=pc.getBoundingClientRect(),q=p.getBoundingClientRect();return (r.bottom-q.top)*(1123/q.height)>1123-50}).length);assert.strictEqual(over,0,'report overflow');
  if(OUT&&name==='chromium-desktop'){const L=await pg.$$('#pages .page');await L[0].evaluate(e=>e.style.transform='none');await L[0].screenshot({path:OUT+'two-report-p1.png'})}
  await pg.click('#rClose');
- // التكاليف: نفس الأرقام، وبتتغير وإنت بتكتب سعر الخام
- await pg.click('.appnav a[data-nav="costs"]');await pg.waitForSelector('#costsDec #twoSell');
- assert.deepStrictEqual(await cells(pg,'#costsDec'),[['17.13','17.35'],['15.81','16.01']],'costs ①');assert.deepStrictEqual((await bigs(pg,'#costsDec')),['6.99','15.25'],'costs ②');assert.match(await pg.textContent('#costsDec'),/النولون 2,800\$ × 2 حاوية \+ المصروفات 8,500 ريال × 2 حاوية/,'costs ×2');
- await scenCheck(pg,'#costsDec');
- if(OUT&&name==='chromium-desktop'){await pg.locator('#costsDec').screenshot({path:OUT+'two-costs-box.png'})}
- if(OUT&&name==='webkit-iphone'){await pg.locator('#costsDec').screenshot({path:OUT+'two-costs-box-iphone.png'})}
- await pg.fill('input[data-k="raw"]','12');await pg.waitForTimeout(250);const c12=await cells(pg,'#costsDec');assert.ok(+c12[0][0]>17.13&&+c12[1][0]>15.81,'live update '+c12);
- assert.ok((await pg.textContent('#costsDec #twoSell')).includes('12.00'));
- // الرئيسية بنفس الرقم الجديد
- await pg.click('.appnav a[data-nav="home"]');await pg.waitForSelector('#twoBody #twoSell');await pg.waitForTimeout(200);assert.deepStrictEqual(await cells(pg,'#twoBody'),c12,'home = costs after raw change');
+ // v2.8.1: صفحة التكاليف بقت للتكاليف بس — صندوق القرار اتشال، والأرقام لسة بتروح للرئيسية
+ await pg.click('.appnav a[data-nav="costs"]');await pg.waitForSelector('#sum .egp');
+ assert.strictEqual(await pg.$('#costsDec'),null,'مفيش صندوق قرار في التكاليف');
+ assert.doesNotMatch(await pg.textContent('#app'),/سعر تعادل البيع|سعر التعادل لشراء الخام|قرار الشراء/);
+ await pg.fill('input[data-k="raw"]','12');await pg.waitForTimeout(250);
+ const ton12=await pg.textContent('#sum .egp');
+ await pg.click('.appnav a[data-nav="home"]');await pg.waitForSelector('#twoBody #twoSell');await pg.waitForTimeout(200);
+ const c12=await cells(pg,'#twoBody');assert.ok(+c12[0][0]>17.13&&+c12[1][0]>15.81,'home ① اتحدث بعد تغيير الخام في التكاليف '+c12);
+ assert.ok((await pg.textContent('#twoBody #twoSell')).includes('12.00'));
  await pg.fill('input[data-h="raw"]','10');await pg.waitForTimeout(150);assert.deepStrictEqual((await cells(pg,'#twoBody'))[0],['17.13','17.35']);
- // سعر بيع من الرئيسية ← ② بيتغير في التكاليف
  await pg.fill('input[data-h="items.0.p"]','23');await pg.waitForTimeout(150);const b23=await bigs(pg,'#twoBody');assert.ok(+b23[0]>6.99);
- await pg.click('.appnav a[data-nav="costs"]');await pg.waitForSelector('#costsDec #twoBuy');assert.deepStrictEqual(await bigs(pg,'#costsDec'),b23,'costs ② = home ②');
- // الصندوق مش في تقرير التكاليف ولا في الطباعة
- await pg.click('#bReport');await pg.waitForSelector('#pages .page');const rt=await pg.$eval('#pages',e=>e.innerText);['سعر تعادل البيع','سعر التعادل لشراء الخام','قرار','سيناريوهات','③'].forEach(s=>assert.ok(!rt.includes(s),'costs report must not include '+s));await pg.click('#rClose');
- await pg.emulateMedia({media:'print'});assert.strictEqual(await pg.$eval('#costsDec',e=>getComputedStyle(e).display),'none','box hidden in print');await pg.emulateMedia({media:'screen'});
- // مفيش بيانات خالص في الصوافي (أول فتح لقسم التكاليف) ← برضه أرقام سليمة
- await pg.evaluate(()=>{['safiNetback.v2','safiNetback.v2.mirror','decision.v1','decision.v1.mirror'].forEach(k=>localStorage.removeItem(k))});await pg.reload();await pg.waitForSelector('#costsDec #twoSell');
- const cf=await cells(pg,'#costsDec');assert.ok(cf.every(r=>r.every(v=>/^\d+\.\d\d$/.test(v))),'fresh '+cf);
+ // تقرير التكاليف من غير أرقام القرار
+ await pg.click('.appnav a[data-nav="costs"]');await pg.waitForSelector('#bReport');
+ await pg.click('#bReport');await pg.waitForSelector('#pages .page');const rt=await pg.$eval('#pages',e=>e.innerText);['سعر تعادل البيع','سعر التعادل لشراء الخام','قرار الشراء','سيناريوهات'].forEach(s=>assert.ok(!rt.includes(s),'costs report has «'+s+'»'));
+ await pg.click('#rClose');
+ // أول فتح من غير بيانات صوافي: صفحة التكاليف لسة بتحسب
+ await pg.evaluate(()=>{['safiNetback.v2','safiNetback.v2.mirror','decision.v1','decision.v1.mirror'].forEach(k=>localStorage.removeItem(k))});await pg.reload();await pg.waitForSelector('#sum .egp');
+ assert.ok(/[\d,]+\.\d{2}/.test(await pg.textContent('#sum .egp')),'costs result '+await pg.textContent('#sum .egp'));
+ assert.strictEqual(await pg.$('#costsDec'),null);
  assert.deepStrictEqual(errs,[],'errors: '+errs.join(' | '));await b.close();console.log('✓ two',name)}
 (async()=>{await run(chromium,'chromium-desktop',{viewport:{width:1100,height:900}});await run(chromium,'chromium-mobile',Object.assign({},IPH,{userAgent:undefined}));await run(webkit,'webkit-iphone',IPH);console.log('two passed')})().catch(e=>{console.error('FAIL',e.message);process.exit(1)});

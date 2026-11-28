@@ -220,3 +220,18 @@ details.card.adv h2{display:none}
 details.smwrap:has(#smCard[hidden]){display:none}details.smwrap .smcard{padding:0;border:0;margin:0}details.smwrap .smcard>h2:first-child{display:none}
 h2.cn{justify-content:flex-start}
 .cg .mixcard .mixbar{flex-direction:column;align-items:stretch;gap:8px}.cg .mixcard .mixhint{font-size:13px}
+/* v2.8.1 — صفحة التكاليف بسيطة: مدخلات + نتيجة، من غير صندوق القرار ومن غير كروت مرقّمة */
+#gIn>h2,#gOut>h2{font-size:18px;font-weight:900;margin:0 0 10px}
+#gIn .grid{margin-top:10px}
+#gIn details.adv{border-top:1px solid var(--line,#e4e4e4);margin-top:8px;padding-top:2px}
+#gOut #sum{padding:0;margin:0 0 12px;box-shadow:none;border:0}
+#gOut #mojmal{padding:0;margin:12px 0;box-shadow:none;border:0}
+#gOut #mojmal>h2{font-size:16px;margin:0 0 8px}
+#gOut details.adv>section h2{display:none}
+#gOut .actions{margin:12px 0}
+.hint.flow{margin:0 0 12px;line-height:1.6}
+#gIn .mixcard{margin-top:10px}
+details.smwrap:has(#smCard[hidden]){display:none}details.smwrap .smcard{padding:0;border:0;margin:0;box-shadow:none}details.smwrap .smcard>h2:first-child{display:none}
+#gIn .mixcard .mixbar{flex-direction:column;align-items:stretch;gap:8px}
+#gIn .mixcard .mixhint{font-size:13px;line-height:1.5}
+#gOut .sum .big{font-size:34px}
