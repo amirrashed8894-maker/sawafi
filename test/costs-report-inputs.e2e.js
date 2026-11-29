@@ -68,7 +68,9 @@ async function checkBoxes(pg,pagesWanted){
     assert.ok(st.sup.rows.some(row=>row.k===x[0]&&row.v.includes(fmt(+x[1]||0))&&row.v.includes('ج/طن')),'sup value '+x[0]+' '+JSON.stringify(st.sup.rows));
   });
   const tot=st.sup.rows.find(row=>row.cls.includes('tot')||row.k==='الإجمالي');
-  assert.ok(tot&&tot.v.includes(fmt(r.supT)),'sup total '+JSON.stringify(tot));
+  const used=(r.cover&&+r.cover.used)||0;
+  assert.ok(tot&&tot.v.includes(fmt(r.supT+used)),'sup total '+JSON.stringify(tot)+' want '+fmt(r.supT+used)+' (supT '+r.supT+' + cover '+used+')');
+  if(used>0)assert.ok(st.sup.txt.includes('غطاء باليت'),'cover line in sup box');
   /* تكلفة الكرتون والصندوق: كل عبوة بوزنها وسعرها */
   assert.match(st.pk.txt,/تكلفة الكرتون والصندوق/);
   (S.pk||[]).forEach(p=>{

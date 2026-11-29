@@ -82,8 +82,8 @@ function ensureSmBoxes(s){if(!s||typeof s!=='object')return false;var ch=false;
  if(Array.isArray(s.pk))s.pk.forEach(function(p){if(p&&p[0]&&String(p[0]).indexOf('صندوق')>=0&&!has(p[0])&&!DEF.pk.some(function(o){return o[0]===p[0]})){s.sm.bx.push([p[0],+p[1]||0,+p[2]||0,0]);ch=true}});
  return ch}
 /* v2.9.1 (t24u/t25u): شيل بند «مناديل وبصمة» مرة واحدة من المستلزمات المحفوظة؛
-   عبوات صندوق/باليت الناقصة: جامبو 15 ك = 80، بلاستيك 8 ك = 120 (من غير ما نكتب فوق رقم المستخدم). */
-var FILL_CPP={'صندوق بلاستيك جامبو 15 ك':80,'صندوق بلاستيك 8 ك':120};
+   عبوات صندوق/باليت الناقصة: جامبو 15 ك = 80، بلاستيك 8 ك = 120، أوبن توب 7 ك = 140 (من غير ما نكتب فوق رقم المستخدم). */
+var FILL_CPP={'صندوق بلاستيك جامبو 15 ك':80,'صندوق بلاستيك 8 ك':120,'كرتون أوبن توب 7 ك':140};
 function migrateCosts(s){if(!s||typeof s!=='object')return false;var ch=false;
  if(!s.migNapkin){
   if(Array.isArray(s.sup)){var n=s.sup.length;s.sup=s.sup.filter(function(x){return !(x&&/مناديل/.test(String(x[0]||'')))});if(s.sup.length!==n)ch=true}

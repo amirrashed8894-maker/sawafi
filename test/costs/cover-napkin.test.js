@@ -34,14 +34,14 @@ t('صندوق بلاستيك 2.5 ك ملوّن: 400×2.5 = 1000 كجم، برض�
   close(b.ton,a.ton+84,1e-12,'ton');
 });
 
-t('أوبن توب 7 ك من غير صندوق/باليت: الخصم صفر + تحذير miss، والطن زي calcMix',()=>{
-  const S=base();const i=S.pk.findIndex(p=>p[0]==='كرتون أوبن توب 7 ك');S.pkg=i;
+t('أوبن توب 7 ك لو اتمسح صندوق/باليت: miss، مفيش رقم مخترع، والطن زي calcMix',()=>{
+  const S=base();const i=S.pk.findIndex(p=>p[0]==='كرتون أوبن توب 7 ك');S.pk[i][3]='';S.pkg=i;
   const x=E.coverPerTon(S,S.pk[i]);assert.strictEqual(x.miss,true);assert.strictEqual(x.perTon,0);
   close(E.calcCost(S).ton,E.calcMix(S).ton,1e-12,'ton');
 });
 
-t('أوبن توب 7 ك بصناديق/باليت 140 (من القرار/الصوافي): صافي 980 كجم → 84/0.98 = 85.714 ج/طن',()=>{
-  const S=base();const i=S.pk.findIndex(p=>p[0]==='كرتون أوبن توب 7 ك');S.pk[i][3]=140;S.pkg=i;
+t('أوبن توب 7 ك افتراضي 140 صندوق/باليت: صافي 980 كجم → 84/0.98 = 85.714 ج/طن',()=>{
+  const S=base();const i=S.pk.findIndex(p=>p[0]==='كرتون أوبن توب 7 ك');assert.strictEqual(+S.pk[i][3],140);S.pkg=i;
   const x=E.coverPerTon(S,S.pk[i]),a=E.calcMix(S),b=E.calcCost(S);
   close(x.palNet,980,1e-12,'palNet');close(x.perTon,84/(980/1000),1e-12,'perTon');
   close(b.ton,a.ton+x.perTon,1e-12,'ton');
