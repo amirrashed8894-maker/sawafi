@@ -1,5 +1,5 @@
 /* تكاليف الموالح — الواجهة والتقرير (v2.2.0: + محلي سوبرماركت بدل جزء من الفرزة، calcX في costs-core.js). الحساب كله من calc() الأصلية في core.js */
-const VER='2.8.2';
+const VER='2.8.3';
 /* calcX = calc الأصلية + فرق السوبرماركت (لو النسبة صفر = calc بالظبط). لو ملف قديم في الكاش من غير calcX، نرجع لـ calc */
 const CALC=typeof calcMix==='function'?calcMix:(typeof calcX==='function'?calcX:calc);const SMON=()=>typeof smState==='function';
 /* تحميل البيانات المحفوظة — نفس مفتاح وشكل وتحويل البرنامج الأصلي (منسوخ حرفيًا) */
@@ -232,22 +232,31 @@ document.addEventListener('change',e=>{if(e.target.id=='rMode'){REPMODE=e.target
 
 /* ---------- التقرير ---------- */
 let REPMODE='full';
-/* v2.8.2: مربع صغير أسفل يسار التقرير بملخص المدخلات المتغيرة (الخام، الفرزة، الهالك، سعر الفرزة، وباقي المدخلات). الحساب ما بيتغيرش. */
+/* v2.8.3: صفحة أخيرة بمربعات أوضح: ملخص المدخلات + المستلزمات + تكلفة الكرتون والصندوق. بند في كل سطر. الحساب ما بيتغيرش. */
+function boxRow(k,v,cls){return '<div class="'+(cls||'row')+'"><span>'+esc(k)+'</span><em>'+v+'</em></div>'}
 function inputsBox(r){const wash=(S.var||[]).find(v=>v[0]===S.variety),pk=S.pk&&S.pk[S.pkg],mix=r&&r.mix&&r.mix.rows;
- const L=[];const add=(k,v,wide)=>L.push('<div'+(wide?' class="w"':'')+'><span>'+esc(k)+'</span><em>'+v+'</em></div>');
- add('سعر الخام'+(S.variety?' ('+esc(S.variety)+')':''),f(S.raw)+' ج/كجم',true);
+ const L=[];const add=(k,v,cls)=>L.push(boxRow(k,v,cls));
+ add('سعر الخام'+(S.variety?' ('+S.variety+')':''),f(S.raw)+' ج/كجم');
  add('الهالك',f(S.loss*100,1)+'%');
  add('الفرزة',f(S.cull*100,1)+'%');
  add('سعر الفرزة',f(S.cullP)+' ج/كجم');
  add('صافي الحاوية',f(S.net,0)+' كجم');
  add('هالك العبوات',f(S.pw*100,1)+'%');
- if(mix&&mix.length)add('الخلطة',mix.map(x=>esc(x.name)+' '+f(x.pal,0)+' باليت ('+f(x.pct,0)+'%)').join(' + '),true);
- else add('العبوة',esc(r.pkgName||'')+(r.pkgW?' · '+f(r.pkgW,1)+' ك':'')+(pk&&pk[1]!=null&&pk[1]!==''?' · '+f(pk[1])+' ج':''),true);
+ if(mix&&mix.length){add('الخلطة','','row hd');mix.forEach(x=>add(x.name,f(x.pal,0)+' باليت ('+f(x.pct,0)+'%)','row sub'));}
+ else{add('العبوة','','row hd');L.push('<div class="row pk sub"><span>'+esc(r.pkgName||'')+'</span><em class="w">'+(r.pkgW?f(r.pkgW,1)+' ك':'')+'</em><em class="p">'+(pk&&pk[1]!=null&&pk[1]!==''?f(pk[1])+' ج':'')+'</em></div>');}
  add('مستلزمات',f(r.supT)+' ج/طن');
  add('غسيل المحطة',f(wash?+wash[1]:(r.wash||0))+' ج/طن');
- if(r.smC!=null&&r.sm&&+r.sm.share>0)add('سوبرماركت',f(r.sm.share*100,1)+'% · '+f(r.sm.price)+' '+(r.sm.basis==='box'?'ج/صندوق':'ج/كجم قائم'),true);
- return '<aside class="inBox" aria-label="ملخص المدخلات"><b>ملخص المدخلات</b>'+L.join('')+'</aside>'}
-function reportHtml(){const r=CALC(S),u=S.usd,T=S.net/1000,G=groups(r),pages=REPMODE=='full'?2:1;
+ if(r.smC!=null&&r.sm&&+r.sm.share>0)add('سوبرماركت',f(r.sm.share*100,1)+'% · '+f(r.sm.price)+' '+(r.sm.basis==='box'?'ج/صندوق':'ج/كجم قائم'));
+ return '<aside class="inBox in-sum" aria-label="ملخص المدخلات"><b>ملخص المدخلات</b>'+L.join('')+'</aside>'}
+function supBox(r){const L=(S.sup||[]).map(x=>boxRow(x[0],f(+x[1]||0)+' ج/طن'));
+ L.push(boxRow('الإجمالي',f(r&&r.supT!=null?r.supT:(S.sup||[]).reduce((a,x)=>a+(+x[1]||0),0))+' ج/طن','row tot'));
+ return '<aside class="inBox in-sup" aria-label="المستلزمات"><b>المستلزمات</b>'+L.join('')+'</aside>'}
+function pkRow(name,w,pr,cls){return '<div class="row pk'+(cls?' '+cls:'')+'"><span>'+esc(name)+'</span><em class="w">'+w+'</em><em class="p">'+pr+'</em></div>'}
+function pkBox(){const hd=pkRow('العبوة','الوزن','السعر','hd');
+ const L=(S.pk||[]).map(p=>pkRow(p[0],p[2]!=null&&p[2]!==''?f(+p[2],1)+' ك':'',p[1]!=null&&p[1]!==''?f(+p[1])+' ج':''));
+ return '<aside class="inBox in-pk" aria-label="تكلفة الكرتون والصندوق"><b>تكلفة الكرتون والصندوق</b>'+hd+L.join('')+'</aside>'}
+function inputBoxes(r){return '<div class="inBoxes">'+inputsBox(r)+supBox(r)+pkBox()+'</div>'}
+function reportHtml(){const r=CALC(S),u=S.usd,T=S.net/1000,G=groups(r),contentPages=REPMODE=='full'?2:1,pages=contentPages+1;
  const mix=r.mix&&r.mix.rows, packLbl=mix?('خلطة: '+mix.map(x=>x.name+' ('+f(x.pct,0)+'%)').join(' + ')):r.pkgName;
  const head=t=>'<div class="ph"><div><h1>'+t+'</h1><div class="meta">تاريخ الحساب <span class="ltr">'+esc(D(S.date))+'</span> — '+esc(S.variety)+' — '+esc(packLbl)+' — الحاوية <span class="ltr">'+f(T,1)+'</span> طن صافي — الدولار <span class="ltr">'+f(S.usd)+'</span> ج — <span class="ltr">'+f(S.sar)+'</span> ريال</div></div><span class="tag">تكاليف الموالح</span></div>';
  const code=REPMODE=='full'?'RT-20261028-010':'RT-20261028-011';const foot=p=>'<div class="pf"><span class="ltr">'+code+'</span><span>التكلفة للمنتج محمّلًا على الحاوية في المحطة، بدون نقل للميناء أو شحن. طُبع <span class="ltr">'+today()+'</span></span><span>صفحة '+p+' من '+pages+'</span></div>';
@@ -265,8 +274,8 @@ function reportHtml(){const r=CALC(S),u=S.usd,T=S.net/1000,G=groups(r),pages=REP
  G.map(g=>R6(g[0],g[1])).join('')+R6('الإجمالي',r.ton,'gt')+'</tbody></table><div class="note">الأربع مجموعات مجموعها = تكلفة الطن الصافي ظهر الحاوية.</div>'+
  '<h3>مقارنة العبوات — تكلفة الطن الصافي</h3><table class="rt"><thead><tr><th>العبوة</th><th>ج / طن</th><th>$ / طن</th><th>ريال / عبوة</th><th>الفرق عن الأرخص $</th></tr></thead><tbody>'+
  r.cmp.map((x,i)=>'<tr'+((mix?mix.some(z=>z.name===x.n):x.n==r.pkgName)?' class="sel"':'')+'><td>'+esc(x.n)+'</td><td class="n">'+f(x.v)+'</td><td class="n">'+f(x.v/u)+'</td><td class="n">'+f(x.v/1000*S.pk[i][2]/u*S.sar)+'</td><td class="n">'+(x.d<1e-9?'الأرخص':'+'+f(x.d))+'</td></tr>').join('')+
- '</tbody></table><div class="note">الفرق محسوب بالدولار للطن مقارنة بأرخص عبوة؛ كل العبوات بنفس الخام والمستلزمات والغسيل.'+(pages>1?' التفاصيل في الصفحة التالية.':'')+'</div>'+(r.smC!=null?'<div class="note">يشمل محلي سوبرماركت'+(r.sm.m.sizes?' مقاسات '+esc(r.sm.m.sizes):'')+': '+f(r.sm.share*100,1)+'% من الفاكهة بعد الهالك في «'+esc(r.sm.name)+'» بسعر '+f(r.sm.price)+' '+SMB(r.sm.basis)+' — التصدير '+f(r.sm.split.exp*100,1)+'% من الخام. التفاصيل في الصفحة التالية.</div>':'')+'</div>'+inputsBox(r)+foot(1)+'</div>';
- if(pages==1)return [p1];
+ '</tbody></table><div class="note">الفرق محسوب بالدولار للطن مقارنة بأرخص عبوة؛ كل العبوات بنفس الخام والمستلزمات والغسيل.'+(contentPages>1?' التفاصيل في الصفحة التالية.':'')+'</div>'+(r.smC!=null?'<div class="note">يشمل محلي سوبرماركت'+(r.sm.m.sizes?' مقاسات '+esc(r.sm.m.sizes):'')+': '+f(r.sm.share*100,1)+'% من الفاكهة بعد الهالك في «'+esc(r.sm.name)+'» بسعر '+f(r.sm.price)+' '+SMB(r.sm.basis)+' — التصدير '+f(r.sm.split.exp*100,1)+'% من الخام. التفاصيل في الصفحة التالية.</div>':'')+'</div>'+foot(1)+'</div>';
+ if(contentPages==1){const pIn='<div class="page"><div class="pc pin">'+head('ملخص مدخلات التكلفة')+inputBoxes(r)+'</div>'+foot(pages)+'</div>';return [p1,pIn]}
  let d='';rows(r).forEach(x=>{if(x[0]=='g')d+='<tr class="gh"><td colspan="6">'+esc(x[1])+'</td></tr>';else{const s=x[0]=='s';d+=R6(s?x[1]:x[0],s?x[2]:x[1],s?'st':'')}});
  const p2='<div class="page"><div class="pc">'+head('تفاصيل تكلفة طن '+esc(S.variety)+' والحاوية')+
  '<h3>التفاصيل</h3><table class="rt"><thead><tr><th>البند</th><th>ج / طن</th><th>$ / طن</th><th>ج / حاوية</th><th>$ / حاوية</th><th>%</th></tr></thead><tbody>'+d+
@@ -274,9 +283,10 @@ function reportHtml(){const r=CALC(S),u=S.usd,T=S.net/1000,G=groups(r),pages=REP
  '<div class="note">الإجمالي = الخام + العبوة + المستلزمات + غسيل المحطة، لكل طن صافي داخل العبوات؛ الحاوية = الطن × '+f(T,1)+' طن.</div>'+
  '<h3>الكميات للحاوية</h3><table class="rt q"><tbody><tr><td>الصافي في العبوات</td><td class="q2"><span class="ltr">'+f(S.net,0)+'</span> كجم</td><td>الخام المطلوب</td><td class="q2"><span class="ltr">'+f(r.rawNeed)+'</span> كجم</td></tr><tr><td>الهالك</td><td class="q2"><span class="ltr">'+f(r.lossKg)+'</span> كجم</td><td>الفرزة للمحلي</td><td class="q2"><span class="ltr">'+f(r.cullKg)+'</span> كجم</td></tr><tr><td>قيمة بيع الفرزة</td><td class="q2"><span class="ltr">'+f(r.cullSale)+'</span> ج</td><td>'+(mix?'صافي الخلطة':'وزن العبوة')+'</td><td class="q2"><span class="ltr">'+(mix?f(r.mix.totNet/1000,2)+'</span> طن':f(r.pkgW,1)+'</span> كجم')+'</td></tr><tr><td>العبوات المعبأة</td><td class="q2"><span class="ltr">'+f(r.packed,0)+'</span></td><td>العبوات المطلوب شراؤها</td><td class="q2"><span class="ltr">'+f(r.bought,0)+'</span></td></tr></tbody></table>'+
  smRep(r,T)+'<div class="note">العبوات المعبأة = الصافي ÷ وزن العبوة مقرّب لأعلى؛ المشتراة = المعبأة × (1 + <span class="ltr">'+f(S.pw*100,1)+'%</span>) مقرّب لأعلى.</div>'+
- '<h3>طريقة الحساب</h3><ul><li>الخام المطلوب = الصافي ÷ ((1 − الهالك <span class="ltr">'+f(S.loss*100,1)+'%</span>) × (1 − الفرزة <span class="ltr">'+f(S.cull*100,1)+'%</span>'+(r.smC!=null?' − السوبرماركت <span class="ltr">'+f(r.sm.share*100,1)+'%</span>':'')+')).</li><li>تكلفة الفرزة = وزنها × (سعر الخام '+f(S.raw)+' − سعر بيعها '+f(S.cullP)+').</li>'+(r.smC!=null?'<li>محلي سوبرماركت = '+f(r.sm.share*100,1)+'% من الفاكهة بعد الهالك (مخرج لوحده، الفرزة زي ما هي)؛ إيراده = '+(r.sm.basis==='box'?'عدد الصناديق × سعر الصندوق':'الوزن القائم (فاكهة + وزن الصندوق) × السعر')+'؛ تكلفته = خامه بسعر الخام − (إيراده − الصناديق والمصاريف).</li>':'')+'<li>سعر الخام واصل المحطة، فلا يوجد بند نقل خام.</li><li>التكلفة للمنتج محمّلًا على الحاوية في المحطة، بدون نقل للميناء أو شحن.</li></ul></div>'+inputsBox(r)+foot(2)+'</div>';
- return [p1,p2]}
-function shrink(root){root.querySelectorAll('.page').forEach(pg=>{const pc=pg.querySelector('.pc');pc.style.transform='';pc.style.width='';const avail=1123-36-200  /* v2.8.2: مساحة لمربع المدخلات فوق التذييل */;let h=pc.offsetHeight;if(h>avail){let s=Math.max(0.55,avail/h);pc.style.width=(706/s)+'px';h=pc.offsetHeight;s=Math.max(0.55,avail/h);pc.style.width=(706/s)+'px';pc.style.transformOrigin='top right';pc.style.transform='scale('+s+')'}})}
+ '<h3>طريقة الحساب</h3><ul><li>الخام المطلوب = الصافي ÷ ((1 − الهالك <span class="ltr">'+f(S.loss*100,1)+'%</span>) × (1 − الفرزة <span class="ltr">'+f(S.cull*100,1)+'%</span>'+(r.smC!=null?' − السوبرماركت <span class="ltr">'+f(r.sm.share*100,1)+'%</span>':'')+')).</li><li>تكلفة الفرزة = وزنها × (سعر الخام '+f(S.raw)+' − سعر بيعها '+f(S.cullP)+').</li>'+(r.smC!=null?'<li>محلي سوبرماركت = '+f(r.sm.share*100,1)+'% من الفاكهة بعد الهالك (مخرج لوحده، الفرزة زي ما هي)؛ إيراده = '+(r.sm.basis==='box'?'عدد الصناديق × سعر الصندوق':'الوزن القائم (فاكهة + وزن الصندوق) × السعر')+'؛ تكلفته = خامه بسعر الخام − (إيراده − الصناديق والمصاريف).</li>':'')+'<li>سعر الخام واصل المحطة، فلا يوجد بند نقل خام.</li><li>التكلفة للمنتج محمّلًا على الحاوية في المحطة، بدون نقل للميناء أو شحن.</li></ul></div>'+foot(2)+'</div>';
+ const pIn='<div class="page"><div class="pc pin">'+head('ملخص مدخلات التكلفة')+inputBoxes(r)+'</div>'+foot(pages)+'</div>';
+ return [p1,p2,pIn]}
+function shrink(root){root.querySelectorAll('.page').forEach(pg=>{const pc=pg.querySelector('.pc');pc.style.transform='';pc.style.width='';if(pc.classList.contains('pin'))return;const avail=1123-36-62;let h=pc.offsetHeight;if(h>avail){let s=Math.max(0.55,avail/h);pc.style.width=(706/s)+'px';h=pc.offsetHeight;s=Math.max(0.55,avail/h);pc.style.width=(706/s)+'px';pc.style.transformOrigin='top right';pc.style.transform='scale('+s+')'}})}
 function buildPages(){$('#rep').hidden=false;$('#pages').innerHTML=reportHtml().map(p=>'<div class="pagewrap">'+p+'</div>').join('');shrink($('#pages'))}
 function fit(){document.querySelectorAll('.pagewrap').forEach(w=>{const pg=w.firstChild,s=Math.min(1,w.clientWidth/794);pg.style.transform='scale('+s+')';w.style.height=(1123*s)+'px'})}
 window.addEventListener('resize',()=>{if(!$('#rep').hidden)fit()});
@@ -292,5 +302,5 @@ function sharePdf(){/* in-app preview; «إرسال واتساب» inside it sha
  $('#busy').hidden=false;makePdf().then(pdf=>{const blob=pdf.output('blob'),name=fname();window.__lastPdf={size:blob.size,name:name};$('#busy').hidden=true;
   PdfShare.open(blob,name,{title:name.replace('.pdf','').replace(/_/g,' ')})})
  .catch(e=>{$('#busy').hidden=true;alert('ماقدرتش أجهز الـ PDF: '+e)})}
-window.CCAPP={setMode:m=>{REPMODE=m},makePdf,state:()=>S,render:renderAll,calc:()=>CALC(S),calc0:()=>calc(S),reportHtml,inputsBox,D,today,cairoISO,parseDateInput};
+window.CCAPP={setMode:m=>{REPMODE=m},makePdf,state:()=>S,render:renderAll,calc:()=>CALC(S),calc0:()=>calc(S),reportHtml,inputsBox,supBox,pkBox,inputBoxes,D,today,cairoISO,parseDateInput};
 renderAll();
