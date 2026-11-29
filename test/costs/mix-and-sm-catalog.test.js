@@ -71,7 +71,8 @@ log(r3.mix.rows.length===3 && r3.rawT===r5.rawT,'ثلاث عبوات: الخام
 close(r3.mix.rows.reduce((a,x)=>a+x.net,0), d3.reduce((a,x)=>a+x.net,0), 1e-6, 'مجموع الحصص');
 
 // leftover saved prices in comparison unchanged
-const rOld=E.calc(Object.assign(J(E.DEF),{pkg:0}));
+const d0=J(E.DEF);E.migrateCosts(d0);
+const rOld=E.calc(Object.assign(d0,{pkg:0}));
 const rNew=E.calc(Object.assign(J(s0),{pkg:0,mix:undefined}));
 log(rOld.pkgC===rNew.pkgC && rOld.ton===rNew.ton,'حساب الكرتون 7ك بعد الإضافة زي الأول');
 

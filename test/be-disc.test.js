@@ -8,7 +8,7 @@ const EXTRA=[['صندوق بلاستيك 5 ك ملوّن',5,200],['صندوق ب
 function setup(disc){
   const S0=J(E.DEF);E.ensureCostsCatalog(S0);S0.usd=53.5;S0.variety='برتقال أبوسرة تلوين';S0.raw=11.75;S0.rawBy={'برتقال أبوسرة تلوين':11.75,'يوسفي':9};S0.cull=0.25;S0.cullP=5;
   if(disc)S0.discBy=disc;
-  S0.cover={on:false};S0.napkinBy={};(S0.var||[]).forEach(v=>S0.napkinBy[v[0]]=true);
+  S0.cover={on:false};
   const costs=SA.loadCosts(wrap(S0),null,CC);
   if(typeof BE.useSup==='function'&&SH.supHook)BE.useSup(SH.supHook(costs,CC));
   const safi=J(SAW.PINNED);EXTRA.forEach(p=>{if(!safi.pk.some(x=>x[0]===p[0]))safi.pk.push(p.slice())});
@@ -19,9 +19,9 @@ function setup(disc){
   return {costs,safi,its,A};
 }
 let n=0;const t=(m,f)=>{f();n++;console.log('✓',m)};
-t('من غير خصم: نفس أرقام شحنة أمير 12.92 / 7.06 / 13,075.44',()=>{
+t('من غير خصم (غطاء واقف، مناديل اتشالت): شحنة أمير 13.04 / 7.19 / 18,024.50',()=>{
   const {A}=setup(null);
-  close(A.rows[0].Rrow,12.92,0.005,'يوسفي');close(A.rows[1].Rrow,7.06,0.005,'أبوسرة');close(A.own,13075.44,0.02,'شحنة');
+  close(A.rows[0].Rrow,13.04,0.005,'يوسفي');close(A.rows[1].Rrow,7.19,0.005,'أبوسرة');close(A.own,18024.50,0.02,'شحنة');
   assert.strictEqual(A.plan.nC,2);
 });
 t('شحنة أمير المختلطة: أبوسرة أقل من 24 طن صافي → الخصم بنسبة أثر الطن 2,500، ويوسفي من غير',()=>{
@@ -34,7 +34,7 @@ t('شحنة أمير المختلطة: أبوسرة أقل من 24 طن صافي
 });
 t('شحنة أبوسرة أكبر من حاوية (2 حاوية شحن) و N=1: الخصم المطبق 60,000 مرة واحدة مش ×2',()=>{
   const S0=J(E.DEF);E.ensureCostsCatalog(S0);S0.usd=53.5;S0.variety='برتقال أبوسرة تلوين';S0.raw=11.75;S0.rawBy={'برتقال أبوسرة تلوين':11.75};S0.cull=0.25;S0.cullP=5;
-  S0.cover={on:false};S0.napkinBy={};(S0.var||[]).forEach(v=>S0.napkinBy[v[0]]=true);
+  S0.cover={on:false};
   const costsOff=SA.loadCosts(wrap(S0),null,CC);
   S0.discBy={'برتقال أبوسرة تلوين':{typ:'kg',val:10,qty:6,n:1}};
   const costsOn=SA.loadCosts(wrap(S0),null,CC);

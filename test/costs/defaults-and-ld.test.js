@@ -79,7 +79,22 @@ const s2=JSON.parse(JSON.stringify(s1));
 log(E.ensureCostsCatalog(s2)===false && s2.pk.length===8, 'ensure مش بيكرّر العبوة لو الاسم موجود');
 const s3=JSON.parse(JSON.stringify(E.DEF));s3.pk[0][1]=99;E.ensureCostsCatalog(s3);
 log(s3.pk[0][1]===99, 'ما بيلمسش سعر عبوة محفوظة');
-const r=E.calc(s1),r0=E.calc(Object.assign(JSON.parse(JSON.stringify(E.DEF)),{pkg:0}));
+const d0=JSON.parse(JSON.stringify(E.DEF));E.migrateCosts(d0);
+const r=E.calc(s1),r0=E.calc(Object.assign(d0,{pkg:0}));
 log(r.rawT===r0.rawT && r.supT===r0.supT && r.wash===r0.wash, 'calc للعبوة القديمة ما اتغيرش بعد الإضافة');
+log(s1.sup.reduce((a,x)=>a+x[1],0)===1328 && !s1.sup.some(x=>/مناديل/.test(x[0])), 'بعد ensure: المستلزمات 1,328 ومن غير بند المناديل');
+log(s1.pk.find(x=>x[0]==='صندوق بلاستيك جامبو 15 ك')[3]===80, 'جامبو 15 ك صندوق/باليت = 80');
+log(s1.pk.find(x=>x[0]==='صندوق بلاستيك 8 ك')[3]===120, 'بلاستيك 8 ك صندوق/باليت = 120');
+
+// ترحيل محفوظ: البند بيتشال مرة واحدة، وصندوق/باليت بيتكتب بس لو فاضي
+const saved=JSON.parse(JSON.stringify(oldS));
+saved.napkinBy={'يوسفي':false};
+saved.pk[4][3]=50; // جامبو عند المستخدم 50 — ما نلمسهاش
+log(E.migrateCosts(saved)===true && !saved.sup.some(x=>/مناديل/.test(x[0])) && saved.migNapkin===1 && saved.napkinBy==null, 'ترحيل المناديل مرة واحدة');
+log(saved.sup.reduce((a,x)=>a+x[1],0)===1328, 'بعد الترحيل الإجمالي 1,328');
+log(saved.pk[4][3]===50, 'جامبو محفوظ بـ 50 يفضل 50');
+log(saved.pk[5][3]===120, 'بلاستيك 8 ك الفاضي يتملّى 120');
+saved.sup.push(['مناديل وبصمة',99]);
+log(E.migrateCosts(saved)===false && saved.sup.some(x=>x[0]==='مناديل وبصمة' && x[1]===99), 'المرة التانية ما تشيلش بند لو المستخدم رجّعه');
 
 process.exit(ok?0:1);

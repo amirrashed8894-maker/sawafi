@@ -71,10 +71,10 @@ t('حساب يدوي — شحنة أمير: يوسفي 17 × 200 صندوق 5ك 
  const k=1000/((1-0.005)*(1-0.25)),credit=5*k*(1-0.005)*0.25,sup=costs.sup.reduce((a,x)=>a+x[1],0);
  const T=17*200*5/1000+11*154*7.15/1000,share=2*(8500+2800*3.7567)/3.7567*53.5/T;   // v2.8.0: 28 باليت ÷ 21 = 2 حاوية → النولون والمصروفات × 2
  const pk5=Math.ceil(Math.ceil(24000/5)*1.005)*costs.pk.find(p=>p[0]==='صندوق بلاستيك 5 ك ملوّن')[1]/24,pk7=Math.ceil(Math.ceil(24000/7)*1.005)*23/24;
- const nap=170,cover5=84;const c1=9*k-credit+pk5+cover5+(sup-nap)+1800,c2=11.75*k-credit+pk7+sup+2500;
+ const cover5=84;const c1=9*k-credit+pk5+cover5+sup+1800,c2=11.75*k-credit+pk7+sup+2500;
  close(A.rows[0].cost,c1,1e-12,'تكلفة يوسفي');close(A.rows[1].cost,c2,1e-12,'تكلفة أبوسرة');assert.strictEqual(+safi.lines[0][6],Math.round(c1*100)/100);assert.strictEqual(+safi.lines[1][6],Math.round(c2*100)/100);
  const rv1=15*0.94*200/3.7567*53.5,rv2=18*0.94*(1000/7.15)/3.7567*53.5;
- close(A.rows[0].Rrow,(rv1-(pk5+cover5+(sup-nap)+1800-credit)-share)/k,1e-12,'R يوسفي');close(A.rows[1].Rrow,(rv2-(pk7+sup+2500-credit)-share)/k,1e-12,'R أبوسرة');
+ close(A.rows[0].Rrow,(rv1-(pk5+cover5+sup+1800-credit)-share)/k,1e-12,'R يوسفي');close(A.rows[1].Rrow,(rv2-(pk7+sup+2500-credit)-share)/k,1e-12,'R أبوسرة');
  const own=(rv1-share-c1)*17+(rv2-share-c2)*11*154*7.15/1000;close(A.own,own,1e-9,'الشحنة');
  const Q=SH.quick(BE,safi,costs,dec,its,{d:2,conf:0.8});assert.strictEqual(Q.pal,28);assert.strictEqual(Q.boxes,2);assert.strictEqual(A.plan.nC,2);
  const {pl}=safiProfit(safi,l=>SA.costFor(costs,SA.lineVar(l),l[1],CC).exact,21);close(A.own,pl,1e-9,'الصوافي = القرار');

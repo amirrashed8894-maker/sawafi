@@ -1,4 +1,4 @@
-/* v2.9.0 — غطاء باليت ومناديل في الصفحة والتقرير. */
+/* v2.9.1 — غطاء باليت في الصفحة والتقرير (مناديل اتشالت؛ جامبو 80 وبلاستيك 8ك 120). */
 const {chromium,webkit}=require(process.env.PW||'playwright');const assert=require('assert');
 const URL=(process.env.URL||'http://localhost:8765/').replace(/\/$/,'')+'/';
 const E=require('../costs-core.js');
@@ -30,14 +30,48 @@ async function seed(pg,extra){await pg.goto(URL+'manifest.webmanifest');await pg
  await pg.click('#advSup summary');
  const live=await pg.textContent('#coverRow .coverlive');
  assert.ok(/980/.test(live),'صافي 980 '+live);
- /* يوسفي: المستلزمات −170 */
- await seed(pg,{variety:'يوسفي',raw:9,cover:{on:false},rawBy:{'يوسفي':9}});
- await pg.goto(URL+'costs.html');await pg.waitForSelector('#sum .egp');
- const yOn=num(await pg.textContent('#sum .egp'));
- await seed(pg,{variety:'يوسفي',raw:9,cover:{on:false},rawBy:{'يوسفي':9},napkinBy:{'يوسفي':true}});
- await pg.goto(URL+'costs.html');await pg.waitForSelector('#sum .egp');
- const yOff=num(await pg.textContent('#sum .egp'));
- assert.ok(Math.abs((yOff-yOn)-170)<0.05,'يوسفي −170 '+yOff+' → '+yOn);
+ /* مناديل اتشالت؛ جامبو 80 → غطاء 70؛ بلاستيك 8 ك 120 → 93.33؛ الخانات قابلة للتعديل */
+ await seed(pg,{cover:{on:false}});await pg.goto(URL+'costs.html');await pg.waitForSelector('#sum .egp');
+ await pg.click('#advSup summary');
+ const supNames=await pg.textContent('#supt');
+ assert.doesNotMatch(supNames,/مناديل/);
+ const supTot=num(await pg.textContent('#supTot'));
+ assert.ok(Math.abs(supTot-1328)<0.05,'مستلزمات 1328 '+supTot);
+ await pg.click('#advVar summary');
+ assert.strictEqual(await pg.$('#vart [data-napkin]'),null,'مفيش علم مناديل');
+
+ const Jb=JSON.parse(JSON.stringify(CDEF));const ij=Jb.pk.findIndex(p=>p[0]==='صندوق بلاستيك جامبو 15 ك');Jb.pkg=ij;Jb.cover={price:42,n:2};
+ await seed(pg,Jb);await pg.goto(URL+'costs.html');await pg.waitForSelector('#sum .egp');
+ const tJ=num(await pg.textContent('#sum .egp'));
+ await seed(pg,Object.assign({},Jb,{cover:{on:false}}));await pg.goto(URL+'costs.html');await pg.waitForSelector('#sum .egp');
+ const tJoff=num(await pg.textContent('#sum .egp'));
+ assert.ok(Math.abs((tJ-tJoff)-70)<0.05,'جامبو +70 '+tJoff+' → '+tJ);
+ await seed(pg,Jb);await pg.goto(URL+'costs.html');await pg.waitForSelector('#sum .egp');
+ await pg.click('#advPk summary');
+ const cppSel='input[data-t="pk:'+ij+':3"]';
+ assert.strictEqual(num(await pg.inputValue(cppSel)),80,'جامبو 80');
+ await pg.fill(cppSel,'100');await pg.locator(cppSel).blur();await pg.waitForTimeout(150);
+ const tJ2=num(await pg.textContent('#sum .egp'));
+ assert.ok(Math.abs((tJ2-tJoff)-84/(100*15/1000))<0.05,'تعديل صندوق/باليت 100 → 56 '+tJ2);
+
+ const P8=JSON.parse(JSON.stringify(CDEF));const i8=P8.pk.findIndex(p=>p[0]==='صندوق بلاستيك 8 ك');P8.pkg=i8;P8.cover={price:42,n:2};
+ await seed(pg,P8);await pg.goto(URL+'costs.html');await pg.waitForSelector('#sum .egp');
+ const t8=num(await pg.textContent('#sum .egp'));
+ await seed(pg,Object.assign({},P8,{cover:{on:false}}));await pg.goto(URL+'costs.html');await pg.waitForSelector('#sum .egp');
+ const t8off=num(await pg.textContent('#sum .egp'));
+ assert.ok(Math.abs((t8-t8off)-(84/0.9))<0.05,'8ك +93.33 '+t8off+' → '+t8);
+ await seed(pg,P8);await pg.goto(URL+'costs.html');await pg.waitForSelector('#sum .egp');
+ await pg.click('#advSup summary');
+ const priceSel='input[data-cover="price"]';
+ await pg.fill(priceSel,'21');await pg.locator(priceSel).blur();await pg.waitForTimeout(150);
+ const t8p=num(await pg.textContent('#sum .egp'));
+ assert.ok(Math.abs((t8p-t8off)-(42/0.9))<0.05,'تعديل سعر الغطاء 21 → 46.67 '+t8p);
+ await pg.click('#advPk summary');
+ const chk=pg.locator('input[data-coverpk="'+i8+'"]');
+ assert.ok(await chk.isChecked(),'علم الغطاء على 8ك');
+ await chk.uncheck();await pg.waitForTimeout(150);
+ const t8flag=num(await pg.textContent('#sum .egp'));
+ assert.ok(Math.abs(t8flag-t8off)<0.05,'قفّل العلم → نفس المتوقف '+t8flag);
  /* التقرير: غطاء في المستلزمات */
  await seed(pg,S);await pg.goto(URL+'costs.html');await pg.waitForSelector('#sum .egp');
  await pg.evaluate(()=>CCAPP.setMode('full'));await pg.click('#bReport');

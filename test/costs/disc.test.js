@@ -2,7 +2,7 @@
 const assert=require('assert'),E=require('../../costs-core.js');
 const J=o=>JSON.parse(JSON.stringify(o));
 const close=(a,b,tol,m)=>assert.ok(Math.abs(a-b)<=(tol||1e-9)*Math.max(1,Math.abs(b)),(m||'')+' '+a+' vs '+b);
-function base(){const S=J(E.DEF);E.ensureCostsCatalog(S);S.usd=53.5;S.raw=11.75;S.cull=0.25;S.cullP=5;S.loss=0.005;S.net=24000;S.variety='برتقال أبوسرة تلوين';S.cover={on:false};S.napkinBy={};(S.var||[]).forEach(v=>S.napkinBy[v[0]]=true);return S}
+function base(){const S=J(E.DEF);E.ensureCostsCatalog(S);S.usd=53.5;S.raw=11.75;S.cull=0.25;S.cullP=5;S.loss=0.005;S.net=24000;S.variety='برتقال أبوسرة تلوين';S.cover={on:false};return S}
 let n=0;const t=(m,f)=>{f();n++;console.log('✓',m)};
 
 t('من غير خصم: calcDisc = calcMix في كل الحقول الأصلية',()=>{
@@ -69,7 +69,7 @@ t('2000 حالة عشوائية: من غير خصم الحقول الأصلية 
     S.pkg=Math.floor(R()*S.pk.length);
     if(R()<0.3){const a=Math.floor(R()*S.pk.length);S.mix=E.defaultMix(S,[a,(a+1)%S.pk.length])}
     if(R()<0.2)S.discBy={}; // explicitly empty
-    S.cover={on:false};S.napkinBy={};(S.var||[]).forEach(v=>S.napkinBy[v[0]]=true);
+    S.cover={on:false};
     const a=E.calcMix(S),b=E.calcDisc(S);
     ['ton','kg','rawT','pkgC','supT','wash','buy','cont','rawNeed'].forEach(k=>{
       if(a[k]!==b[k]){assert.strictEqual(a[k],b[k],'i='+i+' '+k)}

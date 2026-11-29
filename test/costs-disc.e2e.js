@@ -14,7 +14,7 @@ async function seed(pg,extra){await pg.goto(URL+'manifest.webmanifest');await pg
 (async()=>{for(const bt of [chromium,webkit]){const b=await launch(bt);const ctx=await b.newContext(IPH);const errs=[];
  const pg=await ctx.newPage();pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error'&&!/webmanifest|404|favicon/i.test(m.text()))errs.push(m.text())});pg.on('dialog',d=>d.accept());
  await seed(pg);await pg.goto(URL+'costs.html');await pg.waitForSelector('#sum .egp');
- assert.match(await pg.textContent('#ver'),/v2\.9\.0/);
+ assert.match(await pg.textContent('#ver'),/v2\.9\.1/);
  const box=await pg.$('#advDisc');assert.ok(box,'قسم خصم الخام موجود');
  const open=await pg.$eval('#advDisc',e=>e.open);assert.strictEqual(open,false,'مطوي افتراضي');
  const before=num(await pg.textContent('#sum .egp'));

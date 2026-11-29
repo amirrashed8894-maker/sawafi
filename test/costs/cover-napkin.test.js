@@ -1,4 +1,4 @@
-/* v2.9.0 — غطاء باليت + مناديل وبصمة: المستثنى والصفر = calcMix؛ العبوات اللي عندها صندوق/باليت بتتأثر */
+/* v2.9.1 — غطاء باليت (مناديل وبصمة اتشالت). المستثنى والصفر = calcMix؛ العبوات اللي عندها صندوق/باليت بتتأثر */
 const assert=require('assert'),E=require('../../costs-core.js');
 const J=o=>JSON.parse(JSON.stringify(o));
 const close=(a,b,tol,m)=>assert.ok(Math.abs(a-b)<=(tol||1e-9)*Math.max(1,Math.abs(b)),(m||'')+' '+a+' vs '+b);
@@ -47,9 +47,24 @@ t('أوبن توب 7 ك بصناديق/باليت 140 (من القرار/الص�
   close(b.ton,a.ton+x.perTon,1e-12,'ton');
 });
 
-t('جامبو 15 ك من غير صندوق/باليت في الجدول: miss، مفيش رقم مخترع',()=>{
+t('جامبو 15 ك بصناديق/باليت 80: صافي 1,200 كجم → 84/1.2 = 70 ج/طن',()=>{
   const S=base();const i=S.pk.findIndex(p=>p[0]==='صندوق بلاستيك جامبو 15 ك');S.pkg=i;
+  const x=E.coverPerTon(S,S.pk[i]),a=E.calcMix(S),b=E.calcCost(S);
+  close(x.palNet,1200,1e-12,'palNet');close(x.perTon,70,1e-12,'perTon');
+  close(b.ton,a.ton+70,1e-12,'ton');close(b.cover.used,70,1e-12,'used');
+});
+
+t('بلاستيك 8 ك بصناديق/باليت 120: الصافي في التكاليف 7.5 ك → 120×7.5=900 كجم، 84/0.9 = 93.33 ج/طن',()=>{
+  const S=base();const i=S.pk.findIndex(p=>p[0]==='صندوق بلاستيك 8 ك');S.pkg=i;
+  const x=E.coverPerTon(S,S.pk[i]),a=E.calcMix(S),b=E.calcCost(S);
+  close(x.palNet,900,1e-12,'palNet');close(x.perTon,84/0.9,1e-12,'perTon');
+  close(b.ton,a.ton+x.perTon,1e-12,'ton');
+});
+
+t('عبوة من غير صندوق/باليت: miss، مفيش رقم مخترع (جامبو لو اتمسح الرقم)',()=>{
+  const S=base();const i=S.pk.findIndex(p=>p[0]==='صندوق بلاستيك جامبو 15 ك');S.pk[i][3]='';S.pkg=i;
   const x=E.coverPerTon(S,S.pk[i]);assert.ok(x.takes);assert.strictEqual(x.miss,true);assert.strictEqual(x.perTon,0);
+  close(E.calcCost(S).ton,E.calcMix(S).ton,1e-12,'ton');
 });
 
 t('علم الغطاء قابل للتعديل: مقفول 7 لو اتفعّل وكتبنا 154 صندوق، بيتضاف 84/(154*7/1000)',()=>{
@@ -58,35 +73,13 @@ t('علم الغطاء قابل للتعديل: مقفول 7 لو اتفعّل �
   close(E.calcCost(S).ton,E.calcMix(S).ton+x.perTon,1e-12);
 });
 
-t('أبوسرة بياخد مناديل: calcCost (غطاء واقف) = calcMix، البند 170 زي ما هو',()=>{
-  const S=base();S.cover={on:false};const a=E.calcMix(S),b=E.calcCost(S);
-  sameCore(a,b);assert.strictEqual(b.napkin.takes,true);assert.strictEqual(b.napkin.on,false);assert.strictEqual(a.supT,1498);
-});
-
-t('يوسفي وأفندي افتراضيًا من غير مناديل وبصمة: المستلزمات −170',()=>{
+t('البند «مناديل وبصمة» مش موجود بعد الترحيل، والمستلزمات 1,328 لكل الأصناف',()=>{
   const S=base();S.cover={on:false};
-  S.variety='يوسفي';const a=E.calcMix(S),b=E.calcCost(S);
-  close(b.supT,a.supT-170,1e-12,'يوسفي supT');close(b.ton,a.ton-170,1e-12,'يوسفي ton');assert.strictEqual(b.napkin.takes,false);
-  S.variety='أفندي';const c=E.calcCost(S);close(c.ton,E.calcMix(S).ton-170,1e-12,'أفندي');
-});
-
-t('كلمنتين / فريمونت / موركوت / موركيت / افندي: نفس الاستثناء الافتراضي (تصنيف القرار)',()=>{
-  const S=base();S.cover={on:false};
-  ['كلمنتين','فريمونت','موركوت','موركيت','افندي يوسفي'].forEach(v=>{
-    assert.strictEqual(E.napkinTakes(S,v),false,v);
-  });
-  ['برتقال أبوسرة تلوين','برتقال بلدي','ليمون','جريب فروت'].forEach(v=>{
-    assert.strictEqual(E.napkinTakes(S,v),true,v);
-  });
-});
-
-t('علم مناديل قابل للتعديل: يوسفي لو اتفعّل، الرقم يرجع زي calcMix',()=>{
-  const S=base();S.cover={on:false};S.variety='يوسفي';S.napkinBy={يوسفي:true};
-  close(E.calcCost(S).ton,E.calcMix(S).ton,1e-12);
-});
-
-t('البند موحّد «مناديل وبصمة» = 170، من غير تقسيم',()=>{
-  const S=base();const L=E.napkinLine(S);assert.strictEqual(L[0],'مناديل وبصمة');assert.strictEqual(+L[1],170);
+  assert.ok(!S.sup.some(x=>/مناديل/.test(x[0])));
+  close(E.calcCost(S).supT,1328,1e-12,'abo');
+  S.variety='يوسفي';close(E.calcCost(S).supT,1328,1e-12,'yusfi');
+  S.variety='أفندي';close(E.calcCost(S).supT,1328,1e-12,'afandi');
+  const a=E.calcMix(S),b=E.calcCost(S);sameCore(a,b);
 });
 
 t('cover.used على 5 ك = 84، وعلى مقفول 7 = 0',()=>{
@@ -109,4 +102,4 @@ t('خلطة مقفول 7 + أوبن توب 140: cover.used = المتوسط ال
   close(r.ton,E.calcMix(S).ton+exp,1e-9,'ton has weighted cover');
 });
 
-console.log(n+' اختبار غطاء/مناديل عدّوا');
+console.log(n+' اختبار غطاء عدّوا');

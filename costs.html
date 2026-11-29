@@ -170,9 +170,8 @@ body.invalid #bReport,body.invalid #bShare,body.invalid #bPrint{opacity:.45}
 
 .trow.pk4{grid-template-columns:minmax(0,1.15fr) 70px 72px 78px}
 .pk5{grid-template-columns:minmax(0,1.15fr) 62px 64px 70px 52px}
-.covchk,.napchk{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--mut,#555);white-space:nowrap}
-.covchk input,.napchk input{width:16px;height:16px;accent-color:#111}
-.sup.four{grid-template-columns:minmax(0,1fr) 84px 72px 38px}
+ .covchk{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--mut,#555);white-space:nowrap}
+.covchk input{width:16px;height:16px;accent-color:#111}
 .pkform{margin-top:10px;padding:12px;background:var(--soft,#f4f4f4);border:1px solid var(--line,#e4e4e4);border-radius:14px}
 .pkform-h{font-weight:800;margin-bottom:8px}
 .pkform label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:var(--mut,#555);margin-bottom:8px}
@@ -402,14 +401,14 @@ details.smwrap:has(#smCard[hidden]){display:none}details.smwrap .smcard{padding:
 </div>
 <div id="busy" class="busy" hidden><div>بيجهز الـ PDF…</div></div>
 <script src="nav.js?v=231"></script>
-<script src="costs-core.js?v=290"></script>
+<script src="costs-core.js?v=291"></script>
 <script src="pdf-share.js"></script>
-<script src="costs-app.js?v=290"></script>
+<script src="costs-app.js?v=291"></script>
 <script src="be-core.js?v=280"></script>
 <script src="costs-io.js?v=230"></script>
-<script src="costs-layout.js?v=290"></script>
+<script src="costs-layout.js?v=291"></script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=290').then(function(r){r.update&&r.update().catch(function(){});setInterval(function(){r.update().catch(function(){})},3600000)}).catch(function(){});var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=291').then(function(r){r.update&&r.update().catch(function(){});setInterval(function(){r.update().catch(function(){})},3600000)}).catch(function(){});var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})})}
 </script>
 </body>
 </html>

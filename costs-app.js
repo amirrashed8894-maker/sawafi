@@ -1,5 +1,5 @@
 /* تكاليف الموالح — الواجهة والتقرير (v2.2.0: + محلي سوبرماركت بدل جزء من الفرزة، calcX في costs-core.js). الحساب كله من calc() الأصلية في core.js */
-const VER='2.9.0';
+const VER='2.9.1';
 /* calcX = calc الأصلية + فرق السوبرماركت (لو النسبة صفر = calc بالظبط). لو ملف قديم في الكاش من غير calcX، نرجع لـ calc */
 const CALC=typeof calcDisc==='function'?calcDisc:(typeof calcMix==='function'?calcMix:(typeof calcX==='function'?calcX:calc));const SMON=()=>typeof smState==='function';
 /* تحميل البيانات المحفوظة — نفس مفتاح وشكل وتحويل البرنامج الأصلي (منسوخ حرفيًا) */
@@ -97,7 +97,7 @@ function coverRowHtml(){if(typeof coverState!=='function')return '';
 function renderTables(){
  $('#pkt').innerHTML='<div class="trow th pk5"><span>العبوة</span><span>السعر ج</span><span>الصافي كجم</span><span>صندوق/باليت</span><span>غطاء</span></div>'+S.pk.map((p,i)=>'<div class="trow pk5">'+cell('pk:'+i+':0',p[0])+cell('pk:'+i+':1',p[1],'v')+cell('pk:'+i+':2',p[2],'v')+cell('pk:'+i+':3',p[3]||'','v')+'<label class="covchk"><input type="checkbox" data-coverpk="'+i+'"'+(typeof coverTakes==='function'&&coverTakes(S,p)?' checked':'')+' aria-label="غطاء باليت">غطاء</label></div>').join('');
  $('#supt').innerHTML=S.sup.map((p,i)=>'<div class="sup">'+cell('sup:'+i+':0',p[0])+cell('sup:'+i+':1',p[1],'v')+'</div>').join('')+coverRowHtml()+'<div class="suptot"><span>إجمالي المستلزمات</span><span class="num" id="supTot"></span></div>';
- $('#vart').innerHTML=S.var.map((p,i)=>'<div class="sup four">'+cell('var:'+i+':0',p[0])+cell('var:'+i+':1',p[1],'v')+'<label class="napchk" title="مناديل وبصمة"><input type="checkbox" data-napkin="'+i+'"'+(typeof napkinTakes==='function'&&napkinTakes(S,p[0])?' checked':'')+'>مناديل</label><button class="x" data-dv="'+i+'" aria-label="حذف">×</button></div>').join('');
+ $('#vart').innerHTML=S.var.map((p,i)=>'<div class="sup">'+cell('var:'+i+':0',p[0])+cell('var:'+i+':1',p[1],'v')+'<button class="x" data-dv="'+i+'" aria-label="حذف">×</button></div>').join('');
  Object.keys(ERR).filter(k=>!k.startsWith('k:')).forEach(k=>{const el=document.querySelector('[data-t="'+k+'"]');if(el)markBad(el,k)})}
 function mixIdx(){const m=typeof mixList==='function'?mixList(S):null;return m?m.map(x=>x.i):(S.pkg!=null?[S.pkg]:[])}
 function isMix(){return !!(typeof mixList==='function'&&mixList(S))}
@@ -134,7 +134,7 @@ function errList(all){const L=[];Object.keys(ERR).forEach(k=>{if(!all&&k==='date
 /* ---------- العرض المباشر ---------- */
 function coverAmt(r){return (r&&r.cover&&+r.cover.used)||0}
 function groups(r){const G=[[r.smC!=null?'الخام (شامل الهالك والفرزة والسوبرماركت)':'الخام (شامل الهالك والفرزة)',r.rawT],['العبوة',r.pkgC],['مستلزمات الإنتاج',r.supT],['تكلفة المحطة (غسيل)',r.wash]];const c=coverAmt(r);if(c>0)G.push(['غطاء باليت',c]);return G}
-function rows(r){const L=[['g','1) الخام'],['شراء الخام (1 طن)',r.buy],['تكلفة الهالك (فقد الوزن)',r.lossC],['تكلفة الفرزة (فرق السعر)',r.cullC],...(r.smC!=null?[['محلي سوبرماركت'+(r.sm.m.sizes?' مقاسات '+r.sm.m.sizes:'')+' (خامه − صافي بيعه)',r.smC]]:[]),['s','إجمالي الخام',r.rawT],['g','2) العبوة'],[r.pkgName+' (شاملة هالك العبوات)',r.pkgC],['s','إجمالي العبوة',r.pkgC],['g','3) مستلزمات الإنتاج'],...S.sup.map(x=>{const nap=r.napkin&&r.napkin.on&&r.napkin.name===x[0];return [x[0]+(nap?' (لا ينطبق على '+S.variety+')':''),nap?0:+x[1]]}),...(coverAmt(r)>0?[['غطاء باليت ('+f(r.cover.price)+' ج × '+f(r.cover.n,0)+' = '+f(r.cover.perPal)+' ج/باليت'+(r.mix?' · متوسط الخلطة':(r.cover.sel&&r.cover.sel.palNet?(' · صافي '+f(r.cover.sel.palNet,0)+' كجم'):''))+')',coverAmt(r)]]:[]),['s','إجمالي المستلزمات',(r.supT||0)+coverAmt(r)],['g','4) تكلفة المحطة'],['غسيل '+S.variety,r.wash],['s','إجمالي المحطة',r.wash]];if(r.disc&&r.disc.on)L.push(['g','5) خصم الخام'],['خصم الخام'+(typeof discLabel==='function'?' — '+discLabel(r.disc,S.raw):''),-r.disc.perTon],['s','إجمالي بعد الخصم',r.ton]);return L}
+function rows(r){const L=[['g','1) الخام'],['شراء الخام (1 طن)',r.buy],['تكلفة الهالك (فقد الوزن)',r.lossC],['تكلفة الفرزة (فرق السعر)',r.cullC],...(r.smC!=null?[['محلي سوبرماركت'+(r.sm.m.sizes?' مقاسات '+r.sm.m.sizes:'')+' (خامه − صافي بيعه)',r.smC]]:[]),['s','إجمالي الخام',r.rawT],['g','2) العبوة'],[r.pkgName+' (شاملة هالك العبوات)',r.pkgC],['s','إجمالي العبوة',r.pkgC],['g','3) مستلزمات الإنتاج'],...S.sup.map(x=>[x[0],+x[1]||0]),...(coverAmt(r)>0?[['غطاء باليت ('+f(r.cover.price)+' ج × '+f(r.cover.n,0)+' = '+f(r.cover.perPal)+' ج/باليت'+(r.mix?' · متوسط الخلطة':(r.cover.sel&&r.cover.sel.palNet?(' · صافي '+f(r.cover.sel.palNet,0)+' كجم'):''))+')',coverAmt(r)]]:[]),['s','إجمالي المستلزمات',(r.supT||0)+coverAmt(r)],['g','4) تكلفة المحطة'],['غسيل '+S.variety,r.wash],['s','إجمالي المحطة',r.wash]];if(r.disc&&r.disc.on)L.push(['g','5) خصم الخام'],['خصم الخام'+(typeof discLabel==='function'?' — '+discLabel(r.disc,S.raw):''),-r.disc.perTon],['s','إجمالي بعد الخصم',r.ton]);return L}
 function renderLive(){const E=errList(),bad=E.length>0;document.body.classList.toggle('invalid',bad);
  $('#net').innerHTML=N(f(S.net/1000,1))+' طن · الدولار '+N(f(S.usd));
  const nv=$('#notice');const vOk=S.var.some(v=>v[0]===S.variety);nv.hidden=vOk;if(!vOk)nv.innerHTML='الصنف «'+esc(S.variety)+'» مش موجود في جدول الغسيل، فالغسيل محسوب صفر. اختار صنف من فوق.';
@@ -248,11 +248,10 @@ document.addEventListener('input',e=>{const t=e.target;
   if(!msg&&S.pk[i]){S.pk[i][3]=toStore(t.value);if(Array.isArray(S.mix))S.mix=S.mix.map(r=>{if(+r.i!==i)return r;const pn=palNetKg(S.pk[i]);const pal=+r.pal||(pn>0?Math.round((+r.net||0)/pn):0);return {i:i,pal:pal,net:pn>0?pal*pn:+r.net||0}})}
   markBad(t,key);save();renderChips();renderLive();return}
  if(t.dataset.t){const [a,i,j]=t.dataset.t.split(':'),row=S[a][+i];if(!row)return;
-  if(j=='0'){const old=row[0];row[0]=t.value;if(a=='var'&&S.variety==old)S.variety=t.value;if(a=='var'&&S.rawBy&&S.rawBy[old]!=null&&!S.var.some(v=>v[0]===old)){if(S.rawBy[t.value]==null)S.rawBy[t.value]=S.rawBy[old];delete S.rawBy[old]}if(a=='var'&&S.discBy&&S.discBy[old]!=null&&!S.var.some(v=>v[0]===old)){if(S.discBy[t.value]==null)S.discBy[t.value]=S.discBy[old];delete S.discBy[old]}if(a=='var'&&S.napkinBy&&S.napkinBy[old]!=null&&!S.var.some(v=>v[0]===old)){if(S.napkinBy[t.value]==null)S.napkinBy[t.value]=S.napkinBy[old];delete S.napkinBy[old]}if(a=='pk'&&S.coverBy&&S.coverBy[old]!=null&&!S.pk.some(v=>v[0]===old)){if(S.coverBy[t.value]==null)S.coverBy[t.value]=S.coverBy[old];delete S.coverBy[old]}save();renderLive();return}
+  if(j=='0'){const old=row[0];row[0]=t.value;if(a=='var'&&S.variety==old)S.variety=t.value;if(a=='var'&&S.rawBy&&S.rawBy[old]!=null&&!S.var.some(v=>v[0]===old)){if(S.rawBy[t.value]==null)S.rawBy[t.value]=S.rawBy[old];delete S.rawBy[old]}if(a=='var'&&S.discBy&&S.discBy[old]!=null&&!S.var.some(v=>v[0]===old)){if(S.discBy[t.value]==null)S.discBy[t.value]=S.discBy[old];delete S.discBy[old]}if(a=='pk'&&S.coverBy&&S.coverBy[old]!=null&&!S.pk.some(v=>v[0]===old)){if(S.coverBy[t.value]==null)S.coverBy[t.value]=S.coverBy[old];delete S.coverBy[old]}save();renderLive();return}
   const rule=(a=='pk'&&j=='2')?'gt0':'ge0',msg=checkVal(t.value,rule,true);setErr(t.dataset.t,msg,t.value);if(!msg)row[+j]=toStore(t.value);if(a=='pk'&&j=='3'&&Array.isArray(S.mix)){S.mix=S.mix.map(r=>{if(+r.i!==+i)return r;const pn=typeof palNetKg==='function'?palNetKg(row):0;const pal=+r.pal||0;return {i:+i,pal:pal,net:pn>0?pal*pn:+r.net||0}})}markBad(t,t.dataset.t);save();if(a=='pk'&&(j=='2'||j=='3'))renderChips();renderLive()}});
 document.addEventListener('change',e=>{const t=e.target;
  if(t.dataset.coverpk!=null){const i=+t.dataset.coverpk,p=S.pk[i];if(!p)return;if(!S.coverBy||typeof S.coverBy!=='object')S.coverBy={};S.coverBy[p[0]]=!!t.checked;save();renderLive();return}
- if(t.dataset.napkin!=null){const i=+t.dataset.napkin,v=S.var[i];if(!v)return;if(!S.napkinBy||typeof S.napkinBy!=='object')S.napkinBy={};S.napkinBy[v[0]]=!!t.checked;save();renderLive();return}
  if(t.dataset.date){const iso=parseDateInput(t.value);if(iso){S.date=iso;t.value=D(iso);setErr('date','');markBad(t,'date');save()}return}
  if(t.dataset.t&&t.dataset.t.endsWith(':0')){renderChips();return}
  const key=t.dataset.k?'k:'+t.dataset.k:t.dataset.t;if(!key||ERR[key])return;if(String(t.value).trim()==='')return;const x=parseNum(t.value);if(isFinite(x)&&String(x)!==t.value.trim())t.value=String(x)});
@@ -306,8 +305,8 @@ function inputsBox(r){const wash=(S.var||[]).find(v=>v[0]===S.variety),pk=S.pk&&
  add('غسيل المحطة',f(wash?+wash[1]:(r.wash||0))+' ج/طن');
  if(r.smC!=null&&r.sm&&+r.sm.share>0)add('سوبرماركت',f(r.sm.share*100,1)+'% · '+f(r.sm.price)+' '+(r.sm.basis==='box'?'ج/صندوق':'ج/كجم قائم'));
  return '<aside class="inBox in-sum" aria-label="ملخص المدخلات"><b>ملخص المدخلات</b>'+L.join('')+'</aside>'}
-function supBox(r){const nap=r&&r.napkin&&r.napkin.on;
- const L=(S.sup||[]).map(x=>{const skip=nap&&r.napkin.name===x[0];return boxRow(x[0]+(skip?' (لا ينطبق على '+S.variety+')':''),(skip?f(0):f(+x[1]||0))+' ج/طن')});
+function supBox(r){
+ const L=(S.sup||[]).map(x=>boxRow(x[0],f(+x[1]||0)+' ج/طن'));
  const used=coverAmt(r),mix=r&&r.mix&&r.mix.rows,sel=(r&&r.cover&&r.cover.sel)||{};
  if(r&&r.cover&&r.cover.on){
   const mixMiss=mix&&mix.some(row=>r.cover.per&&r.cover.per[row.i]&&r.cover.per[row.i].miss);

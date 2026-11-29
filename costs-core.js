@@ -81,10 +81,21 @@ function ensureSmBoxes(s){if(!s||typeof s!=='object')return false;var ch=false;
  EXTRA_PK.forEach(function(p){if(!has(p[0])){s.sm.bx.push([p[0],p[1],p[2],0]);ch=true}});
  if(Array.isArray(s.pk))s.pk.forEach(function(p){if(p&&p[0]&&String(p[0]).indexOf('صندوق')>=0&&!has(p[0])&&!DEF.pk.some(function(o){return o[0]===p[0]})){s.sm.bx.push([p[0],+p[1]||0,+p[2]||0,0]);ch=true}});
  return ch}
+/* v2.9.1 (t24u/t25u): شيل بند «مناديل وبصمة» مرة واحدة من المستلزمات المحفوظة؛
+   عبوات صندوق/باليت الناقصة: جامبو 15 ك = 80، بلاستيك 8 ك = 120 (من غير ما نكتب فوق رقم المستخدم). */
+var FILL_CPP={'صندوق بلاستيك جامبو 15 ك':80,'صندوق بلاستيك 8 ك':120};
+function migrateCosts(s){if(!s||typeof s!=='object')return false;var ch=false;
+ if(!s.migNapkin){
+  if(Array.isArray(s.sup)){var n=s.sup.length;s.sup=s.sup.filter(function(x){return !(x&&/مناديل/.test(String(x[0]||'')))});if(s.sup.length!==n)ch=true}
+  if(s.napkinBy){delete s.napkinBy;ch=true}
+  s.migNapkin=1;ch=true}
+ if(Array.isArray(s.pk))s.pk.forEach(function(p){if(!p||FILL_CPP[p[0]]==null)return;var c=p[3];if(c==null||c===''||!(+c>0)){p[3]=FILL_CPP[p[0]];ch=true}});
+ return ch}
 function ensureCostsCatalog(s){if(!s||typeof s!=='object')return false;var ch=false;
  if(Array.isArray(s.pk))EXTRA_PK.forEach(function(p){if(!s.pk.some(function(x){return x&&x[0]===p[0]})){s.pk.push(p.slice());ch=true}});
  if(Array.isArray(s.var)&&!s.var.some(function(v){return v&&v[0]==='أفندي'})){s.var.push(['أفندي',1800]);ch=true}
  if(ensureSmBoxes(s))ch=true;
+ if(migrateCosts(s))ch=true;
  return ch}
 /* صافي كجم في الباليت = وزن العبوة × عدد الصناديق في الباليت (لو الاتنين موجودين). */
 function palNetKg(p){var w=+p[2]||0,b=+p[3]||0;return w>0&&b>0?w*b:0}
@@ -159,7 +170,7 @@ function applyDisc(s,r){if(!r)return r;const D=discTotal(s,r);r.disc=D;r.ton0=r.
  if(r.mix&&r.mix.rows)r.mix.rows.forEach(function(x){x.ton0=x.ton;x.ton=x.ton-D.perTon;x.kg=x.ton/1000;if(x.w)x.perPkg=x.kg*x.w;x.cont=x.ton*(x.net/1000)});
  if(r.cmp){r.cmp.forEach(function(x){x.v0=x.v;x.v=x.v-D.perTon});const mn=Math.min.apply(null,r.cmp.map(function(x){return x.v/s.usd}));r.cmp.forEach(function(x){x.d=x.v/s.usd-mn})}
  return r}
-function calcCost(s){const r=(typeof calcMix==='function'?calcMix:typeof calcX==='function'?calcX:calc)(s);applyCover(s,r);applyNapkin(s,r);return r}
+function calcCost(s){const r=(typeof calcMix==='function'?calcMix:typeof calcX==='function'?calcX:calc)(s);applyCover(s,r);return r}
 function calcDisc(s){return applyDisc(s,calcCost(s))}
 /* v2.9.0 — غطاء باليت (t21u): 42 ج/قطعة × 2 /باليت = 84 ج/باليت، ج/طن = المبلغ ÷ صافي طن الباليت (صندوق/باليت × وزن العبوة من بيانات التكاليف، نفس خانة cppOf).
    العبوات المستثناة افتراضيًا: كرتون مقفول 7/14/15 ك (العلم قابل للتعديل). من غير سعر/عدد أو العبوة مستثناة أو ناقص صندوق/باليت = صفر، والأرقام زي ما هي. */
@@ -197,24 +208,6 @@ function applyCover(s,r){if(!r)return r;
  else{const add=(s&&s.pkg!=null&&per[s.pkg]&&per[s.pkg].perTon)||0;
   if(add){r.ton=r.ton+add;r.kg=r.ton/1000;r.cont=r.ton*((+s.net||0)/1000);if(r.perPkg!=null&&r.pkgW)r.perPkg=r.kg*r.pkgW}}
  r.cover.used=coverUsedOf(s,r);return r}
-/* v2.9.0 — مناديل وبصمة (t22u): البند موحّد 170 ج/طن من غير تفصيل لمناديل vs بصمة، فالاستثناء للصنف بيشيل البند كله.
-   افتراضيًا مش على أي صنف اسمه فيه يوسفي أو أفندي/افندي أو كلمنتين أو فريمونت أو موركيت/موركوت (نفس تصنيف الغسيل في القرار)، والعلم قابل للتعديل لكل صنف. */
-function napkinLine(s){const L=s&&Array.isArray(s.sup)?s.sup:[];return L.find(function(x){return x&&/مناديل/.test(String(x[0]||''))})||null}
-function napkinAmt(s){const L=napkinLine(s);return L?+L[1]||0:0}
-function napkinNorm(v){return String(v||'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي')}
-function napkinTakes(s,v){const name=String(v==null?'':v),map=s&&s.napkinBy;
- if(map&&Object.prototype.hasOwnProperty.call(map,name)&&map[name]!=null&&map[name]!=='')return !!map[name];
- return !/(يوسفي|افندي|كلمنتين|فريمونت|موركيت|موركوت)/.test(napkinNorm(name))}
-function applyNapkin(s,r){if(!r)return r;
- const amt=napkinAmt(s),takes=napkinTakes(s,s&&s.variety),line=napkinLine(s);
- r.napkin={takes:takes,amt:amt,name:line?line[0]:'مناديل وبصمة',on:!takes&&amt>0};
- if(takes||!(amt>0))return r;
- r.supT=(+r.supT||0)-amt;r.ton=r.ton-amt;r.kg=r.ton/1000;r.cont=r.ton*((+s.net||0)/1000);
- if(r.perPkg!=null&&r.pkgW)r.perPkg=r.kg*r.pkgW;
- if(r.cmp){r.cmp.forEach(function(x){x.v=x.v-amt});const mn=Math.min.apply(null,r.cmp.map(function(x){return x.v/s.usd}));r.cmp.forEach(function(x){x.d=x.v/s.usd-mn})}
- if(r.mix&&r.mix.rows)r.mix.rows.forEach(function(row){row.ton=row.ton-amt;row.kg=row.ton/1000;if(row.w)row.perPkg=row.kg*row.w;row.cont=row.ton*(row.net/1000)});
- return r}
-
 /* خصم الشحنة لصنف: الإجمالي مرة واحدة، وعلى الأكثر N حاوية (صافي التكاليف). applied = perTon × min(طن الشحنة، N×صافي الحاوية). */
 function discApplied(s,varName,tShip){if(!s)return {on:false,applied:0,perTonUsed:0};
  const c=JSON.parse(JSON.stringify(s));if(varName)c.variety=varName;
@@ -228,5 +221,5 @@ function discLabel(D,raw){if(!D||!D.on)return '';
  if(D.typ==='kg')return f(D.qty,2)+' طن × '+f(D.val)+' ج/كجم (= '+f(D.val*1000,0)+' ج/طن) = '+f(D.tot)+' ج على '+D.n+' حاوية';
  if(D.typ==='pct')return f(D.qty,2)+' طن × '+f(raw)+' ج/كجم × '+f(D.val,1)+'% = '+f(D.tot)+' ج على '+D.n+' حاوية';
  return f(D.tot)+' ج (مبلغ إجمالي) على '+D.n+' حاوية'}
-var CORE={DEF:DEF,calc:calc,calcX:calcX,calcMix:calcMix,calcCost:calcCost,calcDisc:calcDisc,discOf:discOf,discTotal:discTotal,applyDisc:applyDisc,discApplied:discApplied,discLabel:discLabel,coverState:coverState,coverTakes:coverTakes,coverPerTon:coverPerTon,applyCover:applyCover,coverUsedOf:coverUsedOf,COVER_DEF:COVER_DEF,COVER_OFF_NAMES:COVER_OFF_NAMES,napkinLine:napkinLine,napkinAmt:napkinAmt,napkinTakes:napkinTakes,applyNapkin:applyNapkin,mixList:mixList,defaultMix:defaultMix,palNetKg:palNetKg,packSlice:packSlice,smOf:smOf,smState:smState,SM_DEF:SM_DEF,_ld:_ld,f:f,parseNum:parseNum,RULES:RULES,checkVal:checkVal,toStore:toStore,ensureCostsCatalog:ensureCostsCatalog,ensureSmBoxes:ensureSmBoxes,EXTRA_PK:EXTRA_PK,EXTRA_VAR:EXTRA_VAR};
+var CORE={DEF:DEF,calc:calc,calcX:calcX,calcMix:calcMix,calcCost:calcCost,calcDisc:calcDisc,discOf:discOf,discTotal:discTotal,applyDisc:applyDisc,discApplied:discApplied,discLabel:discLabel,coverState:coverState,coverTakes:coverTakes,coverPerTon:coverPerTon,applyCover:applyCover,coverUsedOf:coverUsedOf,COVER_DEF:COVER_DEF,COVER_OFF_NAMES:COVER_OFF_NAMES,migrateCosts:migrateCosts,FILL_CPP:FILL_CPP,mixList:mixList,defaultMix:defaultMix,palNetKg:palNetKg,packSlice:packSlice,smOf:smOf,smState:smState,SM_DEF:SM_DEF,_ld:_ld,f:f,parseNum:parseNum,RULES:RULES,checkVal:checkVal,toStore:toStore,ensureCostsCatalog:ensureCostsCatalog,ensureSmBoxes:ensureSmBoxes,EXTRA_PK:EXTRA_PK,EXTRA_VAR:EXTRA_VAR};
 if(typeof module!=='undefined')module.exports=CORE;

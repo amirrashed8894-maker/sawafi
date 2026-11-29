@@ -28,9 +28,9 @@ const its=pg=>pg.evaluate(()=>DECAPP.state().dec.items.map(x=>[x.v,x.pk,x.pal,x.
  assert.match(await pg.textContent('#beWarn'),/28 باليت = 2 حاوية/);assert.match(await pg.textContent('#beSync'),/28 باليت · 4,'?094|28 باليت/);
  /* 2) تكلفة كل سطر = «تكلفة الطن هنا» في الصوافي (التلقائية) */
  const sl=await ls(pg,'safiNetback.v2');const c0=await pg.textContent('[data-bc="0"] b'),c1=await pg.textContent('[data-bc="1"] b');
- assert.strictEqual(num(c0),+sl.lines[0][6]);assert.strictEqual(num(c1),+sl.lines[1][6]);assert.strictEqual(+sl.lines[0][6],16218.63);assert.strictEqual(+sl.lines[1][6],21380.1);
+ assert.strictEqual(num(c0),+sl.lines[0][6]);assert.strictEqual(num(c1),+sl.lines[1][6]);assert.strictEqual(+sl.lines[0][6],16218.63);assert.strictEqual(+sl.lines[1][6],21210.1);
  /* 3) القرار السريع: نفس الحساب اليدوي (test/be-ship.test.js) */
- const q=await pg.textContent('#quick');assert.match(q,/اشتري لحد 12\.98/);assert.match(q,/متشتريش بـ 11\.75 — التعادل 7\.06/);assert.match(q,/14,537\.44/);assert.match(q,/= 2 حاوية/);   // v2.8.0: النولون والمصروفات × 2 حاوية
+ const q=await pg.textContent('#quick');assert.match(q,/اشتري لحد 12\.98/);assert.match(q,/متشتريش بـ 11\.75 — التعادل 7\.19/);assert.match(q,/16,596\.50/);assert.match(q,/= 2 حاوية/);   // v2.8.0: النولون والمصروفات × 2 حاوية
  assert.match(q,/النولون 2,800\$ × 2 حاوية \+ المصروفات 8,500 ريال × 2 حاوية = 38,037\.52 ريال/);
  if(SHOTS&&bt===webkit)await shot(pg,'#quick','decision_v26_01_quick');
  /* 4) تعديل في القرار ← الصوافي */

@@ -6,7 +6,7 @@
    دوال بحتة من غير DOM (test/be-ship.test.js). */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;root.BESHIP=api})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
-const VER='2.9.0';
+const VER='2.9.1';
 const num=x=>{const v=+x;return isFinite(v)?v:0};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const isSet=x=>x!==''&&x!=null&&isFinite(+x);
@@ -39,9 +39,7 @@ function pkgHook(costs,CC,SA){const cache={};if(!costs||!CC||!SA)return null;
   }}catch(e){out=null}
   return cache[key]=out}}
 function supHook(costs,CC){if(!costs)return null;
- return function(v){const full=(costs.sup||[]).reduce((a,x)=>a+(+x[1]||0),0);
-  if(CC&&typeof CC.napkinTakes==='function'&&!CC.napkinTakes(costs,v))return full-(typeof CC.napkinAmt==='function'?CC.napkinAmt(costs):0);
-  return full}}
+ return function(){return (costs.sup||[]).reduce((a,x)=>a+(+x[1]||0),0)}}
 /* مرة واحدة (v2.6.0): سطور الصوافي هي اللي بتكسب. لو الصوافي فاضية والقرار كان فيه أصناف بباليتات، نكتبهم في الصوافي.
    حد أقصى/نسبة المقاس من القرار القديم بيتنقلوا للسطر اللي نفس الصنف (نفس صف التكاليف) ونفس العبوة. */
 function migrate(oldDec,safi,safiFresh,costs,SA){const its=oldDec&&Array.isArray(oldDec.items)?oldDec.items:[];
