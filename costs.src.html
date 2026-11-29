@@ -45,6 +45,10 @@
   <div class="grid" id="inputs"></div>
   <div class="grid" id="inputs2"></div>
   <div class="grid" id="inputs3"></div>
+  <details class="adv" id="advDisc">
+   <summary>خصم الخام <small>من المورد · للصنف المختار</small> <b id="discSum"></b></summary>
+   <div class="disccard" id="discCard"></div>
+  </details>
   <details class="adv smwrap" id="advSm"><summary>محلي سوبرماركت <small>فرزة مقاسات صغيرة في صندوق</small> <b id="smSum"></b></summary><section class="smcard" id="smCard" hidden></section></details>
   <details class="adv" id="advPk">
    <summary>أسعار العبوات <small>السعر · الصافي · صندوق/باليت</small></summary>
@@ -93,14 +97,14 @@
 </div>
 <div id="busy" class="busy" hidden><div>بيجهز الـ PDF…</div></div>
 <script src="nav.js?v=231"></script>
-<script src="costs-core.js?v=231"></script>
+<script src="costs-core.js?v=290"></script>
 <script src="pdf-share.js"></script>
-<script src="costs-app.js?v=283"></script>
+<script src="costs-app.js?v=290"></script>
 <script src="be-core.js?v=280"></script>
 <script src="costs-io.js?v=230"></script>
-<script src="costs-layout.js?v=281"></script>
+<script src="costs-layout.js?v=290"></script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=283').then(function(r){r.update&&r.update().catch(function(){});setInterval(function(){r.update().catch(function(){})},3600000)}).catch(function(){});var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=290').then(function(r){r.update&&r.update().catch(function(){});setInterval(function(){r.update().catch(function(){})},3600000)}).catch(function(){});var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})})}
 </script>
 </body>
 </html>

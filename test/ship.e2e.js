@@ -28,9 +28,9 @@ const its=pg=>pg.evaluate(()=>DECAPP.state().dec.items.map(x=>[x.v,x.pk,x.pal,x.
  assert.match(await pg.textContent('#beWarn'),/28 باليت = 2 حاوية/);assert.match(await pg.textContent('#beSync'),/28 باليت · 4,'?094|28 باليت/);
  /* 2) تكلفة كل سطر = «تكلفة الطن هنا» في الصوافي (التلقائية) */
  const sl=await ls(pg,'safiNetback.v2');const c0=await pg.textContent('[data-bc="0"] b'),c1=await pg.textContent('[data-bc="1"] b');
- assert.strictEqual(num(c0),+sl.lines[0][6]);assert.strictEqual(num(c1),+sl.lines[1][6]);assert.strictEqual(+sl.lines[0][6],16304.63);assert.strictEqual(+sl.lines[1][6],21380.1);
+ assert.strictEqual(num(c0),+sl.lines[0][6]);assert.strictEqual(num(c1),+sl.lines[1][6]);assert.strictEqual(+sl.lines[0][6],16218.63);assert.strictEqual(+sl.lines[1][6],21380.1);
  /* 3) القرار السريع: نفس الحساب اليدوي (test/be-ship.test.js) */
- const q=await pg.textContent('#quick');assert.match(q,/اشتري لحد 12\.92/);assert.match(q,/متشتريش بـ 11\.75 — التعادل 7\.06/);assert.match(q,/13,075\.44/);assert.match(q,/= 2 حاوية/);   // v2.8.0: النولون والمصروفات × 2 حاوية
+ const q=await pg.textContent('#quick');assert.match(q,/اشتري لحد 12\.98/);assert.match(q,/متشتريش بـ 11\.75 — التعادل 7\.06/);assert.match(q,/14,537\.44/);assert.match(q,/= 2 حاوية/);   // v2.8.0: النولون والمصروفات × 2 حاوية
  assert.match(q,/النولون 2,800\$ × 2 حاوية \+ المصروفات 8,500 ريال × 2 حاوية = 38,037\.52 ريال/);
  if(SHOTS&&bt===webkit)await shot(pg,'#quick','decision_v26_01_quick');
  /* 4) تعديل في القرار ← الصوافي */
@@ -52,7 +52,7 @@ const its=pg=>pg.evaluate(()=>DECAPP.state().dec.items.map(x=>[x.v,x.pk,x.pal,x.
  if(SHOTS&&bt===webkit){await shot(sp,'section:has(#lt)','decision_v26_03_safi_rows');await pg.bringToFront();await shot(pg,'#be','decision_v26_04_decision_rows')}
  /* 6) خام يوسفي من القرار ← التكاليف ← تكلفة الصوافي التلقائية = تكلفة القرار */
  await pg.fill('input[data-h="items.0.raw"]','10');await pg.waitForTimeout(150);const cs=await ls(pg,'citrusCosts.v2');assert.strictEqual(cs.rawBy['يوسفي'],10);assert.strictEqual(cs.raw,11.75);
- const c0b=num(await pg.textContent('[data-bc="0"] b'));assert.ok(Math.abs(c0b-(16304.63+1340.03))<0.02,'التكلفة زادت k×1 '+c0b);
+ const c0b=num(await pg.textContent('[data-bc="0"] b'));assert.ok(Math.abs(c0b-(16218.63+1340.03))<0.02,'التكلفة زادت k×1 '+c0b);
  await sp.bringToFront();await sp.reload();await sp.waitForSelector('input[data-t="lines:0:6"]');assert.strictEqual(num(await sp.inputValue('input[data-t="lines:0:6"]')),c0b);
  /* 7) طبّق الأحسن ← باليتات الصوافي */
  await pg.bringToFront();const ob=await pg.evaluate(()=>{const st=DECAPP.state();return BE.optimize(BE.ctx(st.safi,st.costs,st.dec,'حاوية'),st.dec.items).ni});

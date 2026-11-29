@@ -20,7 +20,8 @@ const DEC_DEF={v:1,base:'حاوية',cap:{'حاوية':21,'براد':23},rawToda
         {v:'أبو سرة',sz:'',pk:'كرتون مقفول 7 ك',cpp:154,p:18,pal:8,max:'',share:''}]};
 const ASSUME={fC:2800,egp:53.5};
 /* v2.6.0: تكلفة العبوات ج/طن من كود التكاليف نفسه (BESHIP.pkgHook) لو متوصّل — فتكلفة الطن هنا = التكاليف = الصوافي لنفس الصنف والعبوة */
-let PKG=null;function usePkg(fn){PKG=typeof fn==='function'?fn:null}
+let PKG=null,SUP=null;function usePkg(fn){PKG=typeof fn==='function'?fn:null}
+function useSup(fn){SUP=typeof fn==='function'?fn:null}
 const num=x=>{const v=+x;return isFinite(v)?v:0};
 const isSet=x=>x!==''&&x!=null&&isFinite(+x);
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -66,8 +67,9 @@ function item(C,it){const w=pkW(C.safi,C.costs,it.pk),cpp=num(it.cpp),p=num(it.p
  const ok=w>0&&cpp>0&&C.u>0;const tPal=ok?cpp*w/1000:0;
  const rev=ok?p*(1-C.comm)*(1000/w)/C.u*C.E:0;            // ج لكل طن صافي بعد العمولة
  const pkg=!ok?0:hk!=null?hk:(1000/w)*(1+C.pw)*(pk||0);   // عبوات ج/طن (من التكاليف لو متوصّل، وإلا من غير التقريب لأعلى)
- const a=rev-pkg-C.sup-(wash||0)+C.credit;                // المتاح للخام والمصروفات المشتركة ج/طن
- return {w,cpp,p,tPal,rev,pkg,wash,sup:C.sup,credit:C.credit,a,ok,missPk:pk==null&&hk==null,missWash:wash==null}}
+ const sup=SUP?SUP(it.v,it.pk):C.sup;
+ const a=rev-pkg-sup-(wash||0)+C.credit;                // المتاح للخام والمصروفات المشتركة ج/طن
+ return {w,cpp,p,tPal,rev,pkg,wash,sup:sup,credit:C.credit,a,ok,missPk:pk==null&&hk==null,missWash:wash==null}}
 const rawOfIt=(it,costs)=>isSet(it&&it.raw)?+it.raw:num(costs&&costs.raw);  // v2.6.0: خام الصنف نفسه لو متحدد (وإلا خام النهارده)
 /* v2.8.0: عدد الحاويات = ceil(باليتات الخطة ÷ السعة)، والنولون + المصروفات (لكل حاوية) × العدد + الثابت مرة واحدة */
 function contOf(C,pal){return SC?SC.contN(pal,C.cap):1}
@@ -136,4 +138,4 @@ function sensitivity(safi,costs,dec,mode,items,n){const C0=ctx(safi,costs,dec,mo
 function parseCostsImport(txt){const s=String(txt||'').trim();const m=s.match(/COSTS1:([A-Za-z0-9+/=_-]+)/);let o=null;
  try{if(m){const b=m[1].replace(/-/g,'+').replace(/_/g,'/');const bin=typeof atob==='function'?atob(b):Buffer.from(b,'base64').toString('binary');o=JSON.parse(new TextDecoder().decode(Uint8Array.from(bin,ch=>ch.charCodeAt(0))))}else o=JSON.parse(s)}catch(e){return null}
  if(o&&o.app&&o.app!=='citrus-costs')return null;if(o&&o.S)o=o.S;if(!o||typeof o!=='object'||!Array.isArray(o.pk)||!Array.isArray(o.sup))return null;return costsFrom(o)}
-return {VER:'2.8.0',usePkg,contOf,sharedFor,rawOfIt,SM_DEF,smState,smOf,MODES,KEYS,COSTS_DEF,DEC_DEF,ASSUME,unwrap,costsFrom,decFrom,ctx,item,planBE,itemBE,priceForRaw,planN,twoWay,scenario,simplex,optimize,sensitivity,washOf,pkW,parseCostsImport,norm}});
+return {VER:'2.9.0',usePkg,useSup,contOf,sharedFor,rawOfIt,SM_DEF,smState,smOf,MODES,KEYS,COSTS_DEF,DEC_DEF,ASSUME,unwrap,costsFrom,decFrom,ctx,item,planBE,itemBE,priceForRaw,planN,twoWay,scenario,simplex,optimize,sensitivity,washOf,pkW,parseCostsImport,norm}});

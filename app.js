@@ -1,5 +1,5 @@
 /* الصوافي — الواجهة والتقرير (v1.2.0). الحساب كله من calc() الأصلية في core.js */
-const VER='2.8.0';
+const VER='2.9.0';
 /* تحميل البيانات المحفوظة — نفس مفتاح وشكل وتحويل البرنامج الأصلي */
 const SK='safiNetback.v2';
 /* التخزين: localStorage، ولو مش متاح (تصفح خاص/قيود الجهاز) نشتغل في الذاكرة ونظهر تنبيه.
@@ -55,7 +55,7 @@ let AC={raw:undefined,C:null};
 function costsData(){if(!AUTO_ON)return null;let r2=null,r1=null;try{r2=lsGet('citrusCosts.v2');if(!r2)r1=lsGet('citrusCosts')}catch(e){}const k=(r2||'')+'\u0001'+(r1||'');
  if(AC.raw!==k){AC={raw:k,C:SafiAuto.loadCosts(r2,r1,COSTS_CALC)}}return AC.C}
 function autoInfo(l){return AUTO_ON?SafiAuto.costFor(costsData(),SafiAuto.lineVar(l),l[1],COSTS_CALC):{miss:'off'}}
-function applyAuto(){if(!AUTO_ON)return false;const ch=SafiAuto.apply(S.lines,autoInfo);if(ch){S.lines.forEach((l,i)=>{if(SafiAuto.isAuto(l)){const k='lines:'+i+':6';delete ERR[k];delete DR[k]}})}return ch}
+function applyAuto(){if(!AUTO_ON)return false;const C=costsData();const ch=(C&&typeof SafiAuto.applyAuto==='function')?SafiAuto.applyAuto(S.lines,C,COSTS_CALC):SafiAuto.apply(S.lines,autoInfo);if(ch){S.lines.forEach((l,i)=>{if(SafiAuto.isAuto(l)){const k='lines:'+i+':6';delete ERR[k];delete DR[k]}})}return ch}
 function acBadge(l,i){if(!AUTO_ON)return '';const x=autoInfo(l);
  if(SafiAuto.isAuto(l))return x.ton!=null?'<div class="acb on" data-acb="'+i+'">✓ تلقائي من التكاليف <small>'+esc(x.var)+(x.src==='mix'?' · خلطة':'')+' · خام '+f(x.raw)+' ج/كجم</small></div>':(SafiAuto.lineVar(l)?'<div class="acb off" data-acb="'+i+'">'+acMiss(x)+'</div>':'');
  return x.ton!=null?'<button type="button" class="acb re" data-acreset="'+i+'">↺ رجوع للتلقائي <span class="num">'+f(x.ton)+'</span></button>':'<div class="acb off" data-acb="'+i+'">يدوي</div>'}

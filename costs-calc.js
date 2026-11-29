@@ -126,7 +126,106 @@ function calcMix(s){var r=(typeof calcX==='function'?calcX:calc)(s),mix=mixList(
  r.ton=r.rawT+r.pkgC+r.supT+r.wash;r.kg=r.ton/1000;r.perPkg=null;r.cont=r.ton*T;
  r.mix={rows:rows,totNet:totNet,totPal:rows.reduce(function(a,x){return a+(+x.pal||0)},0),pkgC:pkgC};
  return r}
-var CORE={DEF:DEF,calc:calc,calcX:calcX,calcMix:calcMix,mixList:mixList,defaultMix:defaultMix,palNetKg:palNetKg,packSlice:packSlice,smOf:smOf,smState:smState,SM_DEF:SM_DEF,_ld:_ld,f:f,parseNum:parseNum,RULES:RULES,checkVal:checkVal,toStore:toStore,ensureCostsCatalog:ensureCostsCatalog,ensureSmBoxes:ensureSmBoxes,EXTRA_PK:EXTRA_PK,EXTRA_VAR:EXTRA_VAR};
+/* v2.9.0 — خصم الخام من المورد (أمير t20u). الحساب الأصلي calc/calcX/calcMix ما بيتلمسش.
+   الخصم لكل صنف (discBy زي rawBy). فاضي أو صفر = مفيش خصم، والنتائج زي ما هي حرفياً في الحقول الأصلية.
+   أنواع: kg = قيمة ج/كجم، pct = نسبة من سعر الخام، tot = مبلغ إجمالي ج.
+   لـ kg/pct: الإجمالي = الكمية (طن) × (القيمة أو سعر الخام×النسبة)، والكمية الفعّالة متتقيدش بأكتر من خام عدد الحاويات المخصصة (مع تحذير).
+   لـ tot: المبلغ زي ما هو، والتحذير بس لو اتكبت كمية أكبر من خام الحاويات.
+   توزيع على N حاوية (افتراضي 1): أثر الحاوية = الإجمالي÷N، أثر الطن الصافي = (الإجمالي÷N)÷صافي الحاوية بالطن.
+   في الشحنة: الخصم الإجمالي مرة واحدة (مش × عدد حاويات الشحنة). لو الشحنة أكبر من N، يتطبق على ما يعادل N حاوية بس. */
+function discOf(s){const m=s&&s.discBy,v=s&&s.variety,d=m&&typeof m==='object'&&!Array.isArray(m)&&v?m[v]:null;
+ if(!d||typeof d!=='object')return {on:false};
+ const typ=(d.typ==='pct'||d.typ==='tot'||d.typ==='kg')?d.typ:'kg';
+ const val=+d.val,qty=+d.qty,n=Math.max(1,Math.floor(+d.n||1));
+ if(!isFinite(val)||!(val>0))return {on:false,typ:typ,val:isFinite(val)?val:0,qty:isFinite(qty)?qty:0,n:n};
+ if(typ!=='tot'&&(!isFinite(qty)||!(qty>0)))return {on:false,typ:typ,val:val,qty:isFinite(qty)?qty:0,n:n};
+ return {on:true,typ:typ,val:val,qty:typ==='tot'?(isFinite(qty)&&qty>0?qty:0):qty,n:n}}
+function discTotal(s,r){const d=discOf(s);if(!d.on)return {on:false};
+ const T=(s&&+s.net>0)?s.net/1000:0;
+ const rawNeedKg=(r&&isFinite(+r.rawNeed)&&+r.rawNeed>0)?+r.rawNeed:(s?s.net/((1-(+s.loss||0))*(1-(+s.cull||0))):0);
+ const rawNeedN=rawNeedKg*d.n/1000;
+ let qtyEff=d.qty,capped=false,warn=false;
+ if(d.typ!=='tot'){if(qtyEff>rawNeedN+1e-9){capped=true;warn=true;qtyEff=rawNeedN}}
+ else if(d.qty>0&&d.qty>rawNeedN+1e-9)warn=true;
+ let tot=0;
+ if(d.typ==='kg')tot=qtyEff*1000*d.val;
+ else if(d.typ==='pct')tot=qtyEff*1000*(+s.raw||0)*(d.val/100);
+ else tot=d.val;
+ if(!isFinite(tot)||!(tot>0))return {on:false,typ:d.typ,val:d.val,qty:d.qty,n:d.n};
+ const perC=tot/d.n,perTon=T>0?perC/T:0;
+ return {on:true,typ:d.typ,val:d.val,qty:d.qty,qtyEff:qtyEff,n:d.n,tot:tot,perC:perC,perTon:perTon,perKg:perTon/1000,rawNeedN:rawNeedN,warn:warn,capped:capped,T:T}}
+function applyDisc(s,r){if(!r)return r;const D=discTotal(s,r);r.disc=D;r.ton0=r.ton;r.cont0=r.cont;r.kg0=r.kg;if(r.perPkg!=null)r.perPkg0=r.perPkg;
+ if(!D.on)return r;
+ r.ton=r.ton0-D.perTon;r.kg=r.ton/1000;r.cont=r.cont0-D.perC;
+ if(r.perPkg0!=null&&r.pkgW)r.perPkg=r.kg*r.pkgW;
+ if(r.mix&&r.mix.rows)r.mix.rows.forEach(function(x){x.ton0=x.ton;x.ton=x.ton-D.perTon;x.kg=x.ton/1000;if(x.w)x.perPkg=x.kg*x.w;x.cont=x.ton*(x.net/1000)});
+ if(r.cmp){r.cmp.forEach(function(x){x.v0=x.v;x.v=x.v-D.perTon});const mn=Math.min.apply(null,r.cmp.map(function(x){return x.v/s.usd}));r.cmp.forEach(function(x){x.d=x.v/s.usd-mn})}
+ return r}
+function calcCost(s){const r=(typeof calcMix==='function'?calcMix:typeof calcX==='function'?calcX:calc)(s);applyCover(s,r);applyNapkin(s,r);return r}
+function calcDisc(s){return applyDisc(s,calcCost(s))}
+/* v2.9.0 — غطاء باليت (t21u): 42 ج/قطعة × 2 /باليت = 84 ج/باليت، ج/طن = المبلغ ÷ صافي طن الباليت (صندوق/باليت × وزن العبوة من بيانات التكاليف، نفس خانة cppOf).
+   العبوات المستثناة افتراضيًا: كرتون مقفول 7/14/15 ك (العلم قابل للتعديل). من غير سعر/عدد أو العبوة مستثناة أو ناقص صندوق/باليت = صفر، والأرقام زي ما هي. */
+var COVER_DEF={price:42,n:2};
+var COVER_OFF_NAMES=['كرتون مقفول 7 ك','كرتون مقفول 14 ك','كرتون مقفول 15 ك'];
+function coverState(s){const c=s&&s.cover&&typeof s.cover==='object'&&!Array.isArray(s.cover)?s.cover:null;
+ const price=c&&c.price!=null&&isFinite(+c.price)?+c.price:COVER_DEF.price;
+ const n=c&&c.n!=null&&isFinite(+c.n)?+c.n:COVER_DEF.n;
+ const on=!(c&&(c.on===false||c.on===0))&&price>0&&n>0;
+ return {on:!!on,price:price,n:n,perPal:price*n}}
+function coverTakes(s,p){const name=p&&p[0];
+ const map=s&&s.coverBy;if(map&&name!=null&&Object.prototype.hasOwnProperty.call(map,name)&&map[name]!=null&&map[name]!=='')return !!map[name];
+ return COVER_OFF_NAMES.indexOf(name)<0}
+function coverPerTon(s,p){const st=coverState(s),takes=coverTakes(s,p),w=p?+p[2]||0:0,b=p?+p[3]||0:0,palNet=w>0&&b>0?w*b:0;
+ if(!st.on||!takes)return {on:st.on,takes:takes,perTon:0,miss:false,w:w,b:b,palNet:palNet,perPal:st.perPal};
+ if(!(palNet>0))return {on:true,takes:true,perTon:0,miss:true,w:w,b:b,palNet:0,perPal:st.perPal};
+ return {on:true,takes:true,perTon:st.perPal/(palNet/1000),miss:false,w:w,b:b,palNet:palNet,perPal:st.perPal}}
+function applyCover(s,r){if(!r)return r;
+ const st=coverState(s),packs=s&&Array.isArray(s.pk)?s.pk:[],per=[];
+ let any=false,anyMiss=false;
+ packs.forEach(function(p,i){const x=coverPerTon(s,p);per[i]=x;if(x.on&&x.takes&&x.perTon>0)any=true;if(x.on&&x.takes&&x.miss)anyMiss=true});
+ r.cover={on:st.on,price:st.price,n:st.n,perPal:st.perPal,per:per,any:any,miss:anyMiss,sel:(s&&s.pkg!=null)?per[s.pkg]:null};
+ if(!st.on||!any)return r;
+ if(r.cmp){r.cmp.forEach(function(x,i){const add=per[i]&&per[i].perTon||0;if(add){x.v0c=x.v;x.v=x.v+add}});
+  const mn=Math.min.apply(null,r.cmp.map(function(x){return x.v/s.usd}));r.cmp.forEach(function(x){x.d=x.v/s.usd-mn})}
+ if(r.mix&&r.mix.rows){let totCost=0,totNet=0;
+  r.mix.rows.forEach(function(row){const add=per[row.i]&&per[row.i].perTon||0;if(add){row.ton0c=row.ton;row.ton=row.ton+add;row.kg=row.ton/1000;if(row.w)row.perPkg=row.kg*row.w;row.cont=row.ton*(row.net/1000)}
+   totCost+=row.ton*(row.net/1000);totNet+=row.net});
+  if(totNet>0){r.ton=totCost/(totNet/1000);r.kg=r.ton/1000;r.cont=r.ton*((+s.net||0)/1000);if(r.perPkg!=null&&r.pkgW)r.perPkg=r.kg*r.pkgW}}
+ else{const add=(s&&s.pkg!=null&&per[s.pkg]&&per[s.pkg].perTon)||0;
+  if(add){r.ton=r.ton+add;r.kg=r.ton/1000;r.cont=r.ton*((+s.net||0)/1000);if(r.perPkg!=null&&r.pkgW)r.perPkg=r.kg*r.pkgW}}
+ return r}
+/* v2.9.0 — مناديل وبصمة (t22u): البند موحّد 170 ج/طن من غير تفصيل لمناديل vs بصمة، فالاستثناء للصنف بيشيل البند كله.
+   افتراضيًا مش على أي صنف اسمه فيه يوسفي أو أفندي/افندي أو كلمنتين أو فريمونت أو موركيت/موركوت (نفس تصنيف الغسيل في القرار)، والعلم قابل للتعديل لكل صنف. */
+function napkinLine(s){const L=s&&Array.isArray(s.sup)?s.sup:[];return L.find(function(x){return x&&/مناديل/.test(String(x[0]||''))})||null}
+function napkinAmt(s){const L=napkinLine(s);return L?+L[1]||0:0}
+function napkinNorm(v){return String(v||'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي')}
+function napkinTakes(s,v){const name=String(v==null?'':v),map=s&&s.napkinBy;
+ if(map&&Object.prototype.hasOwnProperty.call(map,name)&&map[name]!=null&&map[name]!=='')return !!map[name];
+ return !/(يوسفي|افندي|كلمنتين|فريمونت|موركيت|موركوت)/.test(napkinNorm(name))}
+function applyNapkin(s,r){if(!r)return r;
+ const amt=napkinAmt(s),takes=napkinTakes(s,s&&s.variety),line=napkinLine(s);
+ r.napkin={takes:takes,amt:amt,name:line?line[0]:'مناديل وبصمة',on:!takes&&amt>0};
+ if(takes||!(amt>0))return r;
+ r.supT=(+r.supT||0)-amt;r.ton=r.ton-amt;r.kg=r.ton/1000;r.cont=r.ton*((+s.net||0)/1000);
+ if(r.perPkg!=null&&r.pkgW)r.perPkg=r.kg*r.pkgW;
+ if(r.cmp){r.cmp.forEach(function(x){x.v=x.v-amt});const mn=Math.min.apply(null,r.cmp.map(function(x){return x.v/s.usd}));r.cmp.forEach(function(x){x.d=x.v/s.usd-mn})}
+ if(r.mix&&r.mix.rows)r.mix.rows.forEach(function(row){row.ton=row.ton-amt;row.kg=row.ton/1000;if(row.w)row.perPkg=row.kg*row.w;row.cont=row.ton*(row.net/1000)});
+ return r}
+
+/* خصم الشحنة لصنف: الإجمالي مرة واحدة، وعلى الأكثر N حاوية (صافي التكاليف). applied = perTon × min(طن الشحنة، N×صافي الحاوية). */
+function discApplied(s,varName,tShip){if(!s)return {on:false,applied:0,perTonUsed:0};
+ const c=JSON.parse(JSON.stringify(s));if(varName)c.variety=varName;
+ if(c.variety&&c.rawBy&&typeof c.rawBy==='object'&&c.rawBy[c.variety]!=null&&isFinite(+c.rawBy[c.variety]))c.raw=+c.rawBy[c.variety];
+ const r=(typeof calcMix==='function'?calcMix:typeof calcX==='function'?calcX:calc)(c);
+ const D=discTotal(c,r);if(!D.on)return Object.assign({applied:0,perTonUsed:0,tShip:+tShip||0},D);
+ const t=+tShip||0,tCap=D.n*D.T,applied=t<=0?0:D.perTon*Math.min(t,tCap);
+ return Object.assign({},D,{tShip:t,tCap:tCap,applied:applied,perTonUsed:t>0?applied/t:0})}
+function discLabel(D,raw){if(!D||!D.on)return '';
+ const f=(x,d)=>Number(x).toLocaleString('en-US',{minimumFractionDigits:d==null?2:d,maximumFractionDigits:d==null?2:d});
+ if(D.typ==='kg')return f(D.qty,2)+' طن × '+f(D.val)+' ج/كجم (= '+f(D.val*1000,0)+' ج/طن) = '+f(D.tot)+' ج على '+D.n+' حاوية';
+ if(D.typ==='pct')return f(D.qty,2)+' طن × '+f(raw)+' ج/كجم × '+f(D.val,1)+'% = '+f(D.tot)+' ج على '+D.n+' حاوية';
+ return f(D.tot)+' ج (مبلغ إجمالي) على '+D.n+' حاوية'}
+var CORE={DEF:DEF,calc:calc,calcX:calcX,calcMix:calcMix,calcCost:calcCost,calcDisc:calcDisc,discOf:discOf,discTotal:discTotal,applyDisc:applyDisc,discApplied:discApplied,discLabel:discLabel,coverState:coverState,coverTakes:coverTakes,coverPerTon:coverPerTon,applyCover:applyCover,COVER_DEF:COVER_DEF,COVER_OFF_NAMES:COVER_OFF_NAMES,napkinLine:napkinLine,napkinAmt:napkinAmt,napkinTakes:napkinTakes,applyNapkin:applyNapkin,mixList:mixList,defaultMix:defaultMix,palNetKg:palNetKg,packSlice:packSlice,smOf:smOf,smState:smState,SM_DEF:SM_DEF,_ld:_ld,f:f,parseNum:parseNum,RULES:RULES,checkVal:checkVal,toStore:toStore,ensureCostsCatalog:ensureCostsCatalog,ensureSmBoxes:ensureSmBoxes,EXTRA_PK:EXTRA_PK,EXTRA_VAR:EXTRA_VAR};
 if(typeof module!=='undefined')module.exports=CORE;
 
 return CORE})(undefined);

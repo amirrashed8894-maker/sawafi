@@ -6,7 +6,7 @@
    دوال بحتة من غير DOM (test/be-ship.test.js). */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;root.BESHIP=api})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
-const VER='2.6.0';
+const VER='2.9.0';
 const num=x=>{const v=+x;return isFinite(v)?v:0};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const isSet=x=>x!==''&&x!=null&&isFinite(+x);
@@ -28,14 +28,20 @@ function setField(l,f,x){if(f==='p')l[3]=x;else if(f==='cpp')l[5]=x;else if(f===
  l[2]=num(l[4])*num(l[5]);return l}
 function newLine(o){o=o||{};const pal=num(o.pal),cpp=num(o.cpp);return [nameOf(o.v,o.sz),String(o.pk||''),pal*cpp,o.p===''||o.p==null?'':num(o.p),pal,cpp,null,{v:String(o.v||''),s:String(o.sz||'')},{a:1}]}
 /* التكلفة التلقائية لسطور الصوافي (نفس safi-autocost.apply بالظبط) */
-function autoCost(lines,costs,CC,SA){if(!costs||!CC||!SA)return false;return SA.apply(lines,l=>SA.costFor(costs,SA.lineVar(l),l[1],CC))}
+function autoCost(lines,costs,CC,SA){if(!costs||!CC||!SA)return false;return (typeof SA.applyAuto==='function'?SA.applyAuto(lines,costs,CC):SA.apply(lines,l=>SA.costFor(costs,SA.lineVar(l),l[1],CC)))}
 /* العبوات ج/طن صافي لصنف + عبوة — نفس رقم التكاليف (خلطة الصنف المختار لو العبوة فيها، وإلا مقارنة العبوات: كراتين صحيحة لأعلى + الهالك) */
 function pkgHook(costs,CC,SA){const cache={};if(!costs||!CC||!SA)return null;
  return function(v,pk){const key=String(v)+'\u0001'+String(pk);if(key in cache)return cache[key];let out=null;
   try{const i=SA.pkIdx(costs,pk);if(i>=0&&+costs.pk[i][2]>0&&num(costs.net)>0){const vr=SA.varRow(costs,v);const s=clone(costs);if(vr)s.variety=vr[0];
    if(vr&&vr[0]===costs.variety&&typeof CC.mixList==='function'){const m=CC.mixList(costs);if(m&&m.some(r=>r.i===i)){const r=CC.calcMix(s);const row=r.mix&&r.mix.rows.find(x=>x.i===i);if(row)out=row.pkgC}}
-   if(out==null){s.pkg=i;s.mix=null;out=CC.calc(s).pkgC}if(!isFinite(out))out=null}}catch(e){out=null}
+   if(out==null){s.pkg=i;s.mix=null;out=CC.calc(s).pkgC}if(!isFinite(out))out=null;
+   if(out!=null&&CC&&typeof CC.coverPerTon==='function'){const cv=CC.coverPerTon(s,costs.pk[i]);if(cv&&cv.perTon)out+=cv.perTon}
+  }}catch(e){out=null}
   return cache[key]=out}}
+function supHook(costs,CC){if(!costs)return null;
+ return function(v){const full=(costs.sup||[]).reduce((a,x)=>a+(+x[1]||0),0);
+  if(CC&&typeof CC.napkinTakes==='function'&&!CC.napkinTakes(costs,v))return full-(typeof CC.napkinAmt==='function'?CC.napkinAmt(costs):0);
+  return full}}
 /* مرة واحدة (v2.6.0): سطور الصوافي هي اللي بتكسب. لو الصوافي فاضية والقرار كان فيه أصناف بباليتات، نكتبهم في الصوافي.
    حد أقصى/نسبة المقاس من القرار القديم بيتنقلوا للسطر اللي نفس الصنف (نفس صف التكاليف) ونفس العبوة. */
 function migrate(oldDec,safi,safiFresh,costs,SA){const its=oldDec&&Array.isArray(oldDec.items)?oldDec.items:[];
@@ -49,8 +55,13 @@ function migrate(oldDec,safi,safiFresh,costs,SA){const its=oldDec&&Array.isArray
 function analyze(BE,C,items,n){const p=BE.planBE(C,items,n),share=p.T>0?p.shared/p.T:null;let own=0,okAll=p.T>0;
  const rows=p.rows.map((x,i)=>{const it=items[i],raw=num(it.raw!=null&&it.raw!==''?it.raw:C.costs.raw);const ok=x.ok&&p.T>0&&x.pal>0;
   const Rrow=x.ok&&share!=null?(x.a-share)/C.k:null,pt=ok?x.a-share-C.k*raw:null,ps=ok?pt*x.t:0;if(ok)own+=ps;
-  const cost=x.ok?raw*C.k-C.credit+x.pkg+C.sup+(x.wash||0):null;
+  const cost=x.ok?raw*C.k-C.credit+x.pkg+(x.sup!=null?x.sup:C.sup)+(x.wash||0):null;
   return {i,v:it.v,sz:it.sz,pk:it.pk,pal:x.pal,cpp:x.cpp,p:x.p,w:x.w,t:x.t,raw,Rrow,profitTon:pt,profit:ps,cost,rev:x.rev,ok}});
+ const CC=typeof COSTS_CALC!=='undefined'?COSTS_CALC:(typeof require==='function'?(function(){try{return require('./costs-calc.js')}catch(e){return null}})():null);
+ if(CC&&typeof CC.discApplied==='function'&&C&&C.costs){const bag={};
+  rows.forEach(r=>{if(!r.ok||!(r.t>0))return;const it=items[r.i],name=it.rawVar||it.v;if(!bag[name])bag[name]={t:0,rows:[]};bag[name].t+=r.t;bag[name].rows.push(r)});
+  let extra=0;Object.keys(bag).forEach(name=>{const D=CC.discApplied(C.costs,name,bag[name].t);if(!D||!D.on||!(D.applied>0))return;const per=D.perTonUsed;bag[name].rows.forEach(r=>{r.cost-=per;r.profitTon+=per;r.profit+=per*r.t;if(r.Rrow!=null)r.Rrow+=per/C.k;r.discPerTon=per;r.disc=D});extra+=D.applied});
+  if(extra){own+=extra;if(p.T>0){p.R=(p.R==null?null:p.R+extra/(C.k*p.T));if(p.profitOwn!=null)p.profitOwn+=extra}}}
  return {C,items,plan:p,share,T:p.T,R:p.R,rows,own:p.T>0?own:null,delta:p.T>0?own/(C.k*p.T):null,ok:okAll}}
 /* سعر البيع مش مضمون: كل الأسعار بتتحرك مع بعض بمعامل X لوغاريتمي-طبيعي وسيطه 1، و± d ريال على متوسط السعر = مدى 90% */
 const Z90=1.6448536269514722;
@@ -79,4 +90,4 @@ function quick(BE,safi,costs,dec0,its,o){o=o||{};const dec=Object.assign({},dec0
  const vars=gb.map(g=>{const v=verdict(g.prob,g.margin,conf);return Object.assign(g,{verdict:v,oth:find(go,g.k),best:find(gB,g.k),othBest:find(gO,g.k),rConf:g.rAt?g.rAt(conf):null})});
  const tot=nb.reduce((a,b)=>a+b,0),cap=num(dec.cap[base]);
  return {base,oth,conf,d,A:Ab,Ao,Abest,Aobest,ob,oo,vars,pal:tot,cap,boxes:cap>0?Math.ceil(tot/cap-1e-9):null,own:Ab.own,delta:Ab.delta,ownOth:Ao.own,deltaOth:Ao.delta}}
-return {VER,migrate,nameOf,szOf,isRow,rawFor,items,setField,newLine,autoCost,pkgHook,analyze,group,quick,verdict,Phi,invPhi}});
+return {VER,migrate,nameOf,szOf,isRow,rawFor,items,setField,newLine,autoCost,pkgHook,supHook,analyze,group,quick,verdict,Phi,invPhi}});

@@ -5,7 +5,7 @@ let seed=99;const R=()=>(seed=(seed*16807)%2147483647)/2147483647;const pick=a=>
 const base=J(E.DEF);E.ensureCostsCatalog(base);
 const wrap=S=>JSON.stringify({ver:2,t:1,S});
 /* اللي قسم التكاليف بيعرضه لصنف+عبوة: نختار الصنف (بسعر خامه) والعبوة في الصفحة → الرقم الكبير (calcMix = CALC في costs-app.js) */
-function shown(S,varName,i){const s=J(S);s.variety=varName;s.raw=varName===S.variety?S.raw:S.rawBy[varName];s.pkg=i;s.mix=null;return E.calcMix(s).ton}
+function shown(S,varName,i){const s=J(S);s.variety=varName;s.raw=varName===S.variety?S.raw:S.rawBy[varName];s.pkg=i;s.mix=null;return (E.calcCost||E.calcDisc||E.calcMix)(s).ton}
 t('costs-calc.js = costs-core.js حرفيًا (نفس الكود ونفس النتيجة على 300 حالة عشوائية)',()=>{
  const fs=require('fs');assert.ok(fs.readFileSync(__dirname+'/../costs-calc.js','utf8').includes(fs.readFileSync(__dirname+'/../costs-core.js','utf8')),'generated from current costs-core.js — run python3 build.py');
  for(let k=0;k<300;k++){const s=J(base);s.raw=5+R()*12;s.cull=R()*0.3;s.loss=R()*0.04;s.pkg=Math.floor(R()*s.pk.length);s.variety=pick(s.var)[0];if(k%3==0)s.sm.p=R()*0.2;
@@ -20,7 +20,7 @@ t('التكلفة التلقائية = الرقم اللي بيظهر في ال�
   if(v!==S.variety&&S.rawBy[v]==null){assert.strictEqual(x.miss,'raw');continue}
   const want=shown(S,v,i);assert.strictEqual(x.exact,want,'k'+k);assert.strictEqual(x.ton,Math.round(want*100)/100);assert.strictEqual(x.ton.toFixed(2),E.f(want).replace(/,/g,''))}});
 t('خلطة عبوات في التكاليف: العبوة اللي في الخلطة = سطرها في «تكلفة كل عبوة في الخلطة»، والعبوة اللي برّه = «مقارنة العبوات»',()=>{
- const S=J(base);S.net=23520;S.variety='يوسفي';S.raw=8;const i5=S.pk.findIndex(p=>/5 ك ملوّن/.test(p[0]));S.mix=E.defaultMix(S,[0,i5]);const r=E.calcMix(S);
+ const S=J(base);S.net=23520;S.variety='يوسفي';S.raw=8;const i5=S.pk.findIndex(p=>/5 ك ملوّن/.test(p[0]));S.mix=E.defaultMix(S,[0,i5]);const r=(E.calcCost||E.calcMix)(S);
  const C=A.loadCosts(wrap(S),null,CC);const a=A.costFor(C,'يوسفي','صندوق بلاستيك 5 ك ملوّن',CC),b=A.costFor(C,'يوسفي','كرتون مقفول 14 ك',CC);
  assert.strictEqual(a.src,'mix');assert.strictEqual(a.exact,r.mix.rows.find(x=>x.i===i5).ton);assert.strictEqual(b.src,'cmp');assert.strictEqual(b.exact,r.cmp.find(x=>x.n==='كرتون مقفول 14 ك').v)});
 t('مفيش تكاليف محفوظة / صنف مش في الجدول / عبوة مش في الجدول = مفيش تلقائي',()=>{assert.strictEqual(A.costFor(A.loadCosts(null,null,CC),'يوسفي','كرتون مقفول 7 ك',CC).miss,'costs');

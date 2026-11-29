@@ -23,16 +23,23 @@ function varRow(C,v){const n=norm(v),W=C.var||[];const hit=t=>W.find(w=>norm(w[0
 function pkIdx(C,name){const P=C.pk||[];let i=P.findIndex(x=>x&&x[0]===name);if(i<0)i=P.findIndex(x=>x&&norm(x[0])===norm(name));return i}
 function rawOf(C,name){if(name===C.variety)return isFinite(+C.raw)?+C.raw:null;const m=C.rawBy;if(m&&typeof m==='object'&&m[name]!=null&&m[name]!==''&&isFinite(+m[name])&&+m[name]>=0)return +m[name];return null}
 /* تكلفة الطن ج لصنف + عبوة من بيانات التكاليف، أو {miss: السبب} */
-function costFor(C,v,pack,CC){if(!C)return {miss:'costs'};if(!String(v||'').trim())return {miss:'var'};
+function costFor(C,v,pack,CC,opt){if(!C)return {miss:'costs'};if(!String(v||'').trim())return {miss:'var'};
  const vr=varRow(C,v);if(!vr)return {miss:'var'};const name=vr[0],raw=rawOf(C,name);if(raw==null)return {miss:'raw',var:name};
  const i=pkIdx(C,pack);if(i<0||!(+C.pk[i][2]>0))return {miss:'pk',var:name};
  const s=clone(C);s.variety=name;s.raw=raw;
  if(typeof CC.smOf==='function'){const x=CC.smOf(s);if(x.over)return {miss:'sm',var:name}}
- let ton=null,src='cmp';
- if(name===C.variety&&typeof CC.mixList==='function'){const m=CC.mixList(C);if(m&&m.some(r=>r.i===i)){const r=CC.calcMix(s);const row=r.mix&&r.mix.rows.find(x=>x.i===i);if(row){ton=row.ton;src='mix'}}}
- if(ton==null){s.pkg=i;s.mix=null;ton=(CC.calcX||CC.calc)(s).ton}
+ let ton=null,src='cmp',baseR=null;
+ const run=CC.calcCost||CC.calcMix||CC.calcX||CC.calc;
+ if(name===C.variety&&typeof CC.mixList==='function'){const m=CC.mixList(C);if(m&&m.some(r=>r.i===i)){const r=run(s);const row=r.mix&&r.mix.rows.find(x=>x.i===i);if(row){ton=row.ton;src='mix';baseR=r}}}
+ if(ton==null){s.pkg=i;s.mix=null;baseR=run(s);ton=baseR.ton}
  if(!isFinite(ton)||!(ton>0))return {miss:'calc',var:name};
- return {ton:Math.round(ton*100)/100,exact:ton,var:name,raw,pk:C.pk[i][0],src,cur:name===C.variety}}
+ const ton0=ton;let disc=null;
+ if(CC&&typeof CC.discApplied==='function'){
+  const tShip=opt&&opt.tShip!=null&&isFinite(+opt.tShip)?+opt.tShip:null;
+  if(tShip!=null&&tShip>0){disc=CC.discApplied(s,name,tShip);if(disc&&disc.on)ton=ton0-disc.perTonUsed}
+  else if(typeof CC.discTotal==='function'){disc=CC.discTotal(s,baseR);if(disc&&disc.on)ton=ton0-disc.perTon}
+ }
+ return {ton:Math.round(ton*100)/100,exact:ton,ton0:ton0,disc:disc,var:name,raw,pk:C.pk[i][0],src,cur:name===C.variety}}
 function lineVar(l){const m=l&&l[7];if(m&&typeof m==='object'&&m.v!=null)return String(m.v);return String(l&&l[0]||'').replace(/\s*مقاس\s*\S*\s*$/,'').trim()}
 function lineKey(l){return norm(lineVar(l))+'|'+String(l&&l[1]||'')}
 function hasCost(l){return l&&l[6]!=null&&l[6]!==''}
@@ -43,6 +50,10 @@ function apply(lines,get){let ch=false;(lines||[]).forEach(l=>{if(!Array.isArray
  else if(!st.a&&st.m!==key){if(I().ton!=null){l[8]={a:1}}else{l[8]={m:key}}ch=true}        // الصنف/العبوة اتغيروا: التعديل اليدوي كان لصنف تاني
  if(isAuto(l)){const v=I().ton!=null?info.ton:null;if(l[6]!==v){l[6]=v;ch=true}}});
  return ch}
+function tShipOf(lines,C,name){let t=0;(lines||[]).forEach(function(l){if(!Array.isArray(l))return;const vr=varRow(C,lineVar(l));if(!vr||vr[0]!==name)return;const i=pkIdx(C,l[1]);if(i<0||!(+C.pk[i][2]>0))return;t+=((+l[4]||0)*(+l[5]||0)*(+C.pk[i][2]))/1000});return t}
+function applyAuto(lines,C,CC){if(!C||!CC)return false;const cache={};
+ const get=l=>{const vr=varRow(C,lineVar(l)),name=vr?vr[0]:null;if(name&&!(name in cache))cache[name]=tShipOf(lines,C,name);return costFor(C,lineVar(l),l[1],CC,{tShip:name?cache[name]:0})};
+ return apply(lines,get)}
 function setManual(l){l[8]={m:lineKey(l)}}
 function setAuto(l){l[8]={a:1}}
-return {VER:'2.4.0',norm,loadCosts,varRow,pkIdx,rawOf,costFor,lineVar,lineKey,apply,setManual,setAuto,isAuto}});
+return {VER:'2.9.0',norm,loadCosts,varRow,pkIdx,rawOf,costFor,lineVar,lineKey,apply,tShipOf,applyAuto,setManual,setAuto,isAuto}});

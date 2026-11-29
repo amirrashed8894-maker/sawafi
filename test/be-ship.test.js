@@ -16,7 +16,7 @@ function rndSafi(costs){const S=J(SAW.PINNED);EXTRA.forEach(p=>{if(!S.pk.some(x=
  const L=1+Math.floor(R()*5);S.lines=[];for(let i=0;i<L;i++){const v=pick(NAMES),sz=R()<0.4?pick(['36','42','48','56']):'',pk=pick(S.pk)[0],pal=Math.floor(R()*15),cpp=Math.round(60+R()*300),p=+(8+R()*30).toFixed(2);
   const l=SH.newLine({v,sz,pk,pal,cpp,p});if(R()<0.3){l[7]=undefined;l.length=7}S.lines.push(l)}
  if(R()<0.2)S.lines.push(['','',0,'',0,0]);return S}
-function setup(){const costs=rndCosts(),safi=rndSafi(costs);SH.autoCost(safi.lines,costs,CC,SA);BE.usePkg(SH.pkgHook(costs,CC,SA));const dec=BE.decFrom(null);dec.base=safi.mode;dec.cap={'حاوية':21,'براد':23};return {costs,safi,dec}}
+function setup(){const costs=rndCosts(),safi=rndSafi(costs);SH.autoCost(safi.lines,costs,CC,SA);BE.usePkg(SH.pkgHook(costs,CC,SA));if(SH.supHook&&BE.useSup)BE.useSup(SH.supHook(costs,CC));const dec=BE.decFrom(null);dec.base=safi.mode;dec.cap={'حاوية':21,'براد':23};return {costs,safi,dec}}
 /* ربح الصوافي بتكلفة كل سطر (attachCosts في app.js بالحرف) */
 /* v2.8.0: الصوافي بتحسب على نسخة النولون والمصروفات فيها × عدد الحاويات (ceil(الباليتات ÷ السعة)) */
 function safiProfit(S,cost,cap){const nC=SHIPC.contN(SHIPC.palOf(S),cap||SHIPC.capFrom(null,S.mode));const r=SAW.calc(SHIPC.scale(S,nC)),E_=S.egp;const src=S.lines.filter(l=>+l[2]);let pl=0;r.lines.forEach((x,i)=>{pl+=(x.nt*E_-cost(src[i]))*x.t});return {pl,r}}
@@ -64,17 +64,17 @@ t('القرار السريع: الاحتمال = Monte Carlo، وعند الثق
 t('حساب يدوي — شحنة أمير: يوسفي 17 × 200 صندوق 5ك @15، أبوسرة 11 × 154 مقفول 7ك @18؛ خام يوسفي 9، أبوسرة 11.75',()=>{
  const S0=J(E.DEF);E.ensureCostsCatalog(S0);S0.usd=53.5;S0.variety='برتقال أبوسرة تلوين';S0.raw=11.75;S0.rawBy={'برتقال أبوسرة تلوين':11.75,'يوسفي':9};S0.cull=0.25;S0.cullP=5;const costs=SA.loadCosts(wrap(S0),null,CC);
  const safi=J(SAW.PINNED);EXTRA.forEach(p=>{if(!safi.pk.some(x=>x[0]===p[0]))safi.pk.push(p.slice())});safi.lines=[SH.newLine({v:'يوسفي',pk:'صندوق بلاستيك 5 ك ملوّن',pal:17,cpp:200,p:15}),SH.newLine({v:'برتقال ابوسرة تلوين',pk:'كرتون مقفول 7 ك',pal:11,cpp:154,p:18})];
- SH.autoCost(safi.lines,costs,CC,SA);BE.usePkg(SH.pkgHook(costs,CC,SA));const dec=BE.decFrom(null);const its=SH.items(safi,null,costs,SA);
+ SH.autoCost(safi.lines,costs,CC,SA);BE.usePkg(SH.pkgHook(costs,CC,SA));if(SH.supHook&&BE.useSup)BE.useSup(SH.supHook(costs,CC));const dec=BE.decFrom(null);const its=SH.items(safi,null,costs,SA);
  assert.deepStrictEqual(its.map(x=>[x.v,x.pk,x.pal,x.cpp,x.p,x.raw]),[['يوسفي','صندوق بلاستيك 5 ك ملوّن',17,200,15,9],['برتقال ابوسرة تلوين','كرتون مقفول 7 ك',11,154,18,11.75]]);
  const C=BE.ctx(safi,costs,dec,'حاوية'),A=SH.analyze(BE,C,its,[17,11]);
  /* يدوي */
  const k=1000/((1-0.005)*(1-0.25)),credit=5*k*(1-0.005)*0.25,sup=costs.sup.reduce((a,x)=>a+x[1],0);
  const T=17*200*5/1000+11*154*7.15/1000,share=2*(8500+2800*3.7567)/3.7567*53.5/T;   // v2.8.0: 28 باليت ÷ 21 = 2 حاوية → النولون والمصروفات × 2
  const pk5=Math.ceil(Math.ceil(24000/5)*1.005)*costs.pk.find(p=>p[0]==='صندوق بلاستيك 5 ك ملوّن')[1]/24,pk7=Math.ceil(Math.ceil(24000/7)*1.005)*23/24;
- const c1=9*k-credit+pk5+sup+1800,c2=11.75*k-credit+pk7+sup+2500;
+ const nap=170,cover5=84;const c1=9*k-credit+pk5+cover5+(sup-nap)+1800,c2=11.75*k-credit+pk7+sup+2500;
  close(A.rows[0].cost,c1,1e-12,'تكلفة يوسفي');close(A.rows[1].cost,c2,1e-12,'تكلفة أبوسرة');assert.strictEqual(+safi.lines[0][6],Math.round(c1*100)/100);assert.strictEqual(+safi.lines[1][6],Math.round(c2*100)/100);
  const rv1=15*0.94*200/3.7567*53.5,rv2=18*0.94*(1000/7.15)/3.7567*53.5;
- close(A.rows[0].Rrow,(rv1-(pk5+sup+1800-credit)-share)/k,1e-12,'R يوسفي');close(A.rows[1].Rrow,(rv2-(pk7+sup+2500-credit)-share)/k,1e-12,'R أبوسرة');
+ close(A.rows[0].Rrow,(rv1-(pk5+cover5+(sup-nap)+1800-credit)-share)/k,1e-12,'R يوسفي');close(A.rows[1].Rrow,(rv2-(pk7+sup+2500-credit)-share)/k,1e-12,'R أبوسرة');
  const own=(rv1-share-c1)*17+(rv2-share-c2)*11*154*7.15/1000;close(A.own,own,1e-9,'الشحنة');
  const Q=SH.quick(BE,safi,costs,dec,its,{d:2,conf:0.8});assert.strictEqual(Q.pal,28);assert.strictEqual(Q.boxes,2);assert.strictEqual(A.plan.nC,2);
  const {pl}=safiProfit(safi,l=>SA.costFor(costs,SA.lineVar(l),l[1],CC).exact,21);close(A.own,pl,1e-9,'الصوافي = القرار');
@@ -85,4 +85,4 @@ t('حساب يدوي — شحنة أمير: يوسفي 17 × 200 صندوق 5ك 
  console.log('    الشحنة: ',A.own.toFixed(2),'ج · هامش',A.delta.toFixed(3),'ج/كجم · R خطة',A.R.toFixed(2));
  Q.vars.forEach(g=>console.log('   ',g.v,g.verdict.t,'| أعلى خام',g.R.toFixed(2),'| هامش',g.margin.toFixed(2),'| احتمال',(g.prob*100).toFixed(1)+'%','| براد',g.oth&&g.oth.R.toFixed(2),'| الأحسن',g.best?g.best.R.toFixed(2):'—'));
  console.log('    الأحسن:',Q.ob.ni.join('/'),'R',Q.ob.Rint&&Q.ob.Rint.toFixed(2))});
-BE.usePkg(null);console.log(n+' اختبار عدّوا');
+BE.usePkg(null);if(BE.useSup)BE.useSup(null);console.log(n+' اختبار عدّوا');

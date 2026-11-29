@@ -3,7 +3,7 @@
    الخانات الرئيسية (الدولار الموحّد، نولون الحاوية، سعر الخام النهارده) بتتكتب في القسم صاحبها فورًا، فالأرقام واحدة في كل مكان.
    إعدادات القرار نفسها في decision.v1 (+ نسخة .mirror + IndexedDB). الحاوية الأساسي والبراد فرعي. */
 (function(){'use strict';
-const VER2='2.8.0';const K=BE.KEYS;const FXK='fx.v1';
+const VER2='2.9.0';const K=BE.KEYS;const FXK='fx.v1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fe=(x,d)=>x==null||!isFinite(x)?'—':f(x,d==null?2:d);
@@ -64,7 +64,7 @@ try{const u=BE.unwrap(lsGet(K.dec));if(u&&u.t)lastT=u.t}catch(e){}
 function load(){SAFI=readSafi();COSTS=readCosts();const d=readDec();DEC=d.S;EXT=readExt();
  /* «تكلفة الطن هنا» التلقائية في سطور الصوافي بتتحدث هنا كمان (نفس اللي الصوافي بتعمله لما تتفتح) */
  if(SAFI.src!=='fresh'){try{const L=JSON.parse(JSON.stringify(SAFI.S.lines));if(BESHIP.autoCost(L,costsCat(),COSTS_CALC,SafiAuto)){writeSafi(()=>{});SAFI=readSafi()}}catch(e){}}
- try{const cs=JSON.parse(JSON.stringify(COSTS.S));COSTS_CALC.ensureCostsCatalog(cs);COSTS.S=cs;BE.usePkg(BESHIP.pkgHook(cs,COSTS_CALC,SafiAuto))}catch(e){}
+ try{const cs=JSON.parse(JSON.stringify(COSTS.S));COSTS_CALC.ensureCostsCatalog(cs);COSTS.S=cs;BE.usePkg(BESHIP.pkgHook(cs,COSTS_CALC,SafiAuto));if(typeof BE.useSup==='function'&&BESHIP.supHook)BE.useSup(BESHIP.supHook(cs,COSTS_CALC))}catch(e){}
  DEC.items=BESHIP.items(SAFI.S,EXT,COSTS.S,SafiAuto)}
 /* ---------- الواجهة ---------- */
 const ERR={};
@@ -96,7 +96,7 @@ function render(){load();renderInputs();const R=DEC;
   '<div class="hint be-how">الحساب: صافي الطن = سعر الكرتونة × (1 − العمولة) × عدد الكراتين في الطن ÷ ريال/$ × ج/$ − نصيب الطن من مصروفات ونولون الشحنة (نفس الصوافي). '+
   'سعر الخام للتعادل = (صافي الطن − العبوات − المستلزمات − الغسيل + الفرزة المباعة محلي) ÷ الكيلوهات الخام اللي بتطلع طن صافي (نفس التكاليف). أحسن توزيع = أعلى سعر خام ممكن (Dinkelbach + Simplex).</div>';
  document.querySelectorAll('select[data-hs]').forEach(s=>{const v=get(s.dataset.hs);s.value=v==null?'':String(v);if(s.value!==String(v==null?'':v))s.selectedIndex=0});
- $('#ver').textContent='· v2.8.0';showSaved();live()}
+ $('#ver').textContent='· v'+VER2;showSaved();live()}
 function get(path){const a=path.split('.');let o=DEC;for(const k of a){if(o==null)return null;o=o[k]}return o}
 function set(path,v){const a=path.split('.');let o=DEC;for(let i=0;i<a.length-1;i++)o=o[a[i]];o[a[a.length-1]]=v}
 function planFor(mode){if(typeof BE.planN==='function')return BE.planN(DEC,mode);const n=DEC.items.map(it=>+it.pal||0);if(mode===DEC.base)return n;const tot=n.reduce((a,b)=>a+b,0),cap=+DEC.cap[mode]||0;return tot?n.map(v=>v*cap/tot):n}

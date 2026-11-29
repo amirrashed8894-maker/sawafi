@@ -14,7 +14,7 @@ function setup(){const costs=rndCosts(),S=J(SAW.PINNED);EXTRA.forEach(p=>{if(!S.
  S.mode=pick(['حاوية','براد']);S.client=pick(S.clients)[0];if(R()<0.4)S.exp.push(['رسوم إذن استيراد',300,300]);if(R()<0.3)S.exp.push(['بند يدوي ثابت',0,Math.round(R()*900),'once']);
  const cap={'حاوية':pick([20,21,22]),'براد':pick([22,23,24])},target=Math.max(1,Math.round(R()*3*cap[S.mode]));const L=1+Math.floor(R()*4);S.lines=[];let left=target;
  for(let i=0;i<L;i++){const pal=i===L-1?left:Math.floor(R()*left);left-=pal;S.lines.push(SH.newLine({v:pick(NAMES),pk:pick(S.pk)[0],pal,cpp:Math.round(60+R()*300),p:+(8+R()*30).toFixed(2)}))}
- SH.autoCost(S.lines,costs,CC,SA);BE.usePkg(SH.pkgHook(costs,CC,SA));const dec=BE.decFrom(null);dec.base=S.mode;dec.cap=cap;return {costs,safi:S,dec,target}}
+ SH.autoCost(S.lines,costs,CC,SA);BE.usePkg(SH.pkgHook(costs,CC,SA));if(SH.supHook&&BE.useSup)BE.useSup(SH.supHook(costs,CC));const dec=BE.decFrom(null);dec.base=S.mode;dec.cap=cap;return {costs,safi:S,dec,target}}
 function safiProfit(S,cap,costs){const nC=SC.contN(SC.palOf(S),cap);const r=SAW.calc(SC.scale(S,nC));const src=S.lines.filter(l=>+l[2]);let pl=0;r.lines.forEach((x,i)=>{pl+=(x.nt*S.egp-SA.costFor(costs,SA.lineVar(src[i]),src[i][1],CC).exact)*x.t});return {pl,r,nC}}
 
 t('عدد الحاويات = ceil(الباليتات ÷ السعة)، وأقل حاجة 1',()=>{assert.strictEqual(SC.contN(28,21),2);assert.strictEqual(SC.contN(21,21),1);assert.strictEqual(SC.contN(22,21),2);assert.strictEqual(SC.contN(63,21),3);assert.strictEqual(SC.contN(0,21),1);assert.strictEqual(SC.contN(5,0),1);assert.strictEqual(SC.contN(23*21/21,23),1)});
@@ -47,4 +47,4 @@ t('حاوية واحدة (الباليتات ≤ السعة) = نفس أرقام
 t('السطر المكتوب: «النولون 2,800$ × 2 حاوية + المصروفات 8,500 ريال × 2 حاوية = 38,037.52 ريال»',()=>{const S=J(SAW.PINNED);S.fC=2800;S.sar=3.7567;S.mode='حاوية';S.lines=[SH.newLine({v:'يوسفي',pk:S.pk[0][0],pal:17,cpp:200,p:15}),SH.newLine({v:'يوسفي',pk:S.pk[0][0],pal:11,cpp:154,p:18})];
  const i=SC.info(S,null);assert.strictEqual(i.n,2);assert.strictEqual(SC.text(i),'النولون 2,800$ × 2 حاوية + المصروفات 8,500 ريال × 2 حاوية = 38,037.52 ريال');
  S.mode='براد';const b=SC.info(S,{cap:{'براد':23}});assert.strictEqual(b.n,2);assert.ok(SC.text(b).indexOf('× 2 براد')>0)});
-BE.usePkg(null);console.log(n+' اختبار عدّوا');
+BE.usePkg(null);if(BE.useSup)BE.useSup(null);console.log(n+' اختبار عدّوا');

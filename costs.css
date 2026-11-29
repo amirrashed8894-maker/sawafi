@@ -154,6 +154,10 @@ body.invalid #bReport,body.invalid #bShare,body.invalid #bPrint{opacity:.45}
 .smsplit span{font-weight:800;color:var(--ink)}
 
 .trow.pk4{grid-template-columns:minmax(0,1.15fr) 70px 72px 78px}
+.pk5{grid-template-columns:minmax(0,1.15fr) 62px 64px 70px 52px}
+.covchk,.napchk{display:flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--mut,#555);white-space:nowrap}
+.covchk input,.napchk input{width:16px;height:16px;accent-color:#111}
+.sup.four{grid-template-columns:minmax(0,1fr) 84px 72px 38px}
 .pkform{margin-top:10px;padding:12px;background:var(--soft,#f4f4f4);border:1px solid var(--line,#e4e4e4);border-radius:14px}
 .pkform-h{font-weight:800;margin-bottom:8px}
 .pkform label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:var(--mut,#555);margin-bottom:8px}
@@ -274,3 +278,26 @@ details.smwrap:has(#smCard[hidden]){display:none}details.smwrap .smcard{padding:
  .page .inBox .row{padding:1.1mm 0}
  .page .inBoxes{gap:3.2mm;margin-top:5mm}
 }
+
+/* v2.9.0 خصم الخام */
+.disccard{padding:6px 0 4px}
+.disc-typs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+.disc-grid{margin-top:4px}
+.disclive{margin-top:10px}
+.discnums{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin:8px 0}
+.discnums div{background:var(--bg,#f6f6f6);border:1px solid var(--line,#e4e4e4);border-radius:8px;padding:8px 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.discnums span{color:var(--mut,#555);font-size:13px;font-weight:600}
+.discnums b{font-size:15px}
+.discwarn{background:#fff6e5;border:1px solid #e6c56a;color:#5a3e00;border-radius:8px;padding:8px 10px;margin:0 0 8px;font-size:13.5px;line-height:1.45}
+.discbefore{margin:4px 0 10px;font-size:14px;color:var(--ink2,#333);font-weight:650}
+#discSum{color:#0a6b3c}
+
+.coverrow{margin:12px 0 8px;padding:10px 12px;background:var(--soft,#f4f4f4);border:1px solid var(--line,#e4e4e4);border-radius:12px}
+.coverh{font-weight:800;margin-bottom:8px}
+.coverh small{display:block;font-weight:600;color:var(--mut,#555);font-size:12px;margin-top:2px}
+.coverin{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.coverin label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:var(--mut,#555)}
+.coverin input{font:inherit;border:1.5px solid #d6d6d6;border-radius:10px;padding:8px 10px;font-weight:700;text-align:left;direction:ltr}
+.coverlive{margin-top:8px;font-size:13px;font-weight:700;line-height:1.45}
+.page .inBoxes{flex-wrap:wrap}
+.page .inBox.in-disc{flex:1 1 100%}
