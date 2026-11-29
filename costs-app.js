@@ -1,5 +1,5 @@
 /* تكاليف الموالح — الواجهة والتقرير (v2.2.0: + محلي سوبرماركت بدل جزء من الفرزة، calcX في costs-core.js). الحساب كله من calc() الأصلية في core.js */
-const VER='2.9.1';
+const VER='2.9.2';
 /* calcX = calc الأصلية + فرق السوبرماركت (لو النسبة صفر = calc بالظبط). لو ملف قديم في الكاش من غير calcX، نرجع لـ calc */
 const CALC=typeof calcDisc==='function'?calcDisc:(typeof calcMix==='function'?calcMix:(typeof calcX==='function'?calcX:calc));const SMON=()=>typeof smState==='function';
 /* تحميل البيانات المحفوظة — نفس مفتاح وشكل وتحويل البرنامج الأصلي (منسوخ حرفيًا) */
@@ -50,16 +50,34 @@ function renderDisc(){const host=$('#discCard');if(!host)return;
  const d=discCur(),on=typeof discOf==='function'?discOf(S).on:false;
  const typ=d.typ==='pct'||d.typ==='tot'?d.typ:'kg';
  const unit=typ==='pct'?'% من سعر الخام':typ==='tot'?'ج (إجمالي)':'ج/كجم';
- const shownV=d.val===''||d.val==null?'':d.val, shownQ=d.qty===''||d.qty==null?'':d.qty, shownN=d.n==null||d.n===''?1:d.n;
+ const shownV=('disc:val' in DR)?DR['disc:val']:(d.val===''||d.val==null?'':d.val);
+ const shownQ=('disc:qty' in DR)?DR['disc:qty']:(d.qty===''||d.qty==null?'':d.qty);
+ const shownN=('disc:n' in DR)?DR['disc:n']:(d.n==null||d.n===''?1:d.n);
  const typBtn=(k,lab)=>'<button type="button" class="chip sm'+(typ===k?' on':'')+'" data-disctyp="'+k+'">'+lab+'</button>';
+ const attrs=' inputmode="decimal" autocomplete="off" dir="ltr"';
  host.innerHTML='<div class="hint">خصم من المورد على كمية خام، ويتوزّع على عدد حاويات تختاره. الخانات الفاضية = مفيش خصم، والأرقام تفضل زي الأول. لكل صنف خصمه.</div>'
   +'<div class="lblrow">نوع الخصم</div><div class="disc-typs">'+typBtn('pct','نسبة من سعر الخام')+typBtn('kg','قيمة ج/كجم')+typBtn('tot','مبلغ إجمالي')+'</div>'
   +'<div class="grid disc-grid">'
-  +'<div class="f"><label>قيمة الخصم</label><div class="in"><input inputmode="decimal" data-disc="val" value="'+esc(shownV)+'"><span class="u">'+unit+'</span></div>'+(typ==='kg'&&+d.val>0?'<div class="hint">= '+f(+d.val*1000,0)+' ج/طن</div>':'')+'</div>'
-  +'<div class="f"><label>الكمية '+(typ==='tot'?'(اختياري للتحذير)':'اللي عليها الخصم')+'</label><div class="in"><input inputmode="decimal" data-disc="qty" value="'+esc(shownQ)+'"><span class="u">طن خام</span></div></div>'
-  +'<div class="f"><label>يُوزَّع على</label><div class="in"><input inputmode="numeric" data-disc="n" value="'+esc(shownN)+'"><span class="u">حاوية</span></div></div>'
+  +'<div class="f"><label>قيمة الخصم</label><div class="in"><input'+attrs+' data-disc="val" value="'+esc(shownV)+'"><span class="u">'+unit+'</span></div>'+(typ==='kg'&&+d.val>0?'<div class="hint dischint">= '+f(+d.val*1000,0)+' ج/طن</div>':'')+'</div>'
+  +'<div class="f"><label>الكمية '+(typ==='tot'?'(اختياري للتحذير)':'اللي عليها الخصم')+'</label><div class="in"><input'+attrs+' data-disc="qty" value="'+esc(shownQ)+'"><span class="u">طن خام</span></div></div>'
+  +'<div class="f"><label>يُوزَّع على</label><div class="in"><input inputmode="numeric" autocomplete="off" dir="ltr" data-disc="n" value="'+esc(shownN)+'"><span class="u">حاوية</span></div></div>'
   +'</div><div id="discLive" class="disclive"></div>';
  const sm=$('#discSum');if(sm)sm.textContent=on?'شغّال':'';
+ const box=$('#advDisc');if(box&&on)box.open=true}
+function discTyping(raw){const t=String(raw==null?'':raw).trim();if(t===''||t==='-'||t==='+')return true;return /[.,\u066B\u066C]$/.test(t)}
+function applyDiscField(el,commit){const d=discCur(),k=el.dataset.disc,raw=el.value;
+ if(!commit&&discTyping(raw)){setErr('disc:'+k,'',raw);if(String(raw).trim()===''){if(k==='n')d.n='';else d[k]=''}markBad(el,'disc:'+k);return}
+ const msg=checkVal(raw,k==='n'?'gt0':'ge0',true);setErr('disc:'+k,msg,raw);
+ if(!msg){if(k==='n')d.n=String(raw).trim()===''?'':Math.max(1,Math.floor(+toStore(raw)||1));else if(String(raw).trim()==='')d[k]='';else d[k]=toStore(raw)}
+ markBad(el,'disc:'+k)}
+function commitDiscField(el){applyDiscField(el,true);const d=discCur(),k=el.dataset.disc;
+ if(k==='n'){if(el.value.trim()===''||ERR['disc:n']){d.n=1;delete ERR['disc:n'];delete DR['disc:n'];el.value='1';markBad(el,'disc:n')}else el.value=String(d.n)}
+ else if(!ERR['disc:'+k]&&el.value.trim()!==''){const x=parseNum(el.value);if(isFinite(x))el.value=String(x)}}
+function paintDiscHint(){const d=discCur(),typ=d.typ==='pct'||d.typ==='tot'?d.typ:'kg';
+ const inp=document.querySelector('input[data-disc="val"]');const wrap=inp&&inp.closest('.f');
+ if(wrap){wrap.querySelectorAll(':scope > .hint.dischint, :scope > .dischint').forEach(function(h){h.remove()});
+  if(typ==='kg'&&+d.val>0){const h=document.createElement('div');h.className='hint dischint';h.textContent='= '+f(+d.val*1000,0)+' ج/طن';wrap.appendChild(h)}}
+ const on=typeof discOf==='function'&&discOf(S).on;const sm=$('#discSum');if(sm)sm.textContent=on?'شغّال':'';
  const box=$('#advDisc');if(box&&on)box.open=true}
 function paintDiscLive(r){const el=$('#discLive');if(!el)return;const D=r&&r.disc;
  if(!D||!D.on){el.innerHTML='<div class="hint">مفيش خصم على الصنف ده.</div>';const sm=$('#discSum');if(sm)sm.textContent='';return}
@@ -128,7 +146,7 @@ function renderMix(){let host=$('#mix');if(!host){host=document.createElement('s
  host.innerHTML=h;
  const pick=$('#mixPick');if(pick)pick.hidden=true}
 function errList(all){const L=[];Object.keys(ERR).forEach(k=>{if(!all&&k==='date')return;const a=k.split(':');let nm;
-  if(k==='date')nm='تاريخ الحساب';else if(a[0]=='k')nm=RULES[a[1]][0];else if(a[0]=='pk')nm=(a[2]=='1'?'سعر ':a[2]=='3'?'صناديق الباليت لـ ':'وزن ')+'«'+(S.pk[a[1]]||[''])[0]+'»';else if(a[0]=='sup')nm='بند «'+(S.sup[a[1]]||[''])[0]+'»';else if(a[0]=='sm')nm={p:'نسبة السوبرماركت من الفرزة',price:'سعر بيع السوبرماركت',oth:'مصاريف تانية للصندوق'}[a[1]]||'السوبرماركت';else if(a[0]=='smb'){const b=(SMON()?smState(S).bx[a[1]]:null)||[''];nm=(a[2]=='1'?'سعر ':a[2]=='2'?'صافي فاكهة ':'وزن ')+'«'+b[0]+'»'}else nm='غسيل «'+(S.var[a[1]]||[''])[0]+'»';
+  if(k==='date')nm='تاريخ الحساب';else if(a[0]=='k')nm=RULES[a[1]][0];else if(a[0]=='pk')nm=(a[2]=='1'?'سعر ':a[2]=='3'?'صناديق الباليت لـ ':'وزن ')+'«'+(S.pk[a[1]]||[''])[0]+'»';else if(a[0]=='sup')nm='بند «'+(S.sup[a[1]]||[''])[0]+'»';else if(a[0]=='sm')nm={p:'نسبة السوبرماركت من الفرزة',price:'سعر بيع السوبرماركت',oth:'مصاريف تانية للصندوق'}[a[1]]||'السوبرماركت';else if(a[0]=='smb'){const b=(SMON()?smState(S).bx[a[1]]:null)||[''];nm=(a[2]=='1'?'سعر ':a[2]=='2'?'صافي فاكهة ':'وزن ')+'«'+b[0]+'»'}else if(a[0]=='disc')nm={val:'قيمة الخصم',qty:'كمية الخصم',n:'عدد حاويات الخصم'}[a[1]]||'خصم الخام';else if(a[0]=='cover')nm='غطاء الباليت';else nm='غسيل «'+(S.var[a[1]]||[''])[0]+'»';
   L.push(nm+': '+ERR[k])});if(SMON()){const x=smOf(S);if(x.over)L.push('توزيع الخام: الفرزة '+f(S.cull*100,1)+'% + السوبرماركت '+f(x.share*100,1)+'% لازم أقل من 100% (وإلا مفيش تصدير)')}return L}
 
 /* ---------- العرض المباشر ---------- */
@@ -238,7 +256,7 @@ document.addEventListener('input',e=>{const t=e.target;
  if(t.dataset.cover){if(!S.cover||typeof S.cover!=='object')S.cover={price:typeof COVER_DEF!=='undefined'?COVER_DEF.price:42,n:typeof COVER_DEF!=='undefined'?COVER_DEF.n:2};
   const k=t.dataset.cover,msg=checkVal(t.value,'ge0',true);setErr('cover:'+k,msg,t.value);if(!msg)S.cover[k]=t.value.trim()===''?0:toStore(t.value);
   markBad(t,'cover:'+k);save();renderLive();return}
- if(t.dataset.disc){const d=discCur(),k=t.dataset.disc,msg=checkVal(t.value,k==='n'?'gt0':'ge0',true);setErr('disc:'+k,msg,t.value);if(!msg){if(k==='n')d.n=Math.max(1,Math.floor(+toStore(t.value)||1));else if(t.value.trim()==='')d[k]='';else d[k]=toStore(t.value)}markBad(t,'disc:'+k);save();renderDisc();renderLive();return}
+ if(t.dataset.disc){applyDiscField(t,false);save();paintDiscHint();renderLive();return}
  if(t.dataset.k){const k=t.dataset.k,key='k:'+k,msg=checkVal(t.value,RULES[k][1]);setErr(key,msg,t.value);if(!msg)S[k]=toStore(t.value,PCT[k]);markBad(t,key);save();renderLive();return}
  if(t.dataset.mixpal!=null||t.dataset.mixnet!=null){const i=+(t.dataset.mixpal!=null?t.dataset.mixpal:t.dataset.mixnet);const key=t.dataset.mixpal!=null?'mixpal:'+i:'mixnet:'+i;
   const msg=checkVal(t.value,'ge0',true);setErr(key,msg,t.value);if(!msg && Array.isArray(S.mix)){S.mix=S.mix.map(r=>{if(+r.i!==i)return r;const p=S.pk[i],pn=typeof palNetKg==='function'?palNetKg(p):0;
@@ -251,6 +269,7 @@ document.addEventListener('input',e=>{const t=e.target;
   if(j=='0'){const old=row[0];row[0]=t.value;if(a=='var'&&S.variety==old)S.variety=t.value;if(a=='var'&&S.rawBy&&S.rawBy[old]!=null&&!S.var.some(v=>v[0]===old)){if(S.rawBy[t.value]==null)S.rawBy[t.value]=S.rawBy[old];delete S.rawBy[old]}if(a=='var'&&S.discBy&&S.discBy[old]!=null&&!S.var.some(v=>v[0]===old)){if(S.discBy[t.value]==null)S.discBy[t.value]=S.discBy[old];delete S.discBy[old]}if(a=='pk'&&S.coverBy&&S.coverBy[old]!=null&&!S.pk.some(v=>v[0]===old)){if(S.coverBy[t.value]==null)S.coverBy[t.value]=S.coverBy[old];delete S.coverBy[old]}save();renderLive();return}
   const rule=(a=='pk'&&j=='2')?'gt0':'ge0',msg=checkVal(t.value,rule,true);setErr(t.dataset.t,msg,t.value);if(!msg)row[+j]=toStore(t.value);if(a=='pk'&&j=='3'&&Array.isArray(S.mix)){S.mix=S.mix.map(r=>{if(+r.i!==+i)return r;const pn=typeof palNetKg==='function'?palNetKg(row):0;const pal=+r.pal||0;return {i:+i,pal:pal,net:pn>0?pal*pn:+r.net||0}})}markBad(t,t.dataset.t);save();if(a=='pk'&&(j=='2'||j=='3'))renderChips();renderLive()}});
 document.addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.disc){commitDiscField(t);save();paintDiscHint();renderLive();return}
  if(t.dataset.coverpk!=null){const i=+t.dataset.coverpk,p=S.pk[i];if(!p)return;if(!S.coverBy||typeof S.coverBy!=='object')S.coverBy={};S.coverBy[p[0]]=!!t.checked;save();renderLive();return}
  if(t.dataset.date){const iso=parseDateInput(t.value);if(iso){S.date=iso;t.value=D(iso);setErr('date','');markBad(t,'date');save()}return}
  if(t.dataset.t&&t.dataset.t.endsWith(':0')){renderChips();return}
