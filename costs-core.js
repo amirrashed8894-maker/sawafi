@@ -177,12 +177,17 @@ function coverPerTon(s,p){const st=coverState(s),takes=coverTakes(s,p),w=p?+p[2]
  if(!st.on||!takes)return {on:st.on,takes:takes,perTon:0,miss:false,w:w,b:b,palNet:palNet,perPal:st.perPal};
  if(!(palNet>0))return {on:true,takes:true,perTon:0,miss:true,w:w,b:b,palNet:0,perPal:st.perPal};
  return {on:true,takes:true,perTon:st.perPal/(palNet/1000),miss:false,w:w,b:b,palNet:palNet,perPal:st.perPal}}
+function coverUsedOf(s,r){if(!r||!r.cover||!r.cover.on)return 0;
+ if(r.mix&&r.mix.rows&&r.mix.rows.length){let totNet=0,w=0;
+  r.mix.rows.forEach(function(row){const add=r.cover.per&&r.cover.per[row.i]&&r.cover.per[row.i].perTon||0;w+=add*(+row.net||0);totNet+=+row.net||0});
+  return totNet>0?w/totNet:0}
+ return (r.cover.sel&&r.cover.sel.perTon)||0}
 function applyCover(s,r){if(!r)return r;
  const st=coverState(s),packs=s&&Array.isArray(s.pk)?s.pk:[],per=[];
  let any=false,anyMiss=false;
  packs.forEach(function(p,i){const x=coverPerTon(s,p);per[i]=x;if(x.on&&x.takes&&x.perTon>0)any=true;if(x.on&&x.takes&&x.miss)anyMiss=true});
- r.cover={on:st.on,price:st.price,n:st.n,perPal:st.perPal,per:per,any:any,miss:anyMiss,sel:(s&&s.pkg!=null)?per[s.pkg]:null};
- if(!st.on||!any)return r;
+ r.cover={on:st.on,price:st.price,n:st.n,perPal:st.perPal,per:per,any:any,miss:anyMiss,sel:(s&&s.pkg!=null)?per[s.pkg]:null,used:0};
+ if(!st.on||!any){r.cover.used=0;return r;}
  if(r.cmp){r.cmp.forEach(function(x,i){const add=per[i]&&per[i].perTon||0;if(add){x.v0c=x.v;x.v=x.v+add}});
   const mn=Math.min.apply(null,r.cmp.map(function(x){return x.v/s.usd}));r.cmp.forEach(function(x){x.d=x.v/s.usd-mn})}
  if(r.mix&&r.mix.rows){let totCost=0,totNet=0;
@@ -191,7 +196,7 @@ function applyCover(s,r){if(!r)return r;
   if(totNet>0){r.ton=totCost/(totNet/1000);r.kg=r.ton/1000;r.cont=r.ton*((+s.net||0)/1000);if(r.perPkg!=null&&r.pkgW)r.perPkg=r.kg*r.pkgW}}
  else{const add=(s&&s.pkg!=null&&per[s.pkg]&&per[s.pkg].perTon)||0;
   if(add){r.ton=r.ton+add;r.kg=r.ton/1000;r.cont=r.ton*((+s.net||0)/1000);if(r.perPkg!=null&&r.pkgW)r.perPkg=r.kg*r.pkgW}}
- return r}
+ r.cover.used=coverUsedOf(s,r);return r}
 /* v2.9.0 — مناديل وبصمة (t22u): البند موحّد 170 ج/طن من غير تفصيل لمناديل vs بصمة، فالاستثناء للصنف بيشيل البند كله.
    افتراضيًا مش على أي صنف اسمه فيه يوسفي أو أفندي/افندي أو كلمنتين أو فريمونت أو موركيت/موركوت (نفس تصنيف الغسيل في القرار)، والعلم قابل للتعديل لكل صنف. */
 function napkinLine(s){const L=s&&Array.isArray(s.sup)?s.sup:[];return L.find(function(x){return x&&/مناديل/.test(String(x[0]||''))})||null}
@@ -223,5 +228,5 @@ function discLabel(D,raw){if(!D||!D.on)return '';
  if(D.typ==='kg')return f(D.qty,2)+' طن × '+f(D.val)+' ج/كجم (= '+f(D.val*1000,0)+' ج/طن) = '+f(D.tot)+' ج على '+D.n+' حاوية';
  if(D.typ==='pct')return f(D.qty,2)+' طن × '+f(raw)+' ج/كجم × '+f(D.val,1)+'% = '+f(D.tot)+' ج على '+D.n+' حاوية';
  return f(D.tot)+' ج (مبلغ إجمالي) على '+D.n+' حاوية'}
-var CORE={DEF:DEF,calc:calc,calcX:calcX,calcMix:calcMix,calcCost:calcCost,calcDisc:calcDisc,discOf:discOf,discTotal:discTotal,applyDisc:applyDisc,discApplied:discApplied,discLabel:discLabel,coverState:coverState,coverTakes:coverTakes,coverPerTon:coverPerTon,applyCover:applyCover,COVER_DEF:COVER_DEF,COVER_OFF_NAMES:COVER_OFF_NAMES,napkinLine:napkinLine,napkinAmt:napkinAmt,napkinTakes:napkinTakes,applyNapkin:applyNapkin,mixList:mixList,defaultMix:defaultMix,palNetKg:palNetKg,packSlice:packSlice,smOf:smOf,smState:smState,SM_DEF:SM_DEF,_ld:_ld,f:f,parseNum:parseNum,RULES:RULES,checkVal:checkVal,toStore:toStore,ensureCostsCatalog:ensureCostsCatalog,ensureSmBoxes:ensureSmBoxes,EXTRA_PK:EXTRA_PK,EXTRA_VAR:EXTRA_VAR};
+var CORE={DEF:DEF,calc:calc,calcX:calcX,calcMix:calcMix,calcCost:calcCost,calcDisc:calcDisc,discOf:discOf,discTotal:discTotal,applyDisc:applyDisc,discApplied:discApplied,discLabel:discLabel,coverState:coverState,coverTakes:coverTakes,coverPerTon:coverPerTon,applyCover:applyCover,coverUsedOf:coverUsedOf,COVER_DEF:COVER_DEF,COVER_OFF_NAMES:COVER_OFF_NAMES,napkinLine:napkinLine,napkinAmt:napkinAmt,napkinTakes:napkinTakes,applyNapkin:applyNapkin,mixList:mixList,defaultMix:defaultMix,palNetKg:palNetKg,packSlice:packSlice,smOf:smOf,smState:smState,SM_DEF:SM_DEF,_ld:_ld,f:f,parseNum:parseNum,RULES:RULES,checkVal:checkVal,toStore:toStore,ensureCostsCatalog:ensureCostsCatalog,ensureSmBoxes:ensureSmBoxes,EXTRA_PK:EXTRA_PK,EXTRA_VAR:EXTRA_VAR};
 if(typeof module!=='undefined')module.exports=CORE;

@@ -89,4 +89,24 @@ t('البند موحّد «مناديل وبصمة» = 170، من غير تقس�
   const S=base();const L=E.napkinLine(S);assert.strictEqual(L[0],'مناديل وبصمة');assert.strictEqual(+L[1],170);
 });
 
+t('cover.used على 5 ك = 84، وعلى مقفول 7 = 0',()=>{
+  const S=base();
+  const i5=S.pk.findIndex(p=>p[0]==='صندوق بلاستيك 5 ك ملوّن');S.pkg=i5;
+  close(E.calcCost(S).cover.used,84,1e-12,'5k used');
+  S.pkg=S.pk.findIndex(p=>p[0]==='كرتون مقفول 7 ك');
+  close(E.calcCost(S).cover.used,0,1e-12,'closed7 used');
+});
+
+t('خلطة مقفول 7 + أوبن توب 140: cover.used = المتوسط المرجّح، مش غطاء العبوة المختارة لوحدها',()=>{
+  const S=base();
+  const i0=S.pk.findIndex(p=>p[0]==='كرتون مقفول 7 ك');
+  const i1=S.pk.findIndex(p=>p[0]==='كرتون أوبن توب 7 ك');
+  S.pk[i1][3]=140;S.pkg=i0;S.mix=[{i:i0,pal:11,net:11*154*7},{i:i1,pal:12,net:12*140*7}];
+  const r=E.calcCost(S),add=84/(0.98);
+  const tot=S.mix[0].net+S.mix[1].net,exp=(0*S.mix[0].net+add*S.mix[1].net)/tot;
+  close(r.cover.used,exp,1e-9,'mix used');
+  assert.ok(Math.abs(r.cover.used-(r.cover.sel&&r.cover.sel.perTon||0))>1,'used != sel of مقفول');
+  close(r.ton,E.calcMix(S).ton+exp,1e-9,'ton has weighted cover');
+});
+
 console.log(n+' اختبار غطاء/مناديل عدّوا');
