@@ -128,6 +128,9 @@ function renderChips(){
  const on=mixIdx();
  $('#pkgs').innerHTML=S.pk.map((p,i)=>'<button class="chip sm'+(on.indexOf(i)>=0?' on':'')+'" data-p="'+i+'">'+esc(p[0])+'</button>').join('')+'<button class="chip add sm" id="addPk">+ عبوة جديدة</button>';
  renderMix()}
+/* v2.9.4: الوزن الصافي للكرتونة (S.pk[i][2]) ظاهر وقابل للتعديل في منطقة التعبية نفسها (نفس الخانة بتاعت جدول أسعار العبوات). */
+function wShown(i){const k='pk:'+i+':2';return k in DR?DR[k]:((S.pk[i]||[])[2]??'')}
+function wField(i){const k='pk:'+i+':2';return '<label>كجم/كرتونة (صافي)<input class="v'+(ERR[k]?' bad':'')+'" inputmode="decimal" data-mixkg="'+i+'" placeholder="كجم" value="'+esc(wShown(i))+'"></label>'+(ERR[k]?'<div class="emsg" data-for="'+k+'">'+esc(ERR[k])+'</div>':'')}
 function renderMix(){let host=$('#mix');if(!host){host=document.createElement('section');host.id='mix';host.className='card mixcard';const pkgs=$('#pkgs');if(pkgs&&pkgs.parentNode)pkgs.parentNode.insertBefore(host,pkgs.nextSibling);else return}
  const selected=mixIdx(),mixOn=isMix();
  const others=S.pk.map((p,i)=>({i,p})).filter(x=>selected.indexOf(x.i)<0);
@@ -141,16 +144,19 @@ function renderMix(){let host=$('#mix');if(!host){host=document.createElement('s
    h+='<div class="mixr"><div class="mixn">'+esc(x.name)+'</div><div class="mixf">';
    h+='<label>باليتات<input class="v" inputmode="decimal" data-mixpal="'+x.i+'" value="'+esc(x.pal||'')+'"></label>';
    h+='<label>كرتون/باليت<input class="v" inputmode="decimal" data-mixbpp="'+x.i+'" placeholder="العدد" value="'+esc(cpp)+'"></label>';
+   h+=wField(x.i);
    h+='</div><div class="mixq"><span class="mixqty"><span class="ltr">'+f(x.net/1000,2)+'</span> طن</span><span class="mixqty"><span class="ltr">'+f(x.pct,1)+'</span>%</span></div><button class="x" data-mixdel="'+x.i+'" aria-label="شيل من الخلطة">×</button></div>'});
   const gap=Math.abs((r.mix.totNet||0)-S.net);
   h+='<div class="mixsum">الموزّع '+N(f((r.mix.totNet||0)/1000,2))+' طن من الحاوية '+N(f(S.net/1000,2))+' طن';
   if(r.mix.totPal)h+=' · '+N(f(r.mix.totPal,0))+' باليت';
   if(gap>1)h+=' <em>قرّب التوزيع من صافي الحاوية</em>';
   h+='</div></div>'}
+ else if(S.pk[S.pkg]){const i=S.pkg,p=S.pk[i],cpp=+p[3]>0?p[3]:'';
+  h+='<div class="mixr one"><div class="mixn">'+esc(p[0])+'</div><div class="mixf">'+wField(i)+'<label>كرتون/باليت<input class="v" inputmode="decimal" data-mixbpp="'+i+'" placeholder="العدد" value="'+esc(cpp)+'"></label></div></div>'}
  host.innerHTML=h;
  const pick=$('#mixPick');if(pick)pick.hidden=true}
 function errList(all){const L=[];Object.keys(ERR).forEach(k=>{if(!all&&k==='date')return;const a=k.split(':');let nm;
-  if(k==='date')nm='تاريخ الحساب';else if(a[0]=='k')nm=RULES[a[1]][0];else if(a[0]=='pk')nm=(a[2]=='1'?'سعر ':a[2]=='3'?'صناديق الباليت لـ ':'وزن ')+'«'+(S.pk[a[1]]||[''])[0]+'»';else if(a[0]=='sup')nm='بند «'+(S.sup[a[1]]||[''])[0]+'»';else if(a[0]=='sm')nm={p:'نسبة السوبرماركت من الفرزة',price:'سعر بيع السوبرماركت',oth:'مصاريف تانية للصندوق'}[a[1]]||'السوبرماركت';else if(a[0]=='smb'){const b=(SMON()?smState(S).bx[a[1]]:null)||[''];nm=(a[2]=='1'?'سعر ':a[2]=='2'?'صافي فاكهة ':'وزن ')+'«'+b[0]+'»'}else if(a[0]=='disc')nm={val:'قيمة الخصم',qty:'كمية الخصم',n:'عدد حاويات الخصم'}[a[1]]||'خصم الخام';else if(a[0]=='cover')nm='غطاء الباليت';else nm='غسيل «'+(S.var[a[1]]||[''])[0]+'»';
+  if(k==='date')nm='تاريخ الحساب';else if(a[0]=='k')nm=RULES[a[1]][0];else if(a[0]=='pk')nm=(a[2]=='1'?'سعر ':a[2]=='3'?'صناديق الباليت لـ ':'وزن ')+'«'+(S.pk[a[1]]||[''])[0]+'»';else if(a[0]=='sup')nm='بند «'+(S.sup[a[1]]||[''])[0]+'»';else if(a[0]=='sm')nm={p:'نسبة السوبرماركت من الفرزة',price:'سعر بيع السوبرماركت',oth:'مصاريف تانية للصندوق'}[a[1]]||'السوبرماركت';else if(a[0]=='smb'){const b=(SMON()?smState(S).bx[a[1]]:null)||[''];nm=(a[2]=='1'?'سعر ':a[2]=='2'?'صافي فاكهة ':'وزن ')+'«'+b[0]+'»'}else if(a[0]=='disc')nm={val:'قيمة الخصم',qty:'كمية الخصم',n:'عدد حاويات الخصم'}[a[1]]||'خصم الخام';else if(a[0]=='cover')nm='غطاء الباليت';else if(a[0]=='mixpal'||a[0]=='mixnet')nm='باليتات «'+((S.pk[a[1]]||[''])[0])+'» في الخلطة';else if(a[0]=='mixbpp')nm='كرتون/باليت لـ «'+((S.pk[a[1]]||[''])[0])+'»';else nm='غسيل «'+(S.var[a[1]]||[''])[0]+'»';
   L.push(nm+': '+ERR[k])});if(SMON()){const x=smOf(S);if(x.over)L.push('توزيع الخام: الفرزة '+f(S.cull*100,1)+'% + السوبرماركت '+f(x.share*100,1)+'% لازم أقل من 100% (وإلا مفيش تصدير)')}return L}
 
 /* ---------- العرض المباشر ---------- */
@@ -266,6 +272,9 @@ document.addEventListener('input',e=>{const t=e.target;
   const msg=checkVal(t.value,'ge0',true);setErr(key,msg,t.value);if(!msg && Array.isArray(S.mix)){S.mix=S.mix.map(r=>{if(+r.i!==i)return r;const p=S.pk[i],pn=typeof palNetKg==='function'?palNetKg(p):0;
    if(t.dataset.mixpal!=null){const pal=toStore(t.value);return {i:i,pal:pal,net:pn>0?pal*pn:+r.net||0}}
    const net=toStore(t.value)*1000;return {i:i,pal:+r.pal||0,net:net}});}markBad(t,key);save();renderLive();return}
+ if(t.dataset.mixkg!=null){const i=+t.dataset.mixkg,key='pk:'+i+':2',msg=checkVal(t.value,'gt0',true);setErr(key,msg,t.value);
+  if(!msg&&S.pk[i]){S.pk[i][2]=toStore(t.value);const tb=document.querySelector('input[data-t="'+key+'"]');if(tb&&tb!==t)tb.value=String(S.pk[i][2]);if(Array.isArray(S.mix))S.mix=S.mix.map(r=>{if(+r.i!==i)return r;const pn=typeof palNetKg==='function'?palNetKg(S.pk[i]):0,pal=+r.pal||0;return {i:i,pal:pal,net:pn>0&&pal>0?pal*pn:+r.net||0}})}
+  markBad(t,key);save();renderLive();return}
  if(t.dataset.mixbpp!=null){const i=+t.dataset.mixbpp,key='mixbpp:'+i,msg=checkVal(t.value,'gt0',true);setErr(key,msg,t.value);
   if(!msg&&S.pk[i]){S.pk[i][3]=toStore(t.value);if(Array.isArray(S.mix))S.mix=S.mix.map(r=>{if(+r.i!==i)return r;const pn=typeof palNetKg==='function'?palNetKg(S.pk[i]):0,pal=+r.pal||0;return {i:i,pal:pal,net:pn>0&&pal>0?pal*pn:+r.net||0}})}
   markBad(t,key);save();renderLive();return}
@@ -277,7 +286,7 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.dataset.coverpk!=null){const i=+t.dataset.coverpk,p=S.pk[i];if(!p)return;if(!S.coverBy||typeof S.coverBy!=='object')S.coverBy={};S.coverBy[p[0]]=!!t.checked;save();renderLive();return}
  if(t.dataset.date){const iso=parseDateInput(t.value);if(iso){S.date=iso;t.value=D(iso);setErr('date','');markBad(t,'date');save()}return}
  if(t.dataset.t&&t.dataset.t.endsWith(':0')){renderChips();return}
- const key=t.dataset.k?'k:'+t.dataset.k:t.dataset.t;if(!key||ERR[key])return;if(String(t.value).trim()==='')return;const x=parseNum(t.value);if(isFinite(x)&&String(x)!==t.value.trim())t.value=String(x)});
+ const key=t.dataset.k?'k:'+t.dataset.k:t.dataset.mixkg!=null?'pk:'+t.dataset.mixkg+':2':t.dataset.t;if(!key||ERR[key])return;if(String(t.value).trim()==='')return;const x=parseNum(t.value);if(isFinite(x)&&String(x)!==t.value.trim())t.value=String(x)});
 function blocked(){const E=errList(true);if(!E.length)return false;alert('صحّح الخانات دي الأول:\n• '+E.join('\n• '));return true}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
  if(t.dataset.disctyp){discCur().typ=t.dataset.disctyp;save();renderDisc();renderLive();return}

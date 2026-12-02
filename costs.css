@@ -372,3 +372,12 @@ body.hasbar #app{padding-bottom:calc(env(safe-area-inset-bottom) + 70px)}
 #advVar>summary{flex-wrap:wrap!important}
 #advVar>summary b{order:5;flex:0 0 100%;padding-inline-start:38px;margin-top:-6px;font-size:14px!important;font-weight:700!important;color:var(--ink2)!important}
 .coverin{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.coverin label{min-width:0}.coverin input{min-width:0;width:100%}
+/* v2.9.4 — صافي الكرتونة كجم ظاهر في التعبية: صف الخلطة 3 خانات (باليتات · كرتون/باليت · صافي الكرتونة) والعبوة الواحدة خانتين */
+#gPack .mixf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#gPack .mixr.one .mixf{grid-template-columns:repeat(2,minmax(0,1fr))}
+#gPack .mixf label{font-size:11px;line-height:1.25;justify-content:flex-end;white-space:nowrap}
+#gPack .mixf input{padding:8px 8px;font-size:16px}
+#gPack .mixf input.bad{border:2px solid #111;background:#e6e6e6}
+#gPack .mixf .emsg{grid-column:1/-1}
+#gPack .mixr.one{padding:10px 8px}
+#gPack .mixr.one .mixn{font-size:16px;font-weight:800}
