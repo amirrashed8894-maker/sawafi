@@ -16,22 +16,22 @@ async function seed(pg){await pg.goto(URL+'manifest.webmanifest');await pg.evalu
  await seed(pg);await pg.goto(URL+'costs.html');await pg.waitForSelector('#sum .egp');
  assert.strictEqual(await pg.$('#costsDec'),null,'مفيش صندوق قرار');
  assert.doesNotMatch(await pg.textContent('#app'),/سعر تعادل البيع|نولون|مصروفات السعودية|قرار الشراء السريع/);
- assert.match(await pg.textContent('#ver'),/v2\.9\.3/);
+ assert.match(await pg.textContent('#ver'),/v2\.9\.4/);
  /* الخانات موجودة وبتتفتح وتتعدل زي الأول */
  const before=num(await pg.textContent('#sum .egp'));
- await pg.click('#advSup summary');await pg.waitForSelector('#supt input[data-t="sup:0:1"]');
+ await pg.evaluate(()=>{const d=document.querySelector('#advSup');if(d&&!d.open)d.open=true});await pg.waitForSelector('#supt input[data-t="sup:0:1"]');
  const palSel='input[data-t="sup:0:1"]';const pal0=num(await pg.inputValue(palSel));
  await pg.fill(palSel,String(pal0+100));await pg.locator(palSel).blur();await pg.waitForTimeout(150);
  const mid=num(await pg.textContent('#sum .egp'));assert.ok(Math.abs(mid-(before+100))<0.02,'مستلزمات +100 => النتيجة +100 '+before+' → '+mid);
- await pg.click('#advVar summary');await pg.waitForSelector('#vart input[data-t="var:0:1"]');
+ await pg.evaluate(()=>{const d=document.querySelector('#advVar');if(d&&!d.open)d.open=true});await pg.waitForSelector('#vart input[data-t="var:0:1"]');
  const washSel='input[data-t="var:0:1"]';const w0=num(await pg.inputValue(washSel));
  await pg.fill(washSel,String(w0+200));await pg.locator(washSel).blur();await pg.waitForTimeout(150);
  const after=num(await pg.textContent('#sum .egp'));assert.ok(Math.abs(after-(mid+200))<0.02,'غسيل +200 => النتيجة +200 '+mid+' → '+after);
  /* الحفظ بعد إعادة التحميل */
  await pg.reload();await pg.waitForSelector('#sum .egp');
  assert.ok(Math.abs(num(await pg.textContent('#sum .egp'))-after)<0.02,'اتحفظت النتيجة');
- await pg.click('#advSup summary');assert.strictEqual(num(await pg.inputValue(palSel)),pal0+100);
- await pg.click('#advVar summary');assert.strictEqual(num(await pg.inputValue(washSel)),w0+200);
+ await pg.evaluate(()=>{const d=document.querySelector('#advSup');if(d&&!d.open)d.open=true});assert.strictEqual(num(await pg.inputValue(palSel)),pal0+100);
+ await pg.evaluate(()=>{const d=document.querySelector('#advVar');if(d&&!d.open)d.open=true});assert.strictEqual(num(await pg.inputValue(washSel)),w0+200);
  /* التكلفة بتظهر في القرار بعد تغيير الخام */
  const home=await ctx.newPage();home.on('pageerror',e=>errs.push('home '+e.message));
  await home.goto(URL+'index.html');await home.waitForSelector('#twoBody, #beKpi, #quick',{timeout:8000});

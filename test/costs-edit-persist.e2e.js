@@ -50,7 +50,7 @@ async function typeAndKeep(pg, sel, text){
     await seed(pg);
     await pg.goto(URL+'costs.html');
     await pg.waitForSelector('#mix .mixr');
-    assert.match(await pg.textContent('#ver'),/v2\.9\.3/);
+    assert.match(await pg.textContent('#ver'),/v2\.9\.4/);
 
     /* الحقول ظاهرة ومش مقفولة */
     const sels={
@@ -69,7 +69,7 @@ async function typeAndKeep(pg, sel, text){
       discN:'input[data-disc="n"]'
     };
     await pg.click('#advPk summary');
-    await pg.click('#advSup summary');
+    await pg.evaluate(()=>{const d=document.querySelector('#advSup');if(d&&!d.open)d.open=true});
     await pg.click('#advDisc summary');
     for(const [k,sel] of Object.entries(sels)){
       const loc=pg.locator(sel).first();
@@ -98,7 +98,7 @@ async function typeAndKeep(pg, sel, text){
     await pg.reload();
     await pg.waitForSelector('#mix .mixr');
     await pg.click('#advPk summary');
-    await pg.click('#advSup summary');
+    await pg.evaluate(()=>{const d=document.querySelector('#advSup');if(d&&!d.open)d.open=true});
     await pg.click('#advDisc summary');
 
     assert.strictEqual(num(await pg.inputValue(sels.cullP)),8.5,'فرزة بعد التحميل');

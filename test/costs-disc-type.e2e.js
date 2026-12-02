@@ -38,7 +38,7 @@ async function run(bt,name,opts){
  const b=await launch(bt);const ctx=await b.newContext(opts);const pg=await ctx.newPage();const errs=[];
  pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error'&&!/webmanifest|404|favicon/i.test(m.text()))errs.push(m.text())});pg.on('dialog',d=>d.accept());
  await seed(pg);
- assert.match(await pg.textContent('#ver'),/v2\.9\.3/);
+ assert.match(await pg.textContent('#ver'),/v2\.9\.4/);
  /* قيمة ج/كجم: 10.5 حرف بحرف، والنقطة تفضل */
  await typ(pg,'kg');
  await typeChars(pg,'input[data-disc="val"]','10.5');

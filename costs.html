@@ -324,6 +324,69 @@ details.smwrap:has(#smCard[hidden]){display:none}details.smwrap .smcard{padding:
 .page .inBox.in-disc{flex:1 1 calc(50% - 8px)}
 .page .inBoxes.has-disc .inBox{flex:1 1 calc(50% - 8px);max-width:calc(50% - 6px)}
 .page .inBoxes.has-disc{align-items:stretch}
+
+/* v2.9.4 — ترتيب صفحة التكاليف للإدخال: كل المدخلات فوق بالترتيب، والنتيجة وإصدار التقرير في الآخر. الشكل بس. */
+.card.step{padding:14px 14px 16px;margin-bottom:12px}
+.card.step>h2{display:flex;align-items:center;gap:10px;margin:0 0 12px;font-size:19px;font-weight:900}
+.card.step>h2 small{font-weight:600;color:var(--mut);font-size:13px;margin-inline-start:0}
+i.sn{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;font-style:normal;font-size:15px;font-weight:800;line-height:1}
+details.card.step.adv{padding:0;margin-bottom:12px;border:1px solid var(--line)}
+details.card.step.adv>summary{padding:14px 14px;margin:0;font-size:19px;font-weight:900;gap:10px;flex-wrap:nowrap}
+details.card.step.adv>summary::before{order:3;margin-inline-start:6px}
+details.card.step.adv>summary .stt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;line-height:1.3}
+details.card.step.adv>summary .stt small{font-size:12.5px;font-weight:600;color:var(--mut)}
+details.card.step.adv>summary b{margin-inline-start:0;font-size:15px;font-weight:800;color:var(--ink);white-space:nowrap}
+details.card.step.adv>*:not(summary){margin-inline:14px}
+details.card.step.adv[open]{padding-bottom:14px}
+details.card.step.adv[open]>summary{border-bottom:1px solid var(--line);margin-bottom:12px}
+details.card.step.adv>#bAddVar{width:calc(100% - 28px)}
+.card.step .lblrow{font-size:14px;font-weight:800;color:var(--ink2);margin:14px 0 6px}
+.card.step .lblrow:first-of-type{margin-top:0}
+.card.step .lblrow small{font-weight:500;color:var(--mut);font-size:12.5px;display:block;line-height:1.4}
+#vars{flex-wrap:wrap;overflow:visible;padding:0 0 4px}
+#pkgs{flex-wrap:wrap;overflow:visible;padding:0 0 6px}
+#pkgs .chip.on::before{content:'✓ ';font-weight:900}
+/* خانات في سطور: الاسم يمين والخانة شمال */
+.grid.rows{display:flex;flex-direction:column;gap:0;margin-top:6px!important}
+.grid.rows .f{display:grid;grid-template-columns:minmax(0,1fr) 168px;align-items:center;gap:2px 10px;padding:9px 0;border-bottom:1px solid var(--line);min-height:56px}
+.grid.rows .f:last-child{border-bottom:0}
+.grid.rows .f>label{margin:0;min-height:0;font-size:16px;font-weight:700;color:var(--ink);line-height:1.3;display:block}
+.grid.rows .f .in input{font-size:20px;font-weight:800;padding:9px 10px}
+.grid.rows .f .hint,.grid.rows .f .emsg{grid-column:1/-1;margin:0}
+.grid.rows .f.f-raw .in input{font-size:24px;font-weight:900}
+#inputs .f.full,#inputs2 .f:has(input[data-k="raw"]){order:0;grid-column:auto}
+#inputs .f:has(input[data-k="raw"]) label,#inputs2 .f:has(input[data-k="raw"]) label{font-size:16px;font-weight:700}
+#inputs2 .f:has(input[data-k="cullP"]){order:0}
+.f-date .in input{font-size:18px}
+#gMore .tools{margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+#gMore details.adv{margin-top:6px}
+#gMore details.adv>summary{padding:10px 0}
+/* النتيجة وإصدار التقرير في آخر الصفحة */
+#gOut .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0 0}
+#gOut .actions #bReport{grid-column:1/-1;padding:15px 12px;font-size:19px}
+/* شريط التكلفة الحية: النتيجة في آخر الصفحة، فالرقم يفضل قدامك وإنت بتكتب */
+.livebar{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;align-items:baseline;gap:10px;justify-content:center;flex-wrap:nowrap;padding:8px 14px calc(env(safe-area-inset-bottom) + 8px);background:#111;color:#fff;box-shadow:0 -4px 14px rgba(0,0,0,.18)}
+.livebar .lbl{font-size:13px;color:#ccc;font-weight:700}
+.livebar b{font-size:20px;font-weight:900}
+.livebar span.num{font-size:14px;color:#ddd;font-weight:700}
+.livebar a{margin-inline-start:auto;color:#fff;font-size:14px;font-weight:800;text-decoration:underline;white-space:nowrap}
+body.hasbar #app{padding-bottom:calc(env(safe-area-inset-bottom) + 70px)}
+@media print{.livebar{display:none}}
+@media (min-width:640px){
+ .grid.rows .f{grid-template-columns:minmax(0,1fr) 200px}
+ #inputs.grid.rows{display:grid;grid-template-columns:1fr 1fr;column-gap:28px}
+ #inputs.grid.rows .f:nth-last-child(-n+2):nth-child(odd),#inputs.grid.rows .f:last-child{border-bottom:0}
+}
+#gPack .mixcard{margin:10px 0 6px;border:1px dashed var(--line);box-shadow:none;padding:12px}
+#gPack .mixcard .mixbar{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+#gPack .mixcard .mixhint{font-size:13px;line-height:1.5}
+#gPack details.adv{margin-top:8px}
+.grid.rows .f{grid-template-columns:minmax(0,1fr) 144px}
+#vart .sup,#supt .sup{grid-template-columns:minmax(0,1fr) 104px}
+#vart .sup:has(.x){grid-template-columns:minmax(0,1fr) 104px 40px}
+#advVar>summary{flex-wrap:wrap!important}
+#advVar>summary b{order:5;flex:0 0 100%;padding-inline-start:38px;margin-top:-6px;font-size:14px!important;font-weight:700!important;color:var(--ink2)!important}
+.coverin{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.coverin label{min-width:0}.coverin input{min-width:0;width:100%}
 </style>
 </head>
 <body>
@@ -332,35 +395,18 @@ details.smwrap:has(#smCard[hidden]){display:none}details.smwrap .smcard{padding:
   <div class="brand"><h1>تكاليف الموالح</h1><span class="sub">تكلفة طن الموالح الصافي ظهر الحاوية</span></div>
   <div class="tr"><span id="net" class="net"></span><span id="ls" class="ls"></span></div>
  </header>
- <!-- v2.8.1: صفحة التكاليف بس — مدخلات التكلفة والنتيجة للصنف/العبوة. القرار والصوافي في صفحاتهم. الخانات زي ما هي. -->
- <section class="card" id="gOut">
-  <h2>النتيجة</h2>
-  <div class="hint flow">التكلفة من هنا بتروح تلقائي لتكلفة الطن في الصوافي وللقرار — من غير ما تكتبها هناك.</div>
-  <section class="sum" id="sum"></section>
-  <section id="mojmal"></section>
-  <div class="actions">
-   <button class="btn pri" id="bReport">عرض التقرير</button>
-   <button class="btn" id="bShare">PDF / واتساب</button>
-   <button class="btn" id="bPrint">طباعة</button>
-  </div>
-  <details class="adv" id="advCmp"><summary>مقارنة العبوات</summary><section id="cmp"></section></details>
-  <details class="adv" id="advDet"><summary>التفاصيل خطوة بخطوة</summary><section id="detail"></section></details>
- </section>
- <section class="card" id="gIn">
-  <h2>الصنف والعبوة</h2>
+ <!-- v2.9.4: ترتيب الصفحة للإدخال — كل المدخلات فوق بالترتيب (الخام والفرزة، التعبية، المستلزمات، المحطة، باقي المدخلات)، والنتيجة وإصدار التقرير في آخر الصفحة. نفس الـ ids ونفس الخانات ونفس الحسابات. -->
+ <section class="card step" id="gRaw">
+  <h2><i class="sn">1</i>الخام والفرزة</h2>
   <div class="lblrow">الصنف</div>
   <nav id="vars" class="vars" aria-label="الصنف"></nav>
   <div id="notice" class="notice" hidden></div>
-  <div class="lblrow">العبوة <small>اختار واحدة أو أكتر للخلطة</small></div>
+  <div class="grid rows" id="inputs2"></div>
+ </section>
+ <section class="card step" id="gPack">
+  <h2><i class="sn">2</i>التعبية <small>اختيار من متعدد</small></h2>
+  <div class="lblrow">اختار عبوة أو أكتر <small>العبوات المعلّمة ✓ هي اللي في الحاوية — لو اخترت أكتر من واحدة بتبقى خلطة بعدد الباليتات</small></div>
   <nav id="pkgs" class="vars" aria-label="العبوة"></nav>
-  <div class="grid" id="inputs"></div>
-  <div class="grid" id="inputs2"></div>
-  <div class="grid" id="inputs3"></div>
-  <details class="adv" id="advDisc">
-   <summary>خصم الخام <small>من المورد · للصنف المختار</small> <b id="discSum"></b></summary>
-   <div class="disccard" id="discCard"></div>
-  </details>
-  <details class="adv smwrap" id="advSm"><summary>محلي سوبرماركت <small>فرزة مقاسات صغيرة في صندوق</small> <b id="smSum"></b></summary><section class="smcard" id="smCard" hidden></section></details>
   <details class="adv" id="advPk">
    <summary>أسعار العبوات <small>السعر · الصافي · صندوق/باليت</small></summary>
    <div id="pkt"></div>
@@ -379,24 +425,49 @@ details.smwrap:has(#smCard[hidden]){display:none}details.smwrap .smcard{padding:
     </div>
    </div>
   </details>
-  <details class="adv" id="advSup">
-   <summary>مستلزمات الإنتاج <small>ج / طن صافي</small> <b class="num" id="supSum"></b></summary>
-   <div id="supt"></div>
-  </details>
-  <details class="adv" id="advVar">
-   <summary>غسيل المحطة لكل صنف <small>ج / طن</small> <b class="num" id="washSum"></b></summary>
-   <div id="vart"></div>
-   <button class="btn ghost wide" id="bAddVar">+ إضافة صنف</button>
-  </details>
  </section>
- <section class="card tools">
-  <button class="btn ghost" id="bCostsImport">استيراد من برنامج التكاليف القديم</button>
-  <button class="btn ghost" id="bCostsExport">تصدير بيانات التكاليف</button>
-  <input type="file" id="fCostsImport" accept="application/json,.json,.txt" hidden>
-  <button class="btn ghost" id="bReset">الأرقام الأصلية</button>
+ <details class="card step adv" id="advSup" open>
+  <summary><i class="sn">3</i><span class="stt">المستلزمات <small>ج / طن صافي</small></span> <b class="num" id="supSum"></b></summary>
+  <div id="supt"></div>
+ </details>
+ <details class="card step adv" id="advVar" open>
+  <summary><i class="sn">4</i><span class="stt">المحطة <small>تشغيل / غسيل لكل صنف · ج / طن</small></span> <b class="num" id="washSum"></b></summary>
+  <div id="vart"></div>
+  <button class="btn ghost wide" id="bAddVar">+ إضافة صنف</button>
+ </details>
+ <section class="card step" id="gMore">
+  <h2><i class="sn">5</i>باقي المدخلات</h2>
+  <div class="lblrow">الدولار والكمية والتاريخ</div>
+  <div class="grid rows" id="inputs"></div>
+  <div class="lblrow">خصومات وخلطات خاصة <small>اختياري — مقفولة لحد ما تفتحها</small></div>
+  <details class="adv" id="advDisc">
+   <summary>خصم الخام <small>من المورد · للصنف المختار</small> <b id="discSum"></b></summary>
+   <div class="disccard" id="discCard"></div>
+  </details>
+  <details class="adv smwrap" id="advSm"><summary>محلي سوبرماركت <small>فرزة مقاسات صغيرة في صندوق</small> <b id="smSum"></b></summary><section class="smcard" id="smCard" hidden></section></details>
+  <div class="tools">
+   <button class="btn ghost" id="bCostsImport">استيراد من برنامج التكاليف القديم</button>
+   <button class="btn ghost" id="bCostsExport">تصدير بيانات التكاليف</button>
+   <input type="file" id="fCostsImport" accept="application/json,.json,.txt" hidden>
+   <button class="btn ghost" id="bReset">الأرقام الأصلية</button>
+  </div>
+ </section>
+ <section class="card step" id="gOut">
+  <h2><i class="sn">6</i>النتيجة والتقرير</h2>
+  <div class="hint flow">التكلفة من هنا بتروح تلقائي لتكلفة الطن في الصوافي وللقرار — من غير ما تكتبها هناك.</div>
+  <section class="sum" id="sum"></section>
+  <section id="mojmal"></section>
+  <details class="adv" id="advCmp"><summary>مقارنة العبوات</summary><section id="cmp"></section></details>
+  <details class="adv" id="advDet"><summary>التفاصيل خطوة بخطوة</summary><section id="detail"></section></details>
+  <div class="actions">
+   <button class="btn pri" id="bReport">إصدار التقرير</button>
+   <button class="btn" id="bShare">PDF / واتساب</button>
+   <button class="btn" id="bPrint">طباعة</button>
+  </div>
  </section>
  <footer class="foot">يشتغل من غير نت بعد أول فتح · البيانات محفوظة على الجهاز ده بس <span id="ver"></span></footer>
 </div>
+<div id="liveBar" class="livebar" hidden><span class="lbl">التكلفة / طن</span><b class="num" id="lbEgp"></b><span class="num" id="lbUsd"></span><a href="#gOut" id="lbGo">النتيجة ↓</a></div>
 <div id="rep" class="rep" hidden>
  <div class="repbar">
   <button class="btn" id="rClose">رجوع</button>
@@ -408,14 +479,14 @@ details.smwrap:has(#smCard[hidden]){display:none}details.smwrap .smcard{padding:
 </div>
 <div id="busy" class="busy" hidden><div>بيجهز الـ PDF…</div></div>
 <script src="nav.js?v=231"></script>
-<script src="costs-core.js?v=293"></script>
+<script src="costs-core.js?v=294"></script>
 <script src="pdf-share.js"></script>
-<script src="costs-app.js?v=293"></script>
-<script src="be-core.js?v=293"></script>
-<script src="costs-io.js?v=293"></script>
-<script src="costs-layout.js?v=293"></script>
+<script src="costs-app.js?v=294"></script>
+<script src="be-core.js?v=294"></script>
+<script src="costs-io.js?v=294"></script>
+<script src="costs-layout.js?v=294"></script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=293').then(function(r){r.update&&r.update().catch(function(){});setInterval(function(){r.update().catch(function(){})},3600000)}).catch(function(){});var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=294').then(function(r){r.update&&r.update().catch(function(){});setInterval(function(){r.update().catch(function(){})},3600000)}).catch(function(){});var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})})}
 </script>
 </body>
 </html>

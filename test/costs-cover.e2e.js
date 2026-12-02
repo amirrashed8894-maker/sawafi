@@ -27,17 +27,17 @@ async function seed(pg,extra){await pg.goto(URL+'manifest.webmanifest');await pg
  const tOpenOff=num(await pg.textContent('#sum .egp'));
  assert.ok(Math.abs((tOn-tOpenOff)-84/(980/1000))<0.05,'أوبن توب +85.71 '+tOpenOff+' → '+tOn);
  await seed(pg,S);await pg.goto(URL+'costs.html');await pg.waitForSelector('#sum .egp');
- await pg.click('#advSup summary');
+ await pg.evaluate(()=>{const d=document.querySelector('#advSup');if(d&&!d.open)d.open=true});
  const live=await pg.textContent('#coverRow .coverlive');
  assert.ok(/980/.test(live),'صافي 980 '+live);
  /* مناديل اتشالت؛ جامبو 80 → غطاء 70؛ بلاستيك 8 ك 120 → 93.33؛ الخانات قابلة للتعديل */
  await seed(pg,{cover:{on:false}});await pg.goto(URL+'costs.html');await pg.waitForSelector('#sum .egp');
- await pg.click('#advSup summary');
+ await pg.evaluate(()=>{const d=document.querySelector('#advSup');if(d&&!d.open)d.open=true});
  const supNames=await pg.textContent('#supt');
  assert.doesNotMatch(supNames,/مناديل/);
  const supTot=num(await pg.textContent('#supTot'));
  assert.ok(Math.abs(supTot-1328)<0.05,'مستلزمات 1328 '+supTot);
- await pg.click('#advVar summary');
+ await pg.evaluate(()=>{const d=document.querySelector('#advVar');if(d&&!d.open)d.open=true});
  assert.strictEqual(await pg.$('#vart [data-napkin]'),null,'مفيش علم مناديل');
 
  const Jb=JSON.parse(JSON.stringify(CDEF));const ij=Jb.pk.findIndex(p=>p[0]==='صندوق بلاستيك جامبو 15 ك');Jb.pkg=ij;Jb.cover={price:42,n:2};
@@ -61,7 +61,7 @@ async function seed(pg,extra){await pg.goto(URL+'manifest.webmanifest');await pg
  const t8off=num(await pg.textContent('#sum .egp'));
  assert.ok(Math.abs((t8-t8off)-(84/0.9))<0.05,'8ك +93.33 '+t8off+' → '+t8);
  await seed(pg,P8);await pg.goto(URL+'costs.html');await pg.waitForSelector('#sum .egp');
- await pg.click('#advSup summary');
+ await pg.evaluate(()=>{const d=document.querySelector('#advSup');if(d&&!d.open)d.open=true});
  const priceSel='input[data-cover="price"]';
  await pg.fill(priceSel,'21');await pg.locator(priceSel).blur();await pg.waitForTimeout(150);
  const t8p=num(await pg.textContent('#sum .egp'));

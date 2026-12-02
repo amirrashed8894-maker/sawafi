@@ -12,4 +12,14 @@ const host=$('#sum');if(host&&window.MutationObserver)new MutationObserver(sync)
 document.addEventListener('input',()=>setTimeout(sync,0));
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#addPk,#bAddPk');if(t){const d=$('#advPk');if(d)d.open=true}},true);
 sync();
+/* v2.9.4: شريط التكلفة الحية (قراءة بس من #sum — مفيش أي حساب هنا). بيختفي لما النتيجة تبقى قدامك. */
+const bar=$('#liveBar'),out=$('#gOut');
+function bsync(){if(!bar)return;const e=document.querySelector('#sum .egp'),u=document.querySelector('#sum .usd');
+ if(!e){bar.hidden=true;return}
+ const a=$('#lbEgp'),b=$('#lbUsd');const t=e.textContent.replace(/\s+/g,' ').trim().replace(/\s*ج$/,' ج'),us=u?u.textContent.trim():'';
+ if(a.textContent!==t)a.textContent=t;if(b.textContent!==us)b.textContent=us;
+ bar.hidden=!!bar.dataset.seen;document.body.classList.toggle('hasbar',!bar.hidden)}
+if(bar&&out&&'IntersectionObserver' in window){new IntersectionObserver(es=>{bar.dataset.seen=es[0].isIntersecting?'1':'';bsync()},{threshold:0.05}).observe(out)}
+if(host&&window.MutationObserver)new MutationObserver(bsync).observe(host,{childList:true,subtree:true,characterData:true});
+bsync();
 })();

@@ -1,5 +1,5 @@
 /* تكاليف الموالح — الواجهة والتقرير (v2.2.0: + محلي سوبرماركت بدل جزء من الفرزة، calcX في costs-core.js). الحساب كله من calc() الأصلية في core.js */
-const VER='2.9.3';
+const VER='2.9.4';
 /* calcX = calc الأصلية + فرق السوبرماركت (لو النسبة صفر = calc بالظبط). لو ملف قديم في الكاش من غير calcX، نرجع لـ calc */
 const CALC=typeof calcDisc==='function'?calcDisc:(typeof calcMix==='function'?calcMix:(typeof calcX==='function'?calcX:calc));const SMON=()=>typeof smState==='function';
 /* تحميل البيانات المحفوظة — نفس مفتاح وشكل وتحويل البرنامج الأصلي (منسوخ حرفيًا) */
@@ -37,12 +37,16 @@ const FIELDS=[['sec','الأسعار'],['usd','سعر الدولار','ج'],['sa
  ['sec','الكمية والنسب'],['net','الصافي في الحاوية','كجم'],['loss','نسبة الهالك من الخام','%',1],['cull','نسبة الفرزة بعد الهالك','%',1],['pw','هالك العبوات','%',1]];
 const PCT={loss:1,cull:1,pw:1};
 function shown(k){const key='k:'+k;if(key in DR)return DR[key];return PCT[k]?+(S[k]*100).toFixed(4):S[k]}
-function renderInputs(){let h='<div class="f full"><label>تاريخ الحساب</label><div class="in'+(ERR.date?' bad':'')+'"><input data-date="1" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="يوم/شهر/سنة" aria-label="تاريخ الحساب يوم/شهر/سنة" value="'+esc(dateShown())+'"></div>'+(ERR.date?'<div class="emsg" data-for="date">'+esc(ERR.date)+'</div>':'')+'<div class="hint">ميلادي — يوم/شهر/سنة</div></div>';
- /* v2.7.0 (الشكل بس): لو الصفحة فيها كروت ②③ الخانات بتتوزع عليها بنفس الترتيب ونفس data-k */
- const G=document.getElementById('inputs2')&&document.getElementById('inputs3'),GRP={loss:2,cull:2,cullP:2,net:3,pw:3},hh={2:'',3:''};
- FIELDS.forEach(x=>{if(x[0]=='sec'){if(!G)h+='<div class="sec">'+x[1]+'</div>';return}
-  const add=v=>{if(G&&GRP[x[0]])hh[GRP[x[0]]]+=v;else h+=v};add('<div class="f"><label>'+x[1]+'</label><div class="in'+(ERR['k:'+x[0]]?' bad':'')+'"><input inputmode="decimal" data-k="'+x[0]+'" value="'+esc(shown(x[0]))+'"><span class="u">'+x[2]+'</span></div>'+(ERR['k:'+x[0]]?'<div class="emsg" data-for="k:'+x[0]+'">'+ERR['k:'+x[0]]+'</div>':'')+(x[0]=='raw'?'<div class="hint rawhint">سعر خام «'+esc(S.variety)+'» — كل صنف بيفتكر سعر خامه، والصوافي بتاخد تكلفة الطن منه تلقائي</div>':'')+'</div>')});
- $('#inputs').innerHTML=h;if(G){$('#inputs2').innerHTML=hh[2];$('#inputs3').innerHTML=hh[3]}}
+function renderInputs(){
+ /* v2.9.4 (الشكل بس): خانات الخام والفرزة بالترتيب (سعر الخام، نسبة الفرزة، سعر الفرزة، الهالك) في #inputs2 فوق؛ الدولار والريال والصافي وهالك العبوات والتاريخ في #inputs تحت. نفس data-k ونفس الحفظ. */
+ const fld=x=>'<div class="f f-'+x[0]+'"><label>'+x[1]+'</label><div class="in'+(ERR['k:'+x[0]]?' bad':'')+'"><input inputmode="decimal" data-k="'+x[0]+'" value="'+esc(shown(x[0]))+'"><span class="u">'+x[2]+'</span></div>'+(ERR['k:'+x[0]]?'<div class="emsg" data-for="k:'+x[0]+'">'+ERR['k:'+x[0]]+'</div>':'')+(x[0]=='raw'?'<div class="hint rawhint">سعر خام «'+esc(S.variety)+'» — كل صنف بيفتكر سعر خامه، والصوافي بتاخد تكلفة الطن منه تلقائي</div>':'')+'</div>';
+ const by={};FIELDS.forEach(x=>{if(x[0]!='sec')by[x[0]]=x});
+ const CORE=['raw','cull','cullP','loss'],MORE=['usd','sar','net','pw'];
+ const dateH='<div class="f f-date"><label>تاريخ الحساب</label><div class="in'+(ERR.date?' bad':'')+'"><input data-date="1" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="يوم/شهر/سنة" aria-label="تاريخ الحساب يوم/شهر/سنة" value="'+esc(dateShown())+'"></div>'+(ERR.date?'<div class="emsg" data-for="date">'+esc(ERR.date)+'</div>':'')+'<div class="hint">ميلادي — يوم/شهر/سنة</div></div>';
+ const hMore=MORE.map(k=>fld(by[k])).join('')+dateH;
+ const c2=document.getElementById('inputs2');
+ if(c2){c2.innerHTML=CORE.map(k=>fld(by[k])).join('');$('#inputs').innerHTML=hMore}
+ else $('#inputs').innerHTML=CORE.concat(MORE).map(k=>fld(by[k])).join('')+dateH}
 
 function discState(){if(!S.discBy||typeof S.discBy!=='object'||Array.isArray(S.discBy))S.discBy={};return S.discBy}
 function discCur(){const m=discState();if(!m[S.variety]||typeof m[S.variety]!=='object')m[S.variety]={typ:'kg',val:'',qty:'',n:1};const d=m[S.variety];if(!d.typ)d.typ='kg';if(d.n==null||d.n==='')d.n=1;return d}
