@@ -68,10 +68,12 @@ function renderDisc(){const host=$('#discCard');if(!host)return;
   +'</div><div id="discLive" class="disclive"></div>';
  const sm=$('#discSum');if(sm)sm.textContent=on?'شغّال':'';
  const box=$('#advDisc');if(box&&on)box.open=true}
+/* v2.9.5 (مراجعة): نسبة الخصم من سعر الخام لازم 100% أو أقل */
+function discPctMsg(raw,typ){if(typ!=='pct')return '';const x=parseNum(raw);return isFinite(x)&&x>100?'النسبة لازم تكون 100% أو أقل':''}
 function discTyping(raw){const t=String(raw==null?'':raw).trim();if(t===''||t==='-'||t==='+')return true;return /[.,\u066B\u066C]$/.test(t)}
 function applyDiscField(el,commit){const d=discCur(),k=el.dataset.disc,raw=el.value;
  if(!commit&&discTyping(raw)){setErr('disc:'+k,'',raw);if(String(raw).trim()===''){if(k==='n')d.n='';else d[k]=''}markBad(el,'disc:'+k);return}
- const msg=checkVal(raw,k==='n'?'gt0':'ge0',true);setErr('disc:'+k,msg,raw);
+ const msg=checkVal(raw,k==='n'?'gt0':'ge0',true)||(k==='val'?discPctMsg(raw,d.typ):'');setErr('disc:'+k,msg,raw);
  if(!msg){if(k==='n')d.n=String(raw).trim()===''?'':Math.max(1,Math.floor(+toStore(raw)||1));else if(String(raw).trim()==='')d[k]='';else d[k]=toStore(raw)}
  markBad(el,'disc:'+k)}
 function commitDiscField(el){applyDiscField(el,true);const d=discCur(),k=el.dataset.disc;
@@ -85,7 +87,9 @@ function paintDiscHint(){const d=discCur(),typ=d.typ==='pct'||d.typ==='tot'?d.ty
  const box=$('#advDisc');if(box&&on)box.open=true}
 function paintDiscLive(r){const el=$('#discLive');if(!el)return;const D=r&&r.disc;
  if(!D||!D.on){el.innerHTML='<div class="hint">مفيش خصم على الصنف ده.</div>';const sm=$('#discSum');if(sm)sm.textContent='';return}
- const w=D.warn?'<div class="discwarn">الكمية أكبر من الخام المطلوب لـ '+D.n+' حاوية ('+f(D.rawNeedN,2)+' طن خام).'+(D.capped?' الخصم محسوب على '+f(D.qtyEff,2)+' طن بس.':'')+'</div>':'';
+ /* v2.9.5 (مراجعة): تنبيه (من غير ما يوقف الحساب) لو الخصم أكبر من تمن الخام نفسه */
+ const rawP=+S.raw||0,big=(D.typ==='kg'&&D.val>rawP)?'خصم الكيلو ('+f(D.val)+' ج) أكبر من سعر الخام ('+f(rawP)+' ج/كجم) — راجع القيمة أو نوع الخصم.':(D.tot>(D.rawNeedN||0)*1000*rawP+1e-6)?'إجمالي الخصم ('+f(D.tot)+' ج) أكبر من تمن خام '+D.n+' حاوية ('+f((D.rawNeedN||0)*1000*rawP)+' ج) — راجع القيمة أو نوع الخصم.':'';
+ const w=(big?'<div class="discwarn">⚠ '+big+'</div>':'')+(D.warn?'<div class="discwarn">الكمية أكبر من الخام المطلوب لـ '+D.n+' حاوية ('+f(D.rawNeedN,2)+' طن خام).'+(D.capped?' الخصم محسوب على '+f(D.qtyEff,2)+' طن بس.':'')+'</div>':'');
  const pack=r.pkgW?f(D.perKg*r.pkgW)+' ج / عبوة ('+f(r.pkgW,1)+' ك)':'—';
  el.innerHTML=w
   +'<div class="discnums">'
@@ -289,8 +293,8 @@ document.addEventListener('change',e=>{const t=e.target;
  const key=t.dataset.k?'k:'+t.dataset.k:t.dataset.mixkg!=null?'pk:'+t.dataset.mixkg+':2':t.dataset.t;if(!key||ERR[key])return;if(String(t.value).trim()==='')return;const x=parseNum(t.value);if(isFinite(x)&&String(x)!==t.value.trim())t.value=String(x)});
 function blocked(){const E=errList(true);if(!E.length)return false;alert('صحّح الخانات دي الأول:\n• '+E.join('\n• '));return true}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
- if(t.dataset.disctyp){discCur().typ=t.dataset.disctyp;save();renderDisc();renderLive();return}
- if(t.dataset.v!=null){noteRaw();S.variety=S.var[+t.dataset.v][0];const rb=S.rawBy&&S.rawBy[S.variety];if(rb!=null&&isFinite(+rb)&&+rb!==S.raw){S.raw=+rb;delete ERR['k:raw'];delete DR['k:raw']}save();renderChips();renderInputs();renderDisc();renderLive()}
+ if(t.dataset.disctyp){const d=discCur();d.typ=t.dataset.disctyp;{const raw=('disc:val' in DR)?DR['disc:val']:d.val,m=(String(raw==null?'':raw).trim()===''?'':checkVal(raw,'ge0',true))||discPctMsg(raw,d.typ);setErr('disc:val',m,String(raw==null?'':raw))}save();renderDisc();renderLive();return}
+ if(t.dataset.v!=null){noteRaw();S.variety=S.var[+t.dataset.v][0];['disc:val','disc:qty','disc:n'].forEach(k=>{delete ERR[k];delete DR[k]});/* v2.9.5: خانات الخصم لكل صنف — غلط صنف ما يظهرش في صنف تاني */const rb=S.rawBy&&S.rawBy[S.variety];if(rb!=null&&isFinite(+rb)&&+rb!==S.raw){S.raw=+rb;delete ERR['k:raw'];delete DR['k:raw']}save();renderChips();renderInputs();renderDisc();renderLive()}
  else if(t.dataset.p!=null){S.pkg=+t.dataset.p;S.mix=null;save();renderChips();renderLive()}
  else if(t.id=='bMixAdd'){const host=$('#mix');if(!host)return;const selected=mixIdx();const opts=S.pk.map((p,i)=>selected.indexOf(i)<0?'<button class="chip sm" type="button" data-mixadd="'+i+'">'+esc(p[0])+'</button>':'').join('');
   let box=$('#mixPick');if(!box){box=document.createElement('div');box.id='mixPick';box.className='mixpick';host.appendChild(box)}
@@ -299,7 +303,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   S.mix=typeof defaultMix==='function'?defaultMix(S,cur):cur.map(ix=>({i:ix,pal:0,net:S.net/cur.length}));S.pkg=cur[0];save();renderChips();renderLive()}
  else if(t.dataset.mixdel!=null){const i=+t.dataset.mixdel;let cur=mixIdx().filter(x=>x!==i);if(cur.length<2){S.mix=null;if(cur.length)S.pkg=cur[0];save();renderChips();renderLive();return}
   const keep=(S.mix||[]).filter(r=>+r.i!==i);S.mix=keep;S.pkg=cur[0];save();renderChips();renderLive()}
- else if(t.id=='addVar'||t.id=='bAddVar'){const nm=(prompt('اسم الصنف الجديد:','صنف جديد')||'').trim();if(!nm)return;S.var.push([nm,1800]);S.variety=nm;save();renderAll()}
+ else if(t.id=='addVar'||t.id=='bAddVar'){const nm=(prompt('اسم الصنف الجديد:','صنف جديد')||'').trim();if(!nm)return;if(S.var.some(v=>v[0]===nm)){alert('الصنف «'+nm+'» موجود — اختاره من فوق');return}S.var.push([nm,1800]);S.variety=nm;save();renderAll()}
  else if(t.id=='addPk'||t.id=='bAddPk'){const box=$('#pkAdd');if(box){box.hidden=false;const i=box.querySelector('[data-npk=\'n\']');if(i){i.focus();box.scrollIntoView({block:'center'})}}return}
  else if(t.id=='bPkCancel'){const box=$('#pkAdd');if(box){box.hidden=true;box.querySelectorAll('input').forEach(i=>i.value='')}return}
  else if(t.id=='bPkOk'){const box=$('#pkAdd');if(!box)return;const g=k=>(box.querySelector('[data-npk=\''+k+'\']')||{}).value||'';
