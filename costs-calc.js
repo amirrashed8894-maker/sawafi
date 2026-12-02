@@ -5,7 +5,7 @@ var COSTS_CALC=(function(module){
    أسعار DEF الافتراضية اتحدثت في v2.0.4 من القيم اللي أكدها صاحب البرنامج؛ الحقول اللي ما ظهرتش في اللقطات فضلت زي ما هي.
    الإضافات تحت (parseNum / checkVal / toStore) بتخص قراءة المدخلات بس، ومش بتلمس طريقة الحساب. */
 /*ORIG-BEGIN*/
-const DEF={net:24000,usd:52,raw:10,cullP:7,loss:0.005,cull:0.15,pw:0.005,pkg:0,variety:'برتقال أبوسرة تلوين',date:'2026-10-11',sar:3.75,
+const DEF={net:24000,usd:52,raw:10,cullP:8,loss:0.035,cull:0.15,pw:0.005,pkg:0,variety:'برتقال أبوسرة تلوين',date:'2026-10-11',sar:3.75,
 pk:[['كرتون مقفول 7 ك',23,7],['كرتون أوبن توب 7 ك',32,7],['كرتون مقفول 14 ك',56,14],['كرتون مقفول 15 ك',61,15],['صندوق بلاستيك جامبو 15 ك',18,15],['صندوق بلاستيك 8 ك',13.5,7.5]],
 sup:[['باليت',520],['مناديل وبصمة',170],['كود',300],['شنمبر',85],['فحص وعينة وتخليص',293],['زوايا',100],['ستيكر فحص',30],['كمسيونجي',0],['أخرى',0]],
 var:[['برتقال أبوسرة تلوين',2500],['برتقال بلدي',1800],['برتقال صيفي',1800],['ليمون',1800],['يوسفي',1800],['جريب فروت',1800]]};
@@ -91,6 +91,9 @@ function migrateCosts(s){if(!s||typeof s!=='object')return false;var ch=false;
   if(Array.isArray(s.sup)){var n=s.sup.length;s.sup=s.sup.filter(function(x){return !(x&&/مناديل/.test(String(x[0]||'')))});if(s.sup.length!==n)ch=true}
   if(s.napkinBy){delete s.napkinBy;ch=true}
   s.migNapkin=1;ch=true}
+ /* v2.9.3 (أمير t1u): سعر بيع الفرزة 8 ج/كجم وهالك الخام 3.5% — مرة واحدة على البيانات المحفوظة (migCull8)؛ بعدها أي تعديل منه بيفضل زي ما كتبه.
+    نفس الأرقام بقت في DEF (جهاز جديد أو «رجوع للأرقام الأصلية»). calc ما اتلمستش. */
+ if(!s.migCull8){s.cullP=8;s.loss=0.035;s.migCull8=1;ch=true}
  if(Array.isArray(s.pk))s.pk.forEach(function(p){if(!p||FILL_CPP[p[0]]==null)return;var c=p[3];if(c==null||c===''||!(+c>0)){p[3]=FILL_CPP[p[0]];ch=true}});
  return ch}
 function ensureCostsCatalog(s){if(!s||typeof s!=='object')return false;var ch=false;

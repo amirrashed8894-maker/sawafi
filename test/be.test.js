@@ -11,6 +11,8 @@ function safi(){const S=J(PINNED);S.pk.forEach(p=>{if(/ 7 ك/.test(p[0]))p[1]=7}
 function costs(){const c=BE.costsFrom(null);c.pw=0;return c}
 const dec=()=>BE.decFrom(null);
 t('نسخة DEF التكاليف في be-core = costs-core.js بالظبط',()=>assert.deepStrictEqual(J(BE.COSTS_DEF),J(CDEF)));
+/* v2.9.3: الأرقام الأساسية بقت فرزة 8 وهالك 3.5%. الاختبار ده أرقامه المرجعية محسوبة على القديمة (7 / 0.5%) فبنثبتها هنا؛ الجديدة في test/costs/cull8-loss35.test.js */
+{const LEG={cullP:7,loss:0.005,migCull8:1};Object.assign(BE.COSTS_DEF,LEG);Object.assign(CIT.DEF,LEG);}
 t('أرقام أمير: حاوية أساسي، 21 باليت، الدولار 53.5، النولون 2,800$',()=>{assert.strictEqual(PINNED.mode,'حاوية');assert.strictEqual(PINNED.egp,53.5);assert.strictEqual(PINNED.fC,2800);assert.strictEqual(BE.DEC_DEF.cap['حاوية'],21);assert.strictEqual(BE.DEC_DEF.base,'حاوية')});
 for(const mode of BE.MODES){
  t('صافي الطن = calc() الصوافي ('+mode+')',()=>{const S=safi();S.mode=mode;const C=BE.ctx(S,costs(),dec(),mode);const it=dec().items[0];const q=C.cap*it.cpp;S.lines=[[it.v,it.pk,q,it.p]];

@@ -1,6 +1,8 @@
 /* v2.6.0 — الشحنة واحدة للصوافي والقرار: نفس السطور والباليتات والكراتين، وتكلفة كل سطر = تكلفة الصوافي التلقائية = التكاليف، والربح بخام كل صنف = ربح الصوافي. */
 const assert=require('assert'),fs=require('fs'),vm=require('vm'),path=require('path');
 const SHIPC=require('../ship-cont.js'),CC=require('../costs-calc.js'),E=require('../costs-core.js'),SA=require('../safi-autocost.js'),BE=require('../be-core.js'),SH=require('../be-ship.js');
+/* v2.9.3: الأرقام الأساسية بقت فرزة 8 وهالك 3.5%. الاختبار ده أرقامه المرجعية محسوبة على القديمة (7 / 0.5%) فبنثبتها هنا؛ الجديدة في test/costs/cull8-loss35.test.js */
+{const LEG={cullP:7,loss:0.005,migCull8:1};Object.assign(BE.COSTS_DEF,LEG);Object.assign(E.DEF,LEG);Object.assign(CC.DEF,LEG);}
 const SAW=(()=>{const c={module:{exports:{}},console,JSON,Math};vm.createContext(c);vm.runInContext(fs.readFileSync(path.join(__dirname,'../core.js'),'utf8')+fs.readFileSync(path.join(__dirname,'../pinned.js'),'utf8')+';module.exports={calc,DEF,PINNED};',c);return c.module.exports})();
 const J=o=>JSON.parse(JSON.stringify(o));let n=0;const t=(m,f)=>{f();n++;console.log('✓',m)};
 let seed=4242;const R=()=>(seed=(seed*16807)%2147483647)/2147483647;const pick=a=>a[Math.floor(R()*a.length)];

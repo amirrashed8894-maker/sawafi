@@ -1,6 +1,8 @@
 /* v2.9.0 — خصم الخام في الشحنة: الإجمالي مرة واحدة، ومن غير خصم الأرقام = v2.8.3 */
 const assert=require('assert'),fs=require('fs'),vm=require('vm'),path=require('path');
 const SHIPC=require('../ship-cont.js'),CC=require('../costs-calc.js'),E=require('../costs-core.js'),SA=require('../safi-autocost.js'),BE=require('../be-core.js'),SH=require('../be-ship.js');
+/* v2.9.3: الأرقام الأساسية بقت فرزة 8 وهالك 3.5%. الاختبار ده أرقامه المرجعية محسوبة على القديمة (7 / 0.5%) فبنثبتها هنا؛ الجديدة في test/costs/cull8-loss35.test.js */
+{const LEG={cullP:7,loss:0.005,migCull8:1};Object.assign(BE.COSTS_DEF,LEG);Object.assign(E.DEF,LEG);Object.assign(CC.DEF,LEG);}
 const SAW=(()=>{const c={module:{exports:{}},console,JSON,Math};vm.createContext(c);vm.runInContext(fs.readFileSync(path.join(__dirname,'../core.js'),'utf8')+fs.readFileSync(path.join(__dirname,'../pinned.js'),'utf8')+';module.exports={calc,DEF,PINNED};',c);return c.module.exports})();
 const J=o=>JSON.parse(JSON.stringify(o));const wrap=S=>JSON.stringify({ver:2,t:1,S});
 const close=(a,b,tol,m)=>assert.ok(Math.abs(a-b)<=tol*Math.max(1,Math.abs(b)),(m||'')+' '+a+' vs '+b);
