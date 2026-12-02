@@ -85,6 +85,17 @@ t('التغيير بيمشي في كل البنود المشتقة: الهالك
 t('الخلطة: مرجّح سطري الخلطة = الإجمالي بعد التغيير',()=>{
   const S=pdfState(0.035,8),r=run(S);const w=r.mix.rows.reduce((a,x)=>a+x.ton*x.net,0)/r.mix.totNet;close(w,r.ton,1e-6,'متوسط مرجّح')});
 
+t('التقرير (calcDisc): غطاء أوبن توب تلقائي على الخلطة 12+12 = +40 ج/طن (وزن 7.5 × 140)',()=>{
+  const S=pdfState(0.035,8), r=C.calcDisc(S), bare=C.applyDisc(S,C.calcMix(S));
+  close(r.cover.used,40,1e-9,'غطاء مرجّح');
+  close(bare.ton,23493.44,0.005,'من غير غطاء');
+  close(r.ton,23533.44,0.005,'مع الغطاء');
+  close(r.ton/S.usd,435.80,0.005,'$/طن مع الغطاء');
+  close(r.cont,564802.5,0.005,'ج/حاوية مع الغطاء');
+  /* ملخص المدخلات: 3.5% و 8.00 ج/كجم بنفس f المستخدمة في التقرير */
+  assert.strictEqual(C.f(S.loss*100,1)+'%','3.5%');
+  assert.strictEqual(C.f(S.cullP)+' ج/كجم','8.00 ج/كجم')});
+
 t('الأرقام الجديدة لا تتجاوز حدود الإدخال: 3.5% و 8 ج بيعدّوا checkVal',()=>{
   assert.strictEqual(C.checkVal('3.5',C.RULES.loss[1]),'');assert.strictEqual(C.checkVal('8',C.RULES.cullP[1]),'');
   assert.strictEqual(C.toStore('3.5',true),0.035);assert.strictEqual(C.toStore('8',false),8)});

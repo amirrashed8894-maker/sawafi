@@ -132,12 +132,12 @@ function renderMix(){let host=$('#mix');if(!host){host=document.createElement('s
  h+='</div>';
  if($('#mixPick')){}
  if(mixOn){const r=CALC(S),u=S.usd,rows=(r.mix&&r.mix.rows)||[];
-  h+='<div class="mixt"><div class="mixh"><span>العبوة</span><span>باليت</span><span>صافي</span><span>%</span></div>';
-  rows.forEach(x=>{const pn=typeof palNetKg==='function'?palNetKg(S.pk[x.i]||[]):0;
+  h+='<div class="mixt"><div class="mixh"><span>العبوة</span><span>باليت</span><span>كرتون/باليت</span><span>صافي</span><span>%</span></div>';
+  rows.forEach(x=>{const p=S.pk[x.i]||[],cpp=+p[3]>0?p[3]:'';
    h+='<div class="mixr"><div class="mixn">'+esc(x.name)+'</div><div class="mixf">';
-   if(pn>0)h+='<label>باليتات<input class="v" inputmode="decimal" data-mixpal="'+x.i+'" value="'+esc(x.pal||'')+'"></label>';
-   else h+='<label>صناديق/باليت<input class="v" inputmode="decimal" data-mixbpp="'+x.i+'" placeholder="اكتب العدد" value=""></label><label>طن صافي<input class="v" inputmode="decimal" data-mixnet="'+x.i+'" value="'+esc(+(x.net/1000).toFixed(3))+'"></label>';
-   h+='</div><div class="mixq"><span class="num">'+f(x.net/1000,2)+' طن</span><span class="num">'+f(x.pct,1)+'%</span></div><button class="x" data-mixdel="'+x.i+'" aria-label="شيل من الخلطة">×</button></div>'});
+   h+='<label>باليتات<input class="v" inputmode="decimal" data-mixpal="'+x.i+'" value="'+esc(x.pal||'')+'"></label>';
+   h+='<label>كرتون/باليت<input class="v" inputmode="decimal" data-mixbpp="'+x.i+'" placeholder="العدد" value="'+esc(cpp)+'"></label>';
+   h+='</div><div class="mixq"><span class="mixqty"><span class="ltr">'+f(x.net/1000,2)+'</span> طن</span><span class="mixqty"><span class="ltr">'+f(x.pct,1)+'</span>%</span></div><button class="x" data-mixdel="'+x.i+'" aria-label="شيل من الخلطة">×</button></div>'});
   const gap=Math.abs((r.mix.totNet||0)-S.net);
   h+='<div class="mixsum">الموزّع '+N(f((r.mix.totNet||0)/1000,2))+' طن من الحاوية '+N(f(S.net/1000,2))+' طن';
   if(r.mix.totPal)h+=' · '+N(f(r.mix.totPal,0))+' باليت';
@@ -184,7 +184,7 @@ function renderLive(){const E=errList(),bad=E.length>0;document.body.classList.t
  refreshMixNums(r);renderDecBlend(r)}
 function refreshMixNums(r){const host=$('#mix');if(!host||!r||!r.mix)return;
  host.querySelectorAll('.mixr').forEach(row=>{const inp=row.querySelector('[data-mixpal],[data-mixnet]');if(!inp)return;const i=+(inp.dataset.mixpal||inp.dataset.mixnet);const x=r.mix.rows.find(z=>z.i===i);if(!x)return;
-  const q=row.querySelector('.mixq');if(q)q.innerHTML='<span class="num">'+f(x.net/1000,2)+' طن</span><span class="num">'+f(x.pct,1)+'%</span>'});
+  const q=row.querySelector('.mixq');if(q)q.innerHTML='<span class="mixqty"><span class="ltr">'+f(x.net/1000,2)+'</span> طن</span><span class="mixqty"><span class="ltr">'+f(x.pct,1)+'</span>%</span>'});
  const s=host.querySelector('.mixsum');if(s){const gap=Math.abs((r.mix.totNet||0)-S.net);s.innerHTML='الموزّع '+N(f((r.mix.totNet||0)/1000,2))+' طن من الحاوية '+N(f(S.net/1000,2))+' طن'+(r.mix.totPal?' · '+N(f(r.mix.totPal,0))+' باليت':'')+(gap>1?' <em>قرّب التوزيع من صافي الحاوية</em>':'')}}
 function renderDecBlend(r){const n=$('#decBlend');if(n)n.remove();  /* v2.8.1: صندوق القرار اتشال من صفحة التكاليف — التكلفة المرجّحة ظاهرة في #sum */}
 function renderAll(){renderChips();renderInputs();renderTables();renderSM();renderDisc();renderLive();showSaved();$('#ver').textContent='· v'+VER}
@@ -263,8 +263,8 @@ document.addEventListener('input',e=>{const t=e.target;
    if(t.dataset.mixpal!=null){const pal=toStore(t.value);return {i:i,pal:pal,net:pn>0?pal*pn:+r.net||0}}
    const net=toStore(t.value)*1000;return {i:i,pal:+r.pal||0,net:net}});}markBad(t,key);save();renderLive();return}
  if(t.dataset.mixbpp!=null){const i=+t.dataset.mixbpp,key='mixbpp:'+i,msg=checkVal(t.value,'gt0',true);setErr(key,msg,t.value);
-  if(!msg&&S.pk[i]){S.pk[i][3]=toStore(t.value);if(Array.isArray(S.mix))S.mix=S.mix.map(r=>{if(+r.i!==i)return r;const pn=palNetKg(S.pk[i]);const pal=+r.pal||(pn>0?Math.round((+r.net||0)/pn):0);return {i:i,pal:pal,net:pn>0?pal*pn:+r.net||0}})}
-  markBad(t,key);save();renderChips();renderLive();return}
+  if(!msg&&S.pk[i]){S.pk[i][3]=toStore(t.value);if(Array.isArray(S.mix))S.mix=S.mix.map(r=>{if(+r.i!==i)return r;const pn=typeof palNetKg==='function'?palNetKg(S.pk[i]):0,pal=+r.pal||0;return {i:i,pal:pal,net:pn>0&&pal>0?pal*pn:+r.net||0}})}
+  markBad(t,key);save();renderLive();return}
  if(t.dataset.t){const [a,i,j]=t.dataset.t.split(':'),row=S[a][+i];if(!row)return;
   if(j=='0'){const old=row[0];row[0]=t.value;if(a=='var'&&S.variety==old)S.variety=t.value;if(a=='var'&&S.rawBy&&S.rawBy[old]!=null&&!S.var.some(v=>v[0]===old)){if(S.rawBy[t.value]==null)S.rawBy[t.value]=S.rawBy[old];delete S.rawBy[old]}if(a=='var'&&S.discBy&&S.discBy[old]!=null&&!S.var.some(v=>v[0]===old)){if(S.discBy[t.value]==null)S.discBy[t.value]=S.discBy[old];delete S.discBy[old]}if(a=='pk'&&S.coverBy&&S.coverBy[old]!=null&&!S.pk.some(v=>v[0]===old)){if(S.coverBy[t.value]==null)S.coverBy[t.value]=S.coverBy[old];delete S.coverBy[old]}save();renderLive();return}
   const rule=(a=='pk'&&j=='2')?'gt0':'ge0',msg=checkVal(t.value,rule,true);setErr(t.dataset.t,msg,t.value);if(!msg)row[+j]=toStore(t.value);if(a=='pk'&&j=='3'&&Array.isArray(S.mix)){S.mix=S.mix.map(r=>{if(+r.i!==+i)return r;const pn=typeof palNetKg==='function'?palNetKg(row):0;const pal=+r.pal||0;return {i:+i,pal:pal,net:pn>0?pal*pn:+r.net||0}})}markBad(t,t.dataset.t);save();if(a=='pk'&&(j=='2'||j=='3'))renderChips();renderLive()}});
