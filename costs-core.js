@@ -151,6 +151,8 @@ function discOf(s){const m=s&&s.discBy,v=s&&s.variety,d=m&&typeof m==='object'&&
  const typ=(d.typ==='pct'||d.typ==='tot'||d.typ==='kg')?d.typ:'kg';
  const val=+d.val,qty=+d.qty,n=Math.max(1,Math.floor(+d.n||1));
  if(!isFinite(val)||!(val>0))return {on:false,typ:typ,val:isFinite(val)?val:0,qty:isFinite(qty)?qty:0,n:n};
+ /* v2.9.5 (مراجعة): نسبة الخصم أكتر من 100% من سعر الخام مدخل غلط — مفيش خصم لحد ما تتصحح (الواجهة بتعلّم الخانة) */
+ if(typ==='pct'&&val>100)return {on:false,typ:typ,val:val,qty:isFinite(qty)?qty:0,n:n,bad:'pct'};
  if(typ!=='tot'&&(!isFinite(qty)||!(qty>0)))return {on:false,typ:typ,val:val,qty:isFinite(qty)?qty:0,n:n};
  return {on:true,typ:typ,val:val,qty:typ==='tot'?(isFinite(qty)&&qty>0?qty:0):qty,n:n}}
 function discTotal(s,r){const d=discOf(s);if(!d.on)return {on:false};
