@@ -396,6 +396,9 @@ body.hasbar #app{padding-bottom:calc(env(safe-area-inset-bottom) + 70px)}
 #gPack .mixf .emsg{grid-column:1/-1}
 #gPack .mixr.one{padding:10px 8px}
 #gPack .mixr.one .mixn{font-size:16px;font-weight:800}
+/* v2.9.5: صافي الحاوية تلقائي + خانات مطلوبة */
+.f .in.ro{background:#f3f4f2}.f .in.ro output{display:block;padding:9px 10px;font-weight:800;direction:rtl}
+input.v.need{border-color:#b45309;background:#fffbeb}.emsg.need{color:#b45309}
 </style>
 </head>
 <body>
@@ -487,15 +490,15 @@ body.hasbar #app{padding-bottom:calc(env(safe-area-inset-bottom) + 70px)}
  <div id="pages" class="pages"></div>
 </div>
 <div id="busy" class="busy" hidden><div>بيجهز الـ PDF…</div></div>
-<script src="nav.js?v=231"></script>
-<script src="costs-core.js?v=294"></script>
+<script src="nav.js?v=295"></script>
+<script src="costs-core.js?v=295"></script>
 <script src="pdf-share.js"></script>
-<script src="costs-app.js?v=294"></script>
-<script src="be-core.js?v=294"></script>
-<script src="costs-io.js?v=294"></script>
-<script src="costs-layout.js?v=294"></script>
+<script src="costs-app.js?v=295"></script>
+<script src="be-core.js?v=295"></script>
+<script src="costs-io.js?v=295"></script>
+<script src="costs-layout.js?v=295"></script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=294').then(function(r){r.update&&r.update().catch(function(){});setInterval(function(){r.update().catch(function(){})},3600000)}).catch(function(){});var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=295').then(function(r){r.update&&r.update().catch(function(){});setInterval(function(){r.update().catch(function(){})},3600000)}).catch(function(){});var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})})}
 </script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 /* الصوافي — الواجهة والتقرير (v1.2.0). الحساب كله من calc() الأصلية في core.js */
-const VER='2.9.4';
+const VER='2.9.5';
 /* تحميل البيانات المحفوظة — نفس مفتاح وشكل وتحويل البرنامج الأصلي */
 const SK='safiNetback.v2';
 /* التخزين: localStorage، ولو مش متاح (تصفح خاص/قيود الجهاز) نشتغل في الذاكرة ونظهر تنبيه.
@@ -23,7 +23,9 @@ let S,FRESH=false,EXPMIG=false;
  if(st){S=fromObj(st.S);if(ExpMig.migrateExp(S))EXPMIG=true}
  else{let old=null;try{const r2=lsGet('safiNetback');if(r2)old=JSON.parse(r2)}catch(e){}
   if(okState(old)){S=fromObj(old);if(ExpMig.migrateExp(S))EXPMIG=true}else{S=mainInputs();FRESH=true}}
- migrateLines(S.lines);if(!parseDateInput(S.date)&&!parseDateInput(D(S.date)))S.date=cairoISO()})();
+ migrateLines(S.lines);if(!parseDateInput(S.date)&&!parseDateInput(D(S.date)))S.date=cairoISO();
+ /* v2.9.5 (أمير t35u «احسب دايما علي حاويات»): مرة واحدة الوسيلة = حاوية؛ البراد لو اختاره بنفسه بعد كده */
+ if(!S.mig295){S.mode='حاوية';S.mig295=1}})();
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const N=x=>'<span class="num">'+x+'</span>';
@@ -54,12 +56,17 @@ const AUTO_ON=typeof SafiAuto!=='undefined'&&typeof COSTS_CALC!=='undefined';
 let AC={raw:undefined,C:null};
 function costsData(){if(!AUTO_ON)return null;let r2=null,r1=null;try{r2=lsGet('citrusCosts.v2');if(!r2)r1=lsGet('citrusCosts')}catch(e){}const k=(r2||'')+'\u0001'+(r1||'');
  if(AC.raw!==k){AC={raw:k,C:SafiAuto.loadCosts(r2,r1,COSTS_CALC)}}return AC.C}
-function autoInfo(l){return AUTO_ON?SafiAuto.costFor(costsData(),SafiAuto.lineVar(l),l[1],COSTS_CALC):{miss:'off'}}
-function applyAuto(){if(!AUTO_ON)return false;const C=costsData();const ch=(C&&typeof SafiAuto.applyAuto==='function')?SafiAuto.applyAuto(S.lines,C,COSTS_CALC):SafiAuto.apply(S.lines,autoInfo);if(ch){S.lines.forEach((l,i)=>{if(SafiAuto.isAuto(l)){const k='lines:'+i+':6';delete ERR[k];delete DR[k]}})}return ch}
+function autoInfo(l){return AUTO_ON?SafiAuto.costFor(costsData(),SafiAuto.lineVar(l),l[1],COSTS_CALC,{cpp:+l[5]||0}):{miss:'off'}}
+/* v2.9.5 (أمير t35u «اطلب مني الوزن الصافي للكرتون او الصندوق في التكاليف وتكون هي المرجع فقط»): وزن كل عبوة هنا = وزنها في التكاليف (للقراءة بس).
+   عبوة مش موجودة في التكاليف = W_MISS (سطرها بيقول ضيفها في التكاليف، ومالهاش تكلفة لحد ما تتضاف). */
+let W_MISS={};
+function costW(name){const C=costsData();if(!C)return null;const i=SafiAuto.pkIdx(C,name);return i>=0&&+C.pk[i][2]>0?+C.pk[i][2]:null}
+function syncW(){if(!AUTO_ON)return false;let ch=false;W_MISS={};S.pk.forEach(p=>{const w=costW(p[0]);if(w==null){W_MISS[p[0]]=1;return}if(+p[1]!==w){p[1]=w;ch=true}});return ch}
+function applyAuto(){if(!AUTO_ON)return false;const wc=syncW();const C=costsData();const ch=(C&&typeof SafiAuto.applyAuto==='function')?SafiAuto.applyAuto(S.lines,C,COSTS_CALC):SafiAuto.apply(S.lines,autoInfo);if(ch){S.lines.forEach((l,i)=>{if(SafiAuto.isAuto(l)){const k='lines:'+i+':6';delete ERR[k];delete DR[k]}})}return ch||wc}
 function acBadge(l,i){if(!AUTO_ON)return '';const x=autoInfo(l);
- if(SafiAuto.isAuto(l))return x.ton!=null?'<div class="acb on" data-acb="'+i+'">✓ تلقائي من التكاليف <small>'+esc(x.var)+(x.src==='mix'?' · خلطة':'')+' · خام '+f(x.raw)+' ج/كجم</small></div>':(SafiAuto.lineVar(l)?'<div class="acb off" data-acb="'+i+'">'+acMiss(x)+'</div>':'');
- return x.ton!=null?'<button type="button" class="acb re" data-acreset="'+i+'">↺ رجوع للتلقائي <span class="num">'+f(x.ton)+'</span></button>':'<div class="acb off" data-acb="'+i+'">يدوي</div>'}
-function acMiss(x){return x.miss==='costs'?'مفيش تكاليف محفوظة — اكتبها باليد':x.miss==='raw'?'«'+esc(x.var)+'» مالوش سعر خام في التكاليف — اختاره هناك أو اكتبها باليد':x.miss==='pk'?'العبوة مش في جدول التكاليف — اكتبها باليد':x.miss==='var'?'الصنف مش في جدول التكاليف — اكتبها باليد':'اكتبها باليد'}
+ /* v2.9.5: دايمًا تلقائي من التكاليف — مفيش يدوي */
+ return x.ton!=null?'<div class="acb on" data-acb="'+i+'">✓ من التكاليف <small>'+esc(x.var)+(x.src==='mix'?' · خلطة':'')+' · خام '+f(x.raw)+' ج/كجم'+(x.disc&&x.disc.on?' · بعد الخصم':'')+'</small></div>':(SafiAuto.lineVar(l)?'<div class="acb off" data-acb="'+i+'">'+acMiss(x)+' <a class="lnk" href="costs.html">التكاليف ←</a></div>':'')}
+function acMiss(x){return x.miss==='raw'?'«'+esc(x.var)+'» مالوش سعر خام في التكاليف — اختاره هناك واكتب سعره':x.miss==='pk'?'العبوة مش في جدول التكاليف — ضيفها هناك بوزنها الصافي':x.miss==='var'?'الصنف مش في جدول الغسيل في التكاليف — ضيفه هناك':x.miss==='cpp'?'اكتب كراتين الباليت (هنا أو في التكاليف)':x.miss==='sm'?'الفرزة + السوبرماركت في التكاليف 100% أو أكتر — صلّحها هناك':'ناقص بيانات في التكاليف'}
 /* بعد أي تغيير: نحدّث خانة التكلفة وعلامتها في كل سطر من غير ما نلمس الخانة اللي بتكتب فيها */
 function paintAuto(){if(!AUTO_ON)return;document.querySelectorAll('[data-t$=":6"][data-t^="lines:"]').forEach(inp=>{const i=+inp.dataset.t.split(':')[1],l=S.lines[i];if(!l)return;
   if(document.activeElement!==inp){const v=costShown(l,i);if(inp.value!==String(v))inp.value=v}
@@ -79,7 +86,7 @@ function attachCosts(r){const src=S.lines.filter(l=>+l[2]),u=S.sar,E=S.egp,comm=
  return r}
 /* v2.8.0: النولون والمصروفات المكتوبين = لكل حاوية/براد، وبيتضربوا في عدد الحاويات (ceil(الباليتات ÷ السعة من القرار)) — بند ثابت للشحنة مرة واحدة */
 function contInfo(){const m=S.mode==='براد'?'براد':'حاوية';return SHIPC.info(S,{cap:{[m]:capOf()}})}
-function shipCalc(){return calc(SHIPC.scale(S,contInfo().n))}
+function shipCalc(){syncW();return calc(SHIPC.scale(S,contInfo().n))}
 function result(){return attachCosts(shipCalc())}
 const pct=(v,b)=>b?f(v/b*100,1)+'%':'—';
 let ERR={},DR={};            // أخطاء المدخلات والنص المكتوب غلط — مفتاح منفصل (S فيها آخر قيمة صحيحة)
@@ -183,7 +190,7 @@ function setPack(row,v){if(v.startsWith('prod:')){const p=prodPk(v.slice(5));if(
   if(v==='__newpk'){NEWED={k:'pk',i:S.lines.indexOf(row)};return true}
   row[1]=v;const pal=palOf(v);if(pal){row[5]=pal;syncQty(row)}return false}
 function renderTables(){
- $('#lt').innerHTML='<div class="lhd"><span class="pkg">الصنف · المقاس · العبوة (من برنامج الإنتاج)</span><span>باليتات</span><span>كراتين/باليت</span><span>الكراتين</span><span>السعر ريال</span></div>'+S.lines.map((l,i)=>'<div class="ln'+(!l[0]?' need':'')+'" data-line="'+i+'"><div class="r1 rv">'+(NEWED&&NEWED.k==='v'&&NEWED.i===i?newIn('v',i,'اكتب اسم الصنف',NEWED.d||''):'<select data-pv="'+i+'" aria-label="الصنف">'+varOpts(l)+'</select>')+sizeCell(l,i)+'<button class="x" data-del="lines:'+i+'" aria-label="حذف">×</button></div><div class="r2">'+(NEWED&&NEWED.k==='pk'&&NEWED.i===i?'<div class="nwin pkn"><input data-nw="pkn" data-i="'+i+'" placeholder="اسم العبوة (مثال: صندوق بلاستيك 5 ك ملوّن)"><input class="v" inputmode="decimal" data-nw="pkw" data-i="'+i+'" placeholder="الوزن كجم"><input class="v" inputmode="decimal" data-nw="pkp" data-i="'+i+'" placeholder="صندوق/باليت" enterkeyhint="done"><button class="x ok" data-nwok="pk" data-i="'+i+'" aria-label="تمام">✓</button><button class="x" data-nwx="1" aria-label="إلغاء">↩</button></div>':'<select data-t="lines:'+i+':1" aria-label="نوع العبوة">'+pkOpts(l[1])+'</select>')+cell('lines:'+i+':4',l[4],'v','باليتات')+cell('lines:'+i+':5',l[5],'v','كراتين في الباليت')+'<div class="qauto" data-cartons="'+i+'" title="الكراتين = الباليتات × كراتين الباليت">'+f(+l[2]||0,0)+'</div>'+cell('lines:'+i+':3',l[3],'v','سعر العبوة')+'</div><div class="r2c"><div><label class="clab">تكلفة الطن هنا</label><div class="in'+(ERR['lines:'+i+':6']?' bad':'')+'"><input inputmode="decimal" class="v'+(AUTO_ON&&SafiAuto.isAuto(l)&&hasCost(l)?' auto':'')+'" data-t="lines:'+i+':6" aria-label="تكلفة الطن بالجنيه" value="'+esc(costShown(l,i))+'" placeholder="أدخل التكلفة"><span class="u">ج / طن</span></div><div data-achost="'+i+'">'+acBadge(l,i)+'</div></div><div class="plbox" data-pl="'+i+'"></div></div>'+errMsgs('lines:'+i)+'<div class="lv" data-lv="'+i+'"></div></div>').join('')+
+ $('#lt').innerHTML='<div class="lhd"><span class="pkg">الصنف · المقاس · العبوة (من برنامج الإنتاج)</span><span>باليتات</span><span>كراتين/باليت</span><span>الكراتين</span><span>السعر ريال</span></div>'+S.lines.map((l,i)=>'<div class="ln'+(!l[0]?' need':'')+'" data-line="'+i+'"><div class="r1 rv">'+(NEWED&&NEWED.k==='v'&&NEWED.i===i?newIn('v',i,'اكتب اسم الصنف',NEWED.d||''):'<select data-pv="'+i+'" aria-label="الصنف">'+varOpts(l)+'</select>')+sizeCell(l,i)+'<button class="x" data-del="lines:'+i+'" aria-label="حذف">×</button></div><div class="r2">'+(NEWED&&NEWED.k==='pk'&&NEWED.i===i?'<div class="nwin pkn"><input data-nw="pkn" data-i="'+i+'" placeholder="اسم العبوة (مثال: صندوق بلاستيك 5 ك ملوّن)"><input class="v" inputmode="decimal" data-nw="pkw" data-i="'+i+'" placeholder="الوزن كجم"><input class="v" inputmode="decimal" data-nw="pkp" data-i="'+i+'" placeholder="صندوق/باليت" enterkeyhint="done"><button class="x ok" data-nwok="pk" data-i="'+i+'" aria-label="تمام">✓</button><button class="x" data-nwx="1" aria-label="إلغاء">↩</button></div>':'<select data-t="lines:'+i+':1" aria-label="نوع العبوة">'+pkOpts(l[1])+'</select>')+cell('lines:'+i+':4',l[4],'v','باليتات')+cell('lines:'+i+':5',l[5],'v','كراتين في الباليت')+'<div class="qauto" data-cartons="'+i+'" title="الكراتين = الباليتات × كراتين الباليت">'+f(+l[2]||0,0)+'</div>'+cell('lines:'+i+':3',l[3],'v','سعر العبوة')+'</div><div class="r2c"><div><label class="clab">تكلفة الطن (من التكاليف)</label><div class="in'+(ERR['lines:'+i+':6']?' bad':'')+'"><input inputmode="decimal" readonly tabindex="-1" class="v ro'+(AUTO_ON&&hasCost(l)?' auto':'')+'" data-t="lines:'+i+':6" aria-label="تكلفة الطن بالجنيه (من التكاليف)" value="'+esc(costShown(l,i))+'" placeholder="من التكاليف"><span class="u">ج / طن</span></div><div data-achost="'+i+'">'+acBadge(l,i)+'</div></div><div class="plbox" data-pl="'+i+'"></div></div>'+errMsgs('lines:'+i)+'<div class="lv" data-lv="'+i+'"></div></div>').join('')+
   '<div class="ltot" id="ltTot"></div>';fixSelects($('#lt'));
  const on=j=>((S.mode=='براد')==(j==1))?' class="on"':'';
  const md=j=>((S.mode=='براد')==(j==1))?' on':' off';
@@ -191,7 +198,7 @@ function renderTables(){
   '<div class="r2e tt"><div class="mi'+md(1)+'"><span>إجمالي البراد</span><b id="eB" class="num"></b></div><div class="mi'+md(2)+'"><span>إجمالي الحاوية</span><b id="eC" class="num"></b></div></div><div class="hint expN" id="expN"></div>';
  $('#ct').innerHTML='<div class="r3 th"><span>العميل</span><span>العمولة %</span><span></span></div>'+S.clients.map((c,i)=>'<div class="r3">'+cell('clients:'+i+':0',c[0])+cell('clients:'+i+':1',+(c[1]*100).toFixed(4),'v','العمولة %')+'<button class="x" data-del="clients:'+i+'" aria-label="حذف">×</button></div>'+errMsgs('clients:'+i)).join('');
  let pkAdd='';if(PKNEW)pkAdd='<div class="nwin pkn pkadd"><input data-nw="tpkn" placeholder="اسم العبوة"><input class="v" inputmode="decimal" data-nw="tpkw" placeholder="الوزن كجم"><input class="v" inputmode="decimal" data-nw="tpkp" placeholder="صندوق/باليت" enterkeyhint="done"><button class="x ok" id="bTblPkOk" aria-label="تمام">✓</button><button class="x" id="bTblPkX" aria-label="إلغاء">↩</button></div>';
- $('#pt').innerHTML='<div class="r4 th"><span>نوع العبوة</span><span>الوزن كجم</span><span>صندوق/باليت</span><span></span></div>'+pkAdd+S.pk.map((p,i)=>'<div class="r4">'+cell('pk:'+i+':0',p[0])+cell('pk:'+i+':1',p[1],'v','الوزن كجم')+cell('pk:'+i+':2',p[2]||'','v','صناديق في الباليت')+'<button class="x" data-del="pk:'+i+'" aria-label="حذف">×</button></div>'+errMsgs('pk:'+i)).join('')}
+ $('#pt').innerHTML='<div class="r4 th"><span>نوع العبوة</span><span>الوزن كجم <small>(من التكاليف)</small></span><span>صندوق/باليت</span><span></span></div>'+pkAdd+S.pk.map((p,i)=>'<div class="r4">'+cell('pk:'+i+':0',p[0])+(W_MISS[p[0]]?'<a class="wro miss" href="costs.html" title="العبوة مش في التكاليف — ضيفها هناك بوزنها">مش في التكاليف ←</a>':'<span class="wro num" data-wro="'+i+'" title="الوزن الصافي من التكاليف — بيتعدل هناك بس">'+f(+p[1],2)+'</span>')+cell('pk:'+i+':2',p[2]||'','v','صناديق في الباليت')+'<button class="x" data-del="pk:'+i+'" aria-label="حذف">×</button></div>'+errMsgs('pk:'+i)).join('')}
 function errMsgs(pre){return Object.keys(ERR).filter(k=>k.startsWith(pre+':')).map(k=>'<div class="emsg sm" data-for="'+k+'">'+esc(errName(k))+': '+ERR[k]+'</div>').join('')}
 function renderChips(){
  $('#clis').innerHTML=S.clients.map((c,i)=>'<button class="chip'+(c[0]===S.client?' on':'')+'" data-c="'+i+'">'+esc(c[0])+'<span class="pc num">'+f(c[1]*100,1)+'%</span></button>').join('');
@@ -263,7 +270,9 @@ document.addEventListener('input',e=>{const t=e.target;
    if(a=='clients'&&S.client==old)S.client=t.value;
    if(a=='pk')S.lines.forEach(l=>{if(l[1]==old)l[1]=t.value});
    save();renderLive();return}
-  if(a=='lines'&&j=='6'){const raw=t.value;if(!String(raw).trim()){setErr(t.dataset.t,'');row[6]=null;if(AUTO_ON)SafiAuto.setAuto(row);markBad(t,t.dataset.t);save();renderLive();return}
+  if(a=='lines'&&j=='6'){t.value=costShown(row,+i);return}
+  if(a=='pk'&&j=='1'){return}   // v2.9.5: الوزن من التكاليف بس
+  if(false){const raw=t.value;if(!String(raw).trim()){setErr(t.dataset.t,'');row[6]=null;if(AUTO_ON)SafiAuto.setAuto(row);markBad(t,t.dataset.t);save();renderLive();return}
    const msg=checkVal(raw,'ge0');setErr(t.dataset.t,msg,raw);if(AUTO_ON)SafiAuto.setManual(row);if(!msg)row[6]=toStore(raw);markBad(t,t.dataset.t);save();renderLive();return}
   const msg=checkVal(t.value,NUMRULE[a][j],true);setErr(t.dataset.t,msg,t.value);if(!msg){row[+j]=toStore(t.value,a=='clients');if(a=='lines'&&(j=='4'||j=='5'))syncQty(row)}markBad(t,t.dataset.t);save();renderLive()}});
 document.addEventListener('change',e=>{const t=e.target;if(t.id=='rMode'){REPMODE=t.value;buildPages();fit();return}

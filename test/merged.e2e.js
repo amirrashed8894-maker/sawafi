@@ -1,7 +1,7 @@
 /* اختبار المتصفح للبرنامج المدموج (Playwright): Chromium + WebKit آيفون. شغّل: python3 -m http.server 8765 في فولدر الريبو ثم node test/merged.e2e.js
    PW=مسار playwright لو مش متسطب هنا. */
 const {chromium,webkit}=require(process.env.PW||'playwright');const assert=require('assert');const BE=require('../be-core.js');
-const URL='http://localhost:8765/';const OUT=process.env.OUT||'/workspace/repos_be/previews/merged/';require('fs').mkdirSync(OUT,{recursive:true});
+const URL=(process.env.URL||'http://localhost:8765/').replace(/\/$/,'')+'/';const OUT=process.env.OUT||'/workspace/repos_be/previews/merged/';require('fs').mkdirSync(OUT,{recursive:true});
 const IPH={viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'};
 async function launch(bt){return bt.launch(bt===chromium?{executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']}:{})}
 function watch(pg,errs){pg.on('pageerror',e=>errs.push(pg.url()+' '+e.message));pg.on('console',m=>{if(m.type()==='error'&&!/\.webmanifest$/.test(pg.url()))errs.push(pg.url()+' '+m.text())});pg.on('dialog',d=>d.accept(d.type()==='prompt'?(pg.__prompt||''):undefined))}
@@ -10,11 +10,11 @@ const kpi=async pg=>(await pg.textContent('#be .be-main b')).trim();
 const num=s=>parseFloat(String(s).replace(/,/g,''));
 async function fresh(bt,name,opts,shots){const b=await launch(bt);const ctx=await b.newContext(opts);const pg=await ctx.newPage();const errs=[];watch(pg,errs);
  await pg.goto(URL);await pg.waitForSelector('#be .be-main b');
- assert.strictEqual(await pg.$$eval('.appnav a',L=>L.length),3,'nav');assert.ok((await pg.textContent('.appnav a.on')).includes('القرار'));
+ assert.strictEqual(await pg.$$eval('.appnav a',L=>L.length),4,'nav (v2.9.5: + التقارير)');assert.ok((await pg.textContent('.appnav a.on')).includes('القرار'));
  assert.ok((await pg.textContent('#be .be-modes .chip.on')).includes('الحاوية'),'container default');
  assert.strictEqual(await pg.inputValue('input[data-h="egp"]'),'53.5');assert.strictEqual(await pg.inputValue('input[data-h="fC"]'),'2800');assert.strictEqual(await pg.inputValue('input[data-h="cap.حاوية"]'),'21');
  // الرقم في الشاشة = الحساب في المحرك
- const st=await pg.evaluate(()=>DECAPP.state());BE.usePkg(require('../be-ship.js').pkgHook(st.costs,require('../costs-calc.js'),require('../safi-autocost.js')));const C=BE.ctx(st.safi,st.costs,st.dec,'حاوية');const exp=BE.planBE(C,st.dec.items,st.dec.items.map(i=>i.pal)).R;
+ const st=await pg.evaluate(()=>DECAPP.state());{const SH=require('../be-ship.js'),CCm=require('../costs-calc.js'),SAm=require('../safi-autocost.js');const cs=JSON.parse(JSON.stringify(st.costs));CCm.ensureCostsCatalog(cs);BE.usePkg(SH.pkgHook(cs,CCm,SAm));BE.useSup(SH.supHook(cs,CCm));BE.useDisc(SH.discHook(cs,CCm,SAm))}/* v2.9.5: نفس الـ hooks اللي القرار بيركّبها */const C=BE.ctx(st.safi,st.costs,st.dec,'حاوية');const exp=BE.planBE(C,st.dec.items,st.dec.items.map(i=>i.pal)).R;
  assert.strictEqual(num(await kpi(pg)).toFixed(2),exp.toFixed(2),'kpi = engine');
  assert.strictEqual((await ls(pg,'citrusCosts.v2')).usd,53.5,'costs FX synced');
  assert.ok((await pg.textContent('#beSrc')).includes('8,500.00'),'container expenses 8,500');
@@ -77,12 +77,12 @@ async function migration(bt,name,opts){const b=await launch(bt);const ctx=await 
   exp:[['مصروفات البراد',6500,0],['تخليص',0,5076]]};const j=JSON.stringify({ver:2,t:Date.now()-86400000,S});localStorage.setItem('safiNetback.v2',j);localStorage.setItem('safiNetback.v2.mirror',j)});errs.length=0; // favicon 404 على صفحة الـ manifest
  await pg.goto(URL);await pg.waitForSelector('#be .be-main b');const s=await ls(pg,'safiNetback.v2');
  assert.strictEqual(s.mode,'براد','saved mode kept');
- assert.deepStrictEqual(s.exp,[['مصروفات البراد',6500,0],['تخليص',0,5076]],'custom container expenses untouched');assert.strictEqual(s.egp,53,'saved FX kept');assert.strictEqual(s.fC,2800,'freight filled once');assert.strictEqual(s.lines.length,2);assert.strictEqual(s.lines[0][6],20886);
+ assert.deepStrictEqual(s.exp,[['مصروفات البراد',6500,0],['تخليص',0,5076]],'custom container expenses untouched');assert.strictEqual(s.egp,53,'saved FX kept');assert.strictEqual(s.fC,2800,'freight filled once');assert.strictEqual(s.lines.length,2);/* v2.9.5: التكلفة دايمًا من التكاليف — 20886 المكتوبة باليد اتبدلت */assert.ok(s.lines[0][6]>0&&s.lines[0][6]!==20886,'auto cost '+s.lines[0][6]);
  assert.strictEqual((await ls(pg,'citrusCosts.v2')).usd,53);assert.ok((await pg.textContent('#hin')).includes('2,800$'),'notice');
  /* v2.6.0: مفيش «نسخ من مبيعات الصوافي» — أصناف القرار هي سطور الصوافي على طول */assert.strictEqual(await pg.$('[data-ha="fromSales"]'),null);assert.strictEqual(await pg.inputValue('input[data-h="items.0.pal"]'),'12');assert.strictEqual(await pg.inputValue('select[data-hs="items.0.sz"]'),'24');
  await pg.fill('input[data-h="fC"]','0');await pg.reload();await pg.waitForSelector('#be .be-main b');assert.strictEqual(await pg.inputValue('input[data-h="fC"]'),'0','migration only once');
  assert.ok((await pg.textContent('#beWarn')).includes('نولون الحاوية مش متدخل'));
- await pg.goto(URL+'safi.html');await pg.waitForSelector('#lt');assert.ok((await pg.textContent('#modes .chip.on')).includes('براد'));assert.strictEqual(await pg.$$eval('#lt .ln',L=>L.length),2);
+ await pg.goto(URL+'safi.html');await pg.waitForSelector('#lt');/* v2.9.5 (أمير t35u «احسب دايما علي حاويات»): الصوافي بتتحوّل حاوية مرة واحدة */assert.ok((await pg.textContent('#modes .chip.on')).includes('حاوية'));assert.strictEqual(await pg.$$eval('#lt .ln',L=>L.length),2);
  // استيراد التكاليف من البرنامج القديم
  await pg.goto(URL+'costs.html');await pg.waitForSelector('#bCostsImport');
  pg.__prompt='COSTS1:'+Buffer.from(JSON.stringify({app:'citrus-costs',S:{raw:12.5,cullP:6,loss:0.01,cull:0.18,pw:0.005,usd:52,pk:[['كرتون مقفول 7 ك',24,7],['كرتون أوبن توب 7 ك',33,7]],sup:[['باليت',530]],var:[['برتقال أبوسرة تلوين',2600]]}}),'utf8').toString('base64');

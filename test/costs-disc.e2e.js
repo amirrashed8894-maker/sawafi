@@ -14,7 +14,7 @@ async function seed(pg,extra){await pg.goto(URL+'manifest.webmanifest');await pg
 (async()=>{for(const bt of [chromium,webkit]){const b=await launch(bt);const ctx=await b.newContext(IPH);const errs=[];
  const pg=await ctx.newPage();pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error'&&!/webmanifest|404|favicon/i.test(m.text()))errs.push(m.text())});pg.on('dialog',d=>d.accept());
  await seed(pg);await pg.goto(URL+'costs.html');await pg.waitForSelector('#sum .egp');
- assert.match(await pg.textContent('#ver'),/v2\.9\.4/);
+ assert.match(await pg.textContent('#ver'),/v2\.9\.5/);
  const box=await pg.$('#advDisc');assert.ok(box,'قسم خصم الخام موجود');
  const open=await pg.$eval('#advDisc',e=>e.open);assert.strictEqual(open,false,'مطوي افتراضي');
  const before=num(await pg.textContent('#sum .egp'));
@@ -29,9 +29,9 @@ async function seed(pg,extra){await pg.goto(URL+'manifest.webmanifest');await pg
  await pg.waitForTimeout(200);
  const live=await pg.textContent('#discLive');
  assert.ok(/60,000/.test(live)||/60000/.test(live),'إجمالي 60,000 '+live);
- assert.ok(/2,500/.test(live)||/2500/.test(live),'أثر 2,500 '+live);
+ /* v2.9.5: ÷ صافي الحاوية المحسوب 22.638 طن (مش 24) */assert.ok(/2,650\.41/.test(live),'أثر 2,650.41 '+live);
  const after=num(await pg.textContent('#sum .egp'));
- assert.ok(Math.abs((before-after)-2500)<0.05,'قبل−بعد = 2500 '+before+' → '+after);
+ assert.ok(Math.abs((before-after)-60000/22.638)<0.05,'قبل−بعد = 2650.41 '+before+' → '+after);
  assert.match(await pg.textContent('#sum'),/قبل الخصم/);
  /* التقرير */
  await pg.evaluate(()=>CCAPP.setMode('full'));await pg.click('#bReport');
@@ -40,12 +40,12 @@ async function seed(pg,extra){await pg.goto(URL+'manifest.webmanifest');await pg
  assert.ok(discBox,'مربع خصم الخام مستقل');
  const boxTxt=await discBox.textContent();
  assert.match(boxTxt,/خصم الخام/);assert.ok(/60,000|60000/.test(boxTxt),'تقرير إجمالي '+boxTxt);
- assert.ok(/2,500|2500/.test(boxTxt),'تقرير أثر '+boxTxt);
+ assert.ok(/2,650\.41/.test(boxTxt),'تقرير أثر '+boxTxt);
  const sumTxt=await pg.textContent('#pages .pagewrap:last-child .page .in-sum');
  assert.ok(!/أثر الخصم/.test(sumTxt),'الخصم متشافش جوه ملخص المدخلات');
  await pg.click('#rClose');
  /* الصوافي: تكلفة الطن التلقائية قلت 2500 (شحنة صغيرة تأخذ سعر الحاوية المخصصة لما نفتح من غير باليتات كثيرة — نزرع سطر واحد صغير) */
  const st=await pg.evaluate(()=>{const S=CCAPP.state(),r=CCAPP.calc();return {ton:r.ton,ton0:r.ton0,perTon:r.disc.perTon}});
- assert.ok(Math.abs(st.perTon-2500)<1e-6,JSON.stringify(st));
+ assert.ok(Math.abs(st.perTon-60000/22.638)<1e-6,JSON.stringify(st));
  assert.deepStrictEqual(errs,[],'errors: '+errs.join(' | '));await b.close();console.log('✓ costs-disc',bt.name())}
  console.log('costs-disc passed')})().catch(e=>{console.error('FAIL',e.stack);process.exit(1)});

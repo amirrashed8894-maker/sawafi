@@ -41,7 +41,7 @@ log(!E.mixList(s1) && E.calcMix(s1).ton===E.calcX(s1).ton,'خلطة صف واح�
 // 12 pal 5ك + 12 pal 2.5ك = 24 طن
 const i5=s0.pk.findIndex(p=>p[0]==='صندوق بلاستيك 5 ك ملوّن');
 const i25=s0.pk.findIndex(p=>p[0]==='صندوق بلاستيك 2.5 ك ملوّن');
-const smx=J(s0);smx.variety='يوسفي';smx.pkg=i5;smx.mix=[{i:i5,pal:12,net:12000},{i:i25,pal:12,net:12000}];
+const smx=J(s0);smx.variety='يوسفي';smx.pkg=i5;smx.mix=[{i:i5,pal:12,net:12000},{i:i25,pal:12,net:12000}];smx.net=24000;/* v2.9.5: صافي الحاوية = مجموع الباليتات (12×1000 + 12×1000) */
 const r=E.calcMix(smx),r5=E.calcX(Object.assign(J(s0),{variety:'يوسفي',pkg:i5})),r25=E.calcX(Object.assign(J(s0),{variety:'يوسفي',pkg:i25}));
 log(r.mix && r.mix.rows.length===2 && r.mix.totPal===24 && r.mix.totNet===24000,'الخلطة 12+12 باليت = 24 طن');
 close(r.mix.rows[0].pct,50,1e-9,'حصة 50%');

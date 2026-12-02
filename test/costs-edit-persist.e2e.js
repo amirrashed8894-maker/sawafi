@@ -50,7 +50,7 @@ async function typeAndKeep(pg, sel, text){
     await seed(pg);
     await pg.goto(URL+'costs.html');
     await pg.waitForSelector('#mix .mixr');
-    assert.match(await pg.textContent('#ver'),/v2\.9\.4/);
+    assert.match(await pg.textContent('#ver'),/v2\.9\.5/);
 
     /* الحقول ظاهرة ومش مقفولة */
     const sels={

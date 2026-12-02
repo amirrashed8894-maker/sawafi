@@ -4,25 +4,21 @@ const E=require('../costs-core.js');const J=o=>JSON.parse(JSON.stringify(o));let
 const close=(a,b,e,m)=>assert.ok(Math.abs(a-b)<=(e||1e-9),m+': '+a+' vs '+b);
 const base=J(E.DEF);E.ensureCostsCatalog(base);const i5=base.pk.findIndex(p=>/5 ك ملوّن/.test(p[0])),i25=base.pk.findIndex(p=>/2\.5 ك ملوّن/.test(p[0]));
 const wavg=r=>r.mix.rows.reduce((a,x)=>a+x.ton*x.net,0)/r.mix.totNet;
-t('مثال المراجعة: 23,520 كجم، مقفول 7 (154) + 5 ك ملوّن (200) — الخلطة تتقرب لأقرب باليت والإجمالي = متوسط السطور',()=>{const s=J(base);s.net=23520;s.pkg=0;s.mix=E.defaultMix(s,[0,i5]);const r=E.calcMix(s);
- assert.deepStrictEqual(s.mix.map(x=>({i:x.i,pal:x.pal,net:x.net})),[{i:0,pal:11,net:11858},{i:i5,pal:12,net:12000}]);
- assert.strictEqual(r.mix.totNet,23858);close(r.ton,wavg(r),1e-9,'مرجّح')});
-t('الموزّع مختلف عن الحاوية (المستخدم كتب باليتات): الإجمالي المرجّح = متوسط السطور',()=>{const s=J(base);s.net=23520;s.pkg=0;s.mix=[{i:0,pal:0,net:11760},{i:i5,pal:12,net:12000}];const r=E.calcMix(s);
- close(r.ton,wavg(r),1e-9,'مرجّح');
- /* 17,541.20 كان قبل شيل المناديل (v2.9.1: 17,371.20 = −170). بعد فرزة 8 وهالك 3.5% (v2.9.3) بقى 17,562.31. الاختبار من 27/11/2026 ما اتحدّثش — فشل موجود قبل تغيير الفرزة. */
- assert.strictEqual(r.ton.toFixed(2),'17562.31')});
-t('400 خلطة عشوائية: الإجمالي = متوسط السطور المرجّح، وعبوة واحدة = calcX بالظبط',()=>{let seed=7;const R=()=>(seed=(seed*16807)%2147483647)/2147483647;
- for(let k=0;k<400;k++){const s=J(base);s.net=10000+Math.round(R()*16000);s.raw=5+R()*10;s.cull=R()*0.3;s.loss=R()*0.03;if(k%3==0)s.sm.p=R()*0.2;
+/* v2.9.5 (أمير t35u): صافي الحاوية = الباليتات × كرتون/باليت × كجم/كرتونة (مش رقم ثابت)، والخلطة الافتراضية = 21 باليت متقسمة على العبوات */
+t('مثال المراجعة بعد v2.9.5: مقفول 7 (154) + 5 ك ملوّن (200) — 21 باليت = 11 + 10، والصافي = مجموع الباليتات، والإجمالي = متوسط السطور',()=>{const s=J(base);s.net=23520;s.pkg=0;s.mix=E.defaultMix(s,[0,i5]);const r=E.calcCost(s);
+ assert.deepStrictEqual(s.mix.map(x=>({i:x.i,pal:x.pal,net:x.net})),[{i:0,pal:11,net:11858},{i:i5,pal:10,net:10000}]);
+ assert.strictEqual(r.mix.totNet,21858);assert.strictEqual(r.net,21858);close(r.ton,wavg(r),1e-9,'مرجّح')});
+t('سطر خلطة من غير باليتات صافيه صفر (الصافي القديم المكتوب net مش بيتحسب)، والإجمالي المرجّح = متوسط السطور',()=>{const s=J(base);s.net=23520;s.pkg=0;s.mix=[{i:0,pal:0,net:11760},{i:i5,pal:12,net:12000}];const r=E.calcCost(s);
+ assert.strictEqual(r.net,12000);close(r.ton,wavg(r),1e-9,'مرجّح')});
+t('400 خلطة عشوائية بالباليتات: الإجمالي = متوسط السطور المرجّح، وعبوة واحدة = calcX على الصافي المحسوب بالظبط',()=>{let seed=7;const R=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ for(let k=0;k<400;k++){const s=J(base);s.raw=5+R()*10;s.cull=R()*0.3;s.loss=R()*0.03;if(k%3==0)s.sm.p=R()*0.2;s.pk.forEach(p=>{if(!(+p[3]>0))p[3]=100});
   const a=Math.floor(R()*s.pk.length),b=(a+1+Math.floor(R()*(s.pk.length-1)))%s.pk.length;s.pkg=a;
-  s.mix=k%2?E.defaultMix(s,[a,b]):[{i:a,pal:0,net:Math.round(s.net*R())},{i:b,pal:0,net:Math.round(s.net*R())+1}];const r=E.calcMix(s);if(r.mix)close(r.ton,wavg(r),1e-6,'k'+k);
-  const s1=J(s);s1.mix=null;assert.strictEqual(E.calcMix(s1).ton,E.calcX(s1).ton)}});
-t('الخلطة الافتراضية: لو فيه عبوة من غير صناديق/باليت الموزّع = الحاوية بالظبط؛ وعبوات كلها بالباليت تتقرب (صافي = باليت × كرتون × كجم)',()=>{for(const net of [24000,23520,21000,12805]){
-  const s=J(base);s.net=net;
-  /* pack 3 = مقفول 15 مفيش مصدر لصناديق/باليت — تاخد الباقي فالموزّع = الحاوية */
-  const c=E.defaultMix(s,[1,3,i25]);close(c.reduce((x,r)=>x+r.net,0),net,1e-6,'موزّع مع عبوة بدون cpp '+net);
-  /* عبوات كلها ليها cpp: الصافي = pal × palNetKg (ممكن يزيد/يقل عن الحاوية) */
-  const a=E.defaultMix(s,[0,i5]);a.forEach(r=>{const pn=E.palNetKg(s.pk[r.i]);if(pn>0)assert.strictEqual(r.net,r.pal*pn)});
-  const d=E.defaultMix(s,[i5,i25]);d.forEach(r=>assert.strictEqual(r.net,r.pal*1000))}});
+  s.mix=k%2?E.defaultMix(s,[a,b]):[{i:a,pal:1+Math.floor(R()*15)},{i:b,pal:1+Math.floor(R()*15)}];const r=E.calcCost(s);if(r.mix)close(r.ton,wavg(r),1e-6,'k'+k);
+  const s1=J(s);s1.mix=null;const c=E.withNet(s1);assert.strictEqual(E.calcMix(c).ton,E.calcX(c).ton)}});
+t('الخلطة الافتراضية: الباليتات مجموعها 21 (أو باليتات الحاوية)، وصافي كل سطر = باليت × كرتون × كجم (عبوة من غير كرتون/باليت = صفر وبتتطلب)',()=>{
+  const s=J(base);const c=E.defaultMix(s,[1,3,i25]);assert.strictEqual(c.reduce((x,r)=>x+r.pal,0),21);c.forEach(r=>assert.strictEqual(r.net,r.pal*E.palNetKg(s.pk[r.i])));
+  const s2=J(s);s2.mix=c;const ni=E.netInfo(s2);assert.ok(ni.miss.some(m=>m.i===3&&m.k==='b'),'مقفول 15 من غير كرتون/باليت = ناقص');
+  const s3=J(base);s3.pal1=20;const d=E.defaultMix(s3,[i5,i25]);assert.deepStrictEqual(d.map(r=>r.pal),[10,10]);d.forEach(r=>assert.strictEqual(r.net,r.pal*1000))});
 /* ---------- الدولار الموحّد (nav.js) ---------- */
 function runNav(store,page){const ls={getItem:k=>k in store?store[k]:null,setItem:(k,v)=>{store[k]=String(v)}};const w={localStorage:ls,addEventListener(){}};
  const ctx={window:w,localStorage:ls,document:{getElementById:()=>null,addEventListener(){},querySelector:()=>null},location:{pathname:'/'+page}};vm.createContext(ctx);

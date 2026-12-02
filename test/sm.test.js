@@ -21,7 +21,7 @@ t('calc() الأصلية ما اتغيّرتش (ORIG-BEGIN..END زي orig_core_l
 t('حفظ قديم من غير sm / النسبة صفر / sm بايظ = calc() بالظبط (300 حالة)',()=>{for(let i=0;i<300;i++){const c=randCosts();const base=J(CIT.calc(J(c)));
   for(const sm of [undefined,{p:0},J(Object.assign({},SM,{p:0})),'x',null]){const s=J(c);if(sm!==undefined)s.sm=sm;const rr=J(CIT.calcX(s));delete rr.sm;assert.deepStrictEqual(rr,base)}}});
 t('الافتراضي: صندوق جامبو 15 كجم وزنه 0.65 كجم وسعره 18 ج، والنسبة صفر',()=>{assert.deepStrictEqual(J(CIT.SM_DEF.bx[0]),['صندوق جامبو 15 كجم',18,15,0.65]);assert.strictEqual(CIT.SM_DEF.p,0);assert.strictEqual(CIT.SM_DEF.basis,'kg')});
-t('مثال باليد: فرزة 15% زي ما هي + سوبرماركت 10%، هالك 0.5%، 24 طن تصدير، 12 ج/كجم قائم، جامبو',()=>{const s=J(CIT.DEF);s.sm=J(SM);const r=CIT.calcX(s),x=r.sm,T=24;
+t('مثال باليد: فرزة 15% زي ما هي + سوبرماركت 10%، هالك 0.5%، 24 طن تصدير، 12 ج/كجم قائم، جامبو',()=>{const s=J(CIT.DEF);s.net=24000;/* v2.9.5: DEF بقى صافي محسوب (22,638)؛ المثال اليدوي ثابت على 24 طن كمدخل لـ calc() */s.sm=J(SM);const r=CIT.calcX(s),x=r.sm,T=24;
  // الكميات للحاوية
  close(r.rawNeed,24000/(0.995*0.75),1e-9,'الخام');close(r.lossKg,24000/0.75*0.005/0.995,1e-9,'الهالك');close(r.rawNeed-r.lossKg,32000,1e-9,'بعد الهالك');
  close(r.cullKg,4800,1e-9,'الفرزة 15% بالظبط');close(r.smKg,3200,1e-9,'السوبرماركت 10%');close(r.rawNeed-r.lossKg-r.cullKg-r.smKg,24000,1e-9,'التصدير');
@@ -32,8 +32,8 @@ t('مثال باليد: فرزة 15% زي ما هي + سوبرماركت 10%، �
  close(r.cullC,4800*3/24,1e-9,'تكلفة الفرزة 600');close(r.smC,(3200*10-36224)/24,1e-9,'تكلفة السوبرماركت −176');
  close(r.rawT,10000+r.lossKg*10/24+600-176,1e-9,'الخام');close(r.ton,r.rawT+3447*23/24+1498+2500,1e-9,'الطن');close(r.ton,17792.376675,1e-5,'17,792.38');
  close(r.perPkg,r.ton/1000*7,1e-12,'الكرتونة');close(r.cont,r.ton*24,1e-9,'الحاوية');close(x.gain,1000*0.1/0.75*(11.32-7),1e-9,'مقارنة بالفرزة 576');close(x.gain,576,1e-9,'576')});
-t('اتجاه الأثر: بيع المقاسات دي سوبرماركت بدل فرزة = أرخص بالظبط بـ gain، وكل ما السعر يزيد التكلفة تقل',()=>{const s=J(CIT.DEF);s.sm=J(SM);const r=CIT.calcX(s);
- const asCull=J(CIT.DEF);asCull.cull=0.25;close(CIT.calc(asCull).ton-r.ton,r.sm.gain,1e-9,'فرزة 25% − (فرزة 15% + سوبرماركت 10%) = gain');
+t('اتجاه الأثر: بيع المقاسات دي سوبرماركت بدل فرزة = أرخص بالظبط بـ gain، وكل ما السعر يزيد التكلفة تقل',()=>{const s=J(CIT.DEF);s.net=24000;s.sm=J(SM);const r=CIT.calcX(s);
+ const asCull=J(CIT.DEF);asCull.net=24000;asCull.cull=0.25;close(CIT.calc(asCull).ton-r.ton,r.sm.gain,1e-9,'فرزة 25% − (فرزة 15% + سوبرماركت 10%) = gain');
  let prev=Infinity;for(const p of [5,7,9,12,15]){const q=J(s);q.sm.price=p;const t=CIT.calcX(q).ton;assert.ok(t<prev,'السعر '+p);prev=t}
  const w=J(s);w.sm.bx[0][3]=1.65;close(r.ton-CIT.calcX(w).ton,3200/15*12/24,1e-9,'كل كجم وزن صندوق زيادة = سعر × صناديق');
  const q=J(s);q.sm.bx[0][1]=28;close(CIT.calcX(q).ton-r.ton,3200/15*10/24,1e-9,'سعر الصندوق +10 ج');
@@ -44,7 +44,7 @@ t('بالصندوق: 180 ج/صندوق (وزن الصندوق مالوش دخل)
 t('مصاريف تانية ونوع الصندوق التاني',()=>{const s=J(CIT.DEF);s.sm=Object.assign(J(SM),{oth:2,box:1});const x=CIT.calcX(s).sm;assert.strictEqual(x.name,'صندوق بلاستيك 8 كجم');close(x.perKg,(12*8.3-15.5)/7.5,1e-9,'الكيلو')});
 t('الفرزة + السوبرماركت ≥ 100%: مقفول (over) ومن غير NaN، و 99% شغال',()=>{for(const [c,p] of [[0.15,0.85],[0.15,0.9],[0,1],[0.5,0.6]]){const s=J(CIT.DEF);s.cull=c;s.sm=Object.assign(J(SM),{p});const r=CIT.calcX(s);assert.ok(r.sm.over&&!r.sm.on);assert.ok(isFinite(r.ton));
   const b=BE.ctx(J(PINNED),BE.costsFrom(s),BE.decFrom(null),'حاوية');assert.ok(isFinite(b.k)&&isFinite(b.credit))}
- const s=J(CIT.DEF);s.sm=Object.assign(J(SM),{p:0.84});const r=CIT.calcX(s);assert.ok(r.sm.on);close(r.rawNeed-r.lossKg-r.cullKg-r.smKg,24000,1e-6,'تصدير')});
+ const s=J(CIT.DEF);s.sm=Object.assign(J(SM),{p:0.84});const r=CIT.calcX(s);assert.ok(r.sm.on);close(r.rawNeed-r.lossKg-r.cullKg-r.smKg,s.net,1e-6,'تصدير')});
 t('sm بايظ أو ناقص: من غير NaN',()=>{for(const sm of [{p:0.4,box:9},{p:0.4,bx:[]},{p:'0.2',price:'15',bx:[['x','3','10','1']]},{p:0.4,basis:'zz'},{p:0.4,bx:[['x',3,0,1]]},{p:-1},{p:7}]){const s=J(CIT.DEF);s.sm=sm;const r=CIT.calcX(s);
   assert.ok(isFinite(r.ton),JSON.stringify(sm));const b=BE.ctx(J(PINNED),BE.costsFrom(s),BE.decFrom(null),'حاوية');assert.ok(isFinite(b.credit))}});
 t('be-core: k والخصم = calcX (300 حالة): تكلفة مصر في BE = calcX.ton لما العبوات من غير تقريب',()=>{for(let i=0;i<300;i++){const c=randCosts();c.sm=Object.assign(J(SM),{p:+(rnd()*0.4).toFixed(3),price:+(rnd()*25).toFixed(2),basis:rnd()<0.5?'kg':'box',box:Math.floor(rnd()*2),oth:+(rnd()*3).toFixed(2)});if(c.sm.basis==='box')c.sm.price*=12;
@@ -67,8 +67,8 @@ t('تحقق مستقل (من غير be-core): أقل سعر بيع وتعادل 
   const minP=bis(p=>nb(p)-cost(10),1,80),R=bis(r=>nb(it.p)-cost(r),0,80);
   close(M.items[i].minP,minP,0.02,'أقل سعر '+M.m+' '+it.pk);close(M.scen[i].rows.find(r=>r.d===0).R,R,0.02,'تعادل الخام '+M.m+' '+it.pk);
   M.scen[i].rows.forEach(r=>close(r.perShip,(nb(r.p)-cost(10))*T,0.002*T*1000,'سيناريو '+r.d))})}});
-t('مثال أمير الأصلي ما اتغيّرش لما السوبرماركت صفر: 17.08 / 15.77 و 16.07',()=>{const tw=BE.twoWay(J(PINNED),BE.costsFrom(null),BE.decFrom(null));const A=tw.base;
- assert.strictEqual(A.items[0].minP.toFixed(2),'17.08');assert.strictEqual(A.items[1].minP.toFixed(2),'15.77');assert.strictEqual(A.R.toFixed(2),'16.07')});
+t('مثال أمير ما اتغيّرش لما السوبرماركت صفر (v2.9.5: 21 باليت ووزن 7 ك): 16.91 / 15.61 و 16.47',()=>{const tw=BE.twoWay(J(PINNED),BE.costsFrom(null),BE.decFrom(null));const A=tw.base;
+ assert.strictEqual(A.items[0].minP.toFixed(2),'16.91');assert.strictEqual(A.items[1].minP.toFixed(2),'15.61');assert.strictEqual(A.R.toFixed(2),'16.47')});
 t('الاستيراد/التصدير: sm بيعدّي من ملف التصدير، والملف القديم من غير sm = صفر',()=>{const s=J(CIT.DEF);s.sm=J(SM);const c=BE.parseCostsImport(JSON.stringify({app:'citrus-costs',ver:2,S:s}));assert.deepStrictEqual(c.sm,s.sm);
  const o=BE.parseCostsImport(JSON.stringify({app:'citrus-costs',ver:2,S:J(CIT.DEF)}));assert.strictEqual(o.sm,undefined);assert.strictEqual(BE.smOf(o).on,false)});
 console.log(n+' اختبار عدّوا');

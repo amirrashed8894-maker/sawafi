@@ -3,12 +3,14 @@
    الخانات الرئيسية (الدولار الموحّد، نولون الحاوية، سعر الخام النهارده) بتتكتب في القسم صاحبها فورًا، فالأرقام واحدة في كل مكان.
    إعدادات القرار نفسها في decision.v1 (+ نسخة .mirror + IndexedDB). الحاوية الأساسي والبراد فرعي. */
 (function(){'use strict';
-const VER2='2.9.4';const K=BE.KEYS;const FXK='fx.v1';
+const VER2='2.9.5';const K=BE.KEYS;const FXK='fx.v1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fe=(x,d)=>x==null||!isFinite(x)?'—':f(x,d==null?2:d);
 const cairoISO=d=>new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).format(d||new Date());
-const modeName=m=>m==='حاوية'?'الحاوية':'البراد';const OTHER=m=>m==='حاوية'?'براد':'حاوية';
+const modeName=m=>m==='حاوية'?'الحاوية':'البراد';const oneOf=m=>m==='حاوية'?'حاوية واحدة':'براد واحد';
+/* v2.9.5 (أمير t35u «احسب دايما علي حاويات وخلي البراد اذا انا طلبت دا»): الوسيلة التانية مش ظاهرة إلا لو طلبها (DEC.cmpOth) */
+const CMP=()=>!!(DEC&&DEC.cmpOth);const OTHER=m=>m==='حاوية'?'براد':'حاوية';
 /* ---------- التخزين ---------- */
 let LS_OK=true;try{localStorage.setItem('dec.probe','1');localStorage.removeItem('dec.probe')}catch(e){LS_OK=false}
 const MEM={};
@@ -40,6 +42,7 @@ function syncFx(){const sf=readSafi(),cs=readCosts();const s=+sf.S.egp,c=+cs.S.u
  if(!(canon>0))canon=BE.ASSUME.egp;if(s!==canon)writeSafi(S=>{S.egp=canon});if(c!==canon)writeCosts(S=>{S.usd=canon});lsSet(FXK,JSON.stringify({v:canon,safi:canon,costs:canon,t:Date.now()}));return canon}
 function setFx(v){writeSafi(S=>{S.egp=v});writeCosts(S=>{S.usd=v});lsSet(FXK,JSON.stringify({v,safi:v,costs:v,t:Date.now()}))}
 /* مرة واحدة: نولون الحاوية في الصوافي كان صفر (مش متدخل) ← 2,800$ من أمير 23/11/2026 */
+function migrate295(){if(lsGet('decision.migr.v295'))return;if(DEC.base!=='حاوية'){DEC.base='حاوية';NOTE='الحساب دايمًا على الحاويات — البراد بيظهر بس لو اخترته.'}DEC.cmpOth=false;saveDec();lsSet('decision.migr.v295','1')}
 function migrateOnce(){if(lsGet('decision.migr.fc2800'))return;const sf=readSafi();if(sf.src!=='fresh'&&!(+sf.S.fC>0)){writeSafi(S=>{S.fC=BE.ASSUME.fC});NOTE='نولون الحاوية كان مش متدخل في الصوافي، فاتكتب 2,800$ (رقمك الحالي) — تقدر تغيّره من هنا.'}lsSet('decision.migr.fc2800','1')}
 /* v2.1.1: لو الملفات المتخزّنة على الجهاز متلخبطة (نسخة قديمة من be-core.js مع decision.js جديد — من الـ CDN وقت التحديث)
    نمسح الكاش مرة واحدة ونحدّث الـ service worker ونعيد التحميل. البيانات (localStorage/IndexedDB) ما بتتلمسش. */
@@ -64,7 +67,8 @@ try{const u=BE.unwrap(lsGet(K.dec));if(u&&u.t)lastT=u.t}catch(e){}
 function load(){SAFI=readSafi();COSTS=readCosts();const d=readDec();DEC=d.S;EXT=readExt();
  /* «تكلفة الطن هنا» التلقائية في سطور الصوافي بتتحدث هنا كمان (نفس اللي الصوافي بتعمله لما تتفتح) */
  if(SAFI.src!=='fresh'){try{const L=JSON.parse(JSON.stringify(SAFI.S.lines));if(BESHIP.autoCost(L,costsCat(),COSTS_CALC,SafiAuto)){writeSafi(()=>{});SAFI=readSafi()}}catch(e){}}
- try{const cs=JSON.parse(JSON.stringify(COSTS.S));COSTS_CALC.ensureCostsCatalog(cs);COSTS.S=cs;BE.usePkg(BESHIP.pkgHook(cs,COSTS_CALC,SafiAuto));if(typeof BE.useSup==='function'&&BESHIP.supHook)BE.useSup(BESHIP.supHook(cs,COSTS_CALC))}catch(e){}
+ else{try{BESHIP.autoCost(SAFI.S.lines,costsCat(),COSTS_CALC,SafiAuto)}catch(e){}}   // v2.9.5: جهاز جديد — نفس تكلفة التكاليف في الذاكرة (من غير كتابة)
+ try{const cs=JSON.parse(JSON.stringify(COSTS.S));COSTS_CALC.ensureCostsCatalog(cs);COSTS.S=cs;BE.usePkg(BESHIP.pkgHook(cs,COSTS_CALC,SafiAuto));if(typeof BE.useSup==='function'&&BESHIP.supHook)BE.useSup(BESHIP.supHook(cs,COSTS_CALC));if(typeof BE.useDisc==='function'&&BESHIP.discHook)BE.useDisc(BESHIP.discHook(cs,COSTS_CALC,SafiAuto))}catch(e){}
  DEC.items=BESHIP.items(SAFI.S,EXT,COSTS.S,SafiAuto)}
 /* ---------- الواجهة ---------- */
 const ERR={};
@@ -86,7 +90,7 @@ function render(){load();renderInputs();const R=DEC;
   '<div class="be-g4">'+[['p','سعر البيع','ريال'],['cpp','كراتين/باليت',''],['pal','باليتات',''],['max','حد أقصى','باليت'],['share','نسبة المقاس','% من الفرز']].map(x=>{const key='items.'+i+'.'+x[0];return '<label class="be-c"><span>'+x[1]+(x[2]?' <small>'+x[2]+'</small>':'')+'</span><input class="v'+(ERR[key]?' bad':'')+'" inputmode="decimal" data-h="'+key+'" value="'+esc(key in ERR?ERR[key].raw:(it[x[0]]==null?'':it[x[0]]))+'" placeholder="'+(x[0]=='max'||x[0]=='share'?'اختياري':'')+'"></label>'}).join('')+'</div>'+
   '<div class="be-raw">'+(it.rawVar?'<label class="be-c"><span>خام '+esc(it.rawVar)+' <small>ج/كجم'+(it.rawSrc==='today'?' · النهارده':'')+'</small></span><input class="v'+(ERR['items.'+i+'.raw']?' bad':'')+'" inputmode="decimal" data-h="items.'+i+'.raw" value="'+esc('items.'+i+'.raw' in ERR?ERR['items.'+i+'.raw'].raw:it.raw)+'"></label>':'<span class="hint">الصنف مش في جدول التكاليف — محسوب على خام النهارده '+f(it.raw)+'</span>')+'<div class="be-cost" data-bc="'+i+'"></div></div>'+
   '<div class="be-out" data-bo="'+i+'"></div></div>').join('');
- $('#be').innerHTML='<div class="vars be-modes">'+BE.MODES.map(m=>'<button class="chip sm'+(R.base===m?' on':'')+'" data-ha="base:'+m+'">'+modeName(m)+(m==='حاوية'?' (أساسي)':' (فرعي)')+'</button>').join('')+'</div>'+
+ $('#be').innerHTML='<div class="vars be-modes">'+BE.MODES.map(m=>'<button class="chip sm'+(R.base===m?' on':'')+'" data-ha="base:'+m+'">'+modeName(m)+'</button>').join('')+'<button class="chip sm'+(CMP()?' on':'')+'" data-ha="cmp">'+(CMP()?'✓ مقارنة بـ':'＋ قارن بـ')+modeName(OTHER(R.base))+'</button></div>'+
   '<div id="beKpi"></div><div id="beWarn" class="hint"></div>'+
   '<div class="be-sub">الأصناف وأسعار البيع في السعودية <small>= سطور الصوافي</small></div><div class="hint be-sync" id="beSync"></div>'+its+
   '<div class="be-btns"><button class="btn ghost" data-ha="add">+ صنف</button><a class="btn ghost" href="safi.html">فتح الصوافي ←</a></div>'+
@@ -108,14 +112,14 @@ function renderQuick(){const q=$('#quick');if(!q)return;let Q;try{const o=mxOpt(
  const capB=+DEC.cap[base]||0,unit=base==='حاوية'?'حاوية':'براد';
  const head='<div class="qk-h"><b>قرار الشراء السريع</b><span>خام كل صنف من التكاليف · أسعار البيع والباليتات من الصوافي</span></div>';
  if(!Q.vars.length){q.innerHTML=head+'<div class="hint">اكتب الأصناف في الصوافي (الباليتات وكراتين الباليت وسعر البيع).</div>';return}
- const sum='<div class="qk-s'+(Q.own!=null&&Q.own<0?' neg':'')+'"><span>الشحنة <span class="num">'+f(Q.pal,0)+'</span> باليت'+(Q.A&&Q.A.plan&&Q.pal?' = <span class="num">'+Q.A.plan.nC+'</span> '+unit+' (السعة '+f(capB,0)+')':'')+'</span><b>'+(Q.own==null?'—':plTxt(Q.own)+' ج')+'</b><em>'+(Q.delta==null?'':'هامش '+(Q.delta>=0?'+':'−')+'<span class="num">'+f(Math.abs(Q.delta))+'</span> ج/كجم على كل الخامات')+' · '+bn(oth)+': '+(Q.ownOth==null?'—':plTxt(Q.ownOth)+' ج')+'</em>'+(Q.A&&Q.A.plan&&Q.pal?'<small class="qk-x">'+esc(SHIPC.text(SHIPC.ofC(Q.A.C,Q.A.plan.nC)))+'</small>':'')+'</div>';
+ const cmp=CMP();const sum='<div class="qk-s'+(Q.own!=null&&Q.own<0?' neg':'')+'"><span>الشحنة <span class="num">'+f(Q.pal,0)+'</span> باليت'+(Q.A&&Q.A.plan&&Q.pal?' = <span class="num">'+Q.A.plan.nC+'</span> '+unit+' (السعة '+f(capB,0)+')':'')+'</span><b>'+(Q.own==null?'—':plTxt(Q.own)+' ج')+'</b><em>'+(Q.delta==null?'':'هامش '+(Q.delta>=0?'+':'−')+'<span class="num">'+f(Math.abs(Q.delta))+'</span> ج/كجم على كل الخامات')+(cmp?' · '+bn(oth)+': '+(Q.ownOth==null?'—':plTxt(Q.ownOth)+' ج'):'')+'</em>'+(Q.A&&Q.A.plan&&Q.pal?'<small class="qk-x">'+esc(SHIPC.text(SHIPC.ofC(Q.A.C,Q.A.plan.nC)))+'</small>':'')+'</div>';
  const rows=Q.vars.map(g=>{const v=g.verdict,m=g.margin;const best=g.best?'<span class="num">'+f(g.best.R)+'</span>':'<small>مش فيه</small>',ob=g.othBest?'<span class="num">'+f(g.othBest.R)+'</span>':'<small>مش فيه</small>';
   const act=v.k==='buy'?'اشتري لحد <b class="num">'+f(g.R)+'</b> ج/كجم':v.k==='neg'?'فاوض لـ <b class="num">'+f(g.rConf)+'</b> ج/كجم أو أقل':'متشتريش بـ <b class="num">'+f(g.raw)+'</b> — التعادل <b class="num">'+f(g.R)+'</b>';
   return '<div class="qk-r '+v.k+'" data-qk="'+esc(g.k)+'"><div class="qk-t"><i class="qk-v">'+v.t+'</i><b>'+esc(g.v)+'</b><small>'+esc(g.pks.join(' + '))+' · <span class="num">'+f(g.pal,0)+'</span> باليت</small></div>'+
    '<div class="qk-a">'+act+'</div>'+
    '<div class="qk-n"><div><span>النهارده</span><b class="num">'+f(g.raw)+'</b></div><div><span>أعلى خام</span><b class="num">'+f(g.R)+'</b></div><div><span>الهامش</span><b class="num '+(m>=0?'ok2':'bad2')+'">'+(m>=0?'+':'−')+f(Math.abs(m))+'</b></div><div><span>احتمال المكسب</span><b>'+pc(g.prob)+'</b></div></div>'+
-   '<table class="qk-g"><tr><td></td><td>خطتك</td><td>أحسن توزيع</td></tr><tr><td>'+bn(base)+'</td><td class="num">'+f(g.R)+'</td><td>'+best+'</td></tr><tr><td>'+bn(oth)+'</td><td class="num">'+(g.oth?f(g.oth.R):'—')+'</td><td>'+ob+'</td></tr></table></div>'}).join('');
- q.innerHTML=head+sum+rows+'<div class="hint">ج/كجم خام. أعلى خام = اللي يخلّي ربح الصنف في الشحنة دي صفر (المصروفات على الوزن زي الصوافي). اشتري = احتمال المكسب '+pc(Q.conf)+' أو أكتر، فاوض = بين 50% و'+pc(Q.conf)+' (السعر اللي يوصلك '+pc(Q.conf)+')، متشتريش = أقل من 50%. سعر البيع ممكن يتحرك ± <span class="num">'+f(Q.d)+'</span> ريال (من ⑤). أحسن توزيع = '+f(capB,0)+' باليت في '+unit+' واحدة (نولون ومصروفات '+unit+' واحدة).</div>'}
+   '<table class="qk-g"><tr><td></td><td>خطتك</td><td>أحسن توزيع</td></tr><tr><td>'+bn(base)+'</td><td class="num">'+f(g.R)+'</td><td>'+best+'</td></tr>'+(cmp?'<tr><td>'+bn(oth)+'</td><td class="num">'+(g.oth?f(g.oth.R):'—')+'</td><td>'+ob+'</td></tr>':'')+'</table></div>'}).join('');
+ q.innerHTML=head+sum+rows+'<div class="hint">ج/كجم خام. أعلى خام = اللي يخلّي ربح الصنف في الشحنة دي صفر (المصروفات على الوزن زي الصوافي). اشتري = احتمال المكسب '+pc(Q.conf)+' أو أكتر، فاوض = بين 50% و'+pc(Q.conf)+' (السعر اللي يوصلك '+pc(Q.conf)+')، متشتريش = أقل من 50%. سعر البيع ممكن يتحرك ± <span class="num">'+f(Q.d)+'</span> ريال (من ⑤). أحسن توزيع = '+f(capB,0)+' باليت في '+oneOf(base)+' (نولون ومصروفات '+oneOf(base)+').</div>'}
 function live(){const S=SAFI.S,Cs=COSTS.S,base=DEC.base,oth=OTHER(base);
  const Cb=BE.ctx(S,Cs,DEC,base),Co=BE.ctx(S,Cs,DEC,oth);const nb=planFor(base),no=planFor(oth);const pb=BE.planBE(Cb,DEC.items,nb),po=BE.planBE(Co,DEC.items,no);
  /* v2.6.0: كل صنف بخامه هو من التكاليف — الهامش = ربح الشحنة ÷ (k × الطن) = قد إيه كل الخامات تقدر تزيد لحد التعادل */
@@ -123,14 +127,14 @@ function live(){const S=SAFI.S,Cs=COSTS.S,base=DEC.base,oth=OTHER(base);
  const verdict=(p,C)=>{const d=dl(p,C);return p.R==null?'':p.R<=0?'<em class="bad2">مفيش سعر خام يعادل — الصافي أقل من التكاليف حتى لو الخام ببلاش</em>':d==null?'':d>=0?'<em class="ok2">✓ على خام كل صنف ('+esc(rawTxt())+') الشحنة مربحة — هامش <span class="num">'+f(d)+'</span> ج/كجم</em>':'<em class="bad2">✗ على خام كل صنف ('+esc(rawTxt())+') الشحنة خسرانة — لازم الخام يقل <span class="num">'+f(-d)+'</span> ج/كجم</em>'};
  const kp=(p,m,main)=>'<div class="kpi'+(main?' wide be-main':'')+(dl(p,m===base?Cb:Co)!=null&&dl(p,m===base?Cb:Co)<0?' neg':'')+'"><span>'+(main?'اشتري الخام لحد — ':'')+modeName(m)+(main?'':' (فرعي)')+'</span><b>'+(p.R==null?'—':'<span class="num">'+f(p.R)+'</span> ج/كجم')+'</b><em>'+(p.R==null?'اكتب الأصناف والباليتات':'= <span class="num">'+f(p.Rton,0)+'</span> ج لطن الخام · <span class="num">'+f(p.T,2)+'</span> طن صافي')+'</em>'+(main?verdict(p,Cb):'')+
   (p.R!=null?'<em class="sm2">على خام كل صنف: '+plTxt(p.profitOwn/p.T)+' ج/طن · الشحنة '+plTxt(p.profitOwn)+' ج</em>':'')+'</div>';
- const tb=$('#twoBody');if(tb){try{tb.innerHTML=BETwo.html(BE.twoWay(S,Cs,DEC))}catch(e){tb.innerHTML='<div class="hint">مش قادر أحسب القرار دلوقتي — راجع الأصناف والأسعار.</div>'}}
- $('#beKpi').innerHTML='<div class="kpis">'+kp(pb,base,true)+kp(po,oth,false)+'<div class="kpi"><span>الفرق '+modeName(base)+' − '+modeName(oth)+'</span><b>'+(pb.R!=null&&po.R!=null?'<span class="num">'+f(pb.R-po.R)+'</span> ج/كجم':'—')+'</b><em>'+(pb.R!=null&&po.R!=null?(pb.R>=po.R?modeName(base)+' أحسن':modeName(oth)+' أحسن'):'')+'</em></div></div>';
+ const tb=$('#twoBody');if(tb){try{tb.innerHTML=BETwo.html(BE.twoWay(S,Cs,DEC),{showSec:CMP()})}catch(e){tb.innerHTML='<div class="hint">مش قادر أحسب القرار دلوقتي — راجع الأصناف والأسعار.</div>'}}
+ $('#beKpi').innerHTML='<div class="kpis">'+kp(pb,base,true)+(CMP()?kp(po,oth,false)+'<div class="kpi"><span>الفرق '+modeName(base)+' − '+modeName(oth)+'</span><b>'+(pb.R!=null&&po.R!=null?'<span class="num">'+f(pb.R-po.R)+'</span> ج/كجم':'—')+'</b><em>'+(pb.R!=null&&po.R!=null?(pb.R>=po.R?modeName(base)+' أحسن':modeName(oth)+' أحسن'):'')+'</em></div>':'')+'</div>';
  const w=[];const tot=nb.reduce((a,b)=>a+b,0);
- if(Cb.frMissing||Co.frMissing)w.push('⚠ نولون '+[Cb,Co].filter(c=>c.frMissing).map(c=>modeName(c.mode)).join(' و')+' مش متدخل — التعادل محسوب من غير نولون');
+ if(Cb.frMissing||(CMP()&&Co.frMissing))w.push('⚠ نولون '+(CMP()?[Cb,Co]:[Cb]).filter(c=>c.frMissing).map(c=>modeName(c.mode)).join(' و')+' مش متدخل — التعادل محسوب من غير نولون');
  /* v2.8.0: بدل التحذير — النولون والمصروفات لكل حاوية مضروبين في العدد تلقائي */
  if(tot>0)w.push('الشحنة '+f(tot,0)+' باليت = '+pb.nC+' '+(base==='حاوية'?'حاوية':'براد')+' (السعة '+f(Cb.cap,0)+') — '+SHIPC.text(SHIPC.ofC(Cb,pb.nC))+(tot<pb.nC*Cb.cap-1e-9?' · المصروفات متوزعة على '+f(tot,0)+' باليت بس':''));
  if(Cb.noClient)w.push('⚠ العميل «'+S.client+'» مش في جدول العملاء — العمولة صفر');
- const seen={};DEC.items.forEach(it=>{const x=BE.item(Cb,it);if(x.missPk&&it.pk&&!seen['p'+it.pk]){seen['p'+it.pk]=1;w.push('⚠ سعر عبوة «'+it.pk+'» مش في التكاليف — محسوب صفر')}if(x.missWash&&it.v&&!seen['w'+it.v]){seen['w'+it.v]=1;w.push('⚠ غسيل «'+it.v+'» مش في التكاليف — محسوب صفر')}});
+ const seen={};DEC.items.forEach(it=>{const x=BE.item(Cb,it);if(x.missPk&&it.pk&&!seen['p'+it.pk]){seen['p'+it.pk]=1;w.push('⚠ سعر عبوة «'+it.pk+'» مش في التكاليف — محسوب صفر')}if(x.missW&&it.pk&&!seen['k'+it.pk]){seen['k'+it.pk]=1;w.push('⚠ الوزن الصافي لـ «'+it.pk+'» مش متسجل في التكاليف — اكتبه هناك (كجم/كرتونة)')}if(x.missWash&&it.v&&!seen['w'+it.v]){seen['w'+it.v]=1;w.push('⚠ غسيل «'+it.v+'» مش في التكاليف — محسوب صفر')}});
  $('#beWarn').innerHTML=w.map(esc).join('<br>');
  const AN=BESHIP.analyze(BE,Cb,DEC.items,nb);
  DEC.items.forEach((it,i)=>{const c=document.querySelector('[data-bc="'+i+'"]'),r=AN.rows[i];if(c)c.innerHTML=r&&r.cost!=null?'تكلفة الطن <b class="num">'+f(r.cost)+'</b> ج <small>(نفس الصوافي والتكاليف)</small>'+(r.ok?'<br>في الشحنة دي: أعلى خام <b class="num">'+fe(r.Rrow)+'</b> · '+plTxt(r.profitTon)+' ج/طن':''):''});
@@ -138,12 +142,12 @@ function live(){const S=SAFI.S,Cs=COSTS.S,base=DEC.base,oth=OTHER(base);
  renderQuick();
  DEC.items.forEach((it,i)=>{const o=document.querySelector('[data-bo="'+i+'"]');if(!o)return;const a=BE.itemBE(Cb,it),b=BE.itemBE(Co,it),x=BE.item(Cb,it),raw=BE.rawOfIt(it,Cs);
   const per1=x.ok?(1-Cb.comm)*(1000/x.w)/Cb.u*Cb.E/Cb.k:null,pr=BE.priceForRaw(Cb,it,raw);
-  o.innerHTML=x.ok?'<div class="be-r"><span>لو مالي '+modeName(base)+' لوحده</span><b class="num">'+fe(a.R)+'</b><span>ج/كجم خام · '+modeName(oth)+' <span class="num">'+fe(b.R)+'</span></span></div>'+
+  o.innerHTML=x.ok?'<div class="be-r"><span>لو مالي '+modeName(base)+' لوحده</span><b class="num">'+fe(a.R)+'</b><span>ج/كجم خام'+(CMP()?' · '+modeName(oth)+' <span class="num">'+fe(b.R)+'</span>':'')+'</span></div>'+
    '<div class="hint">كل 1 ريال في سعر الكرتونة = <span class="num">'+fe(per1,3)+'</span> ج/كجم خام · علشان خام <span class="num">'+f(raw)+'</span> ج تبيع بـ <span class="num">'+fe(pr)+'</span> ريال على الأقل</div>':'<div class="hint">اختار العبوة واكتب كراتين الباليت وسعر البيع</div>'});
  const ob=BE.optimize(Cb,DEC.items),oo=BE.optimize(Co,DEC.items);
  $('#beOpt').innerHTML=ob.status!=='ok'?'<div class="hint">اكتب صنف واحد على الأقل بسعر وكراتين باليت.</div>':'<div class="bk"><table><tr class="h"><td>الصنف</td><td class="vh">خطتك</td><td class="vh">الأحسن</td></tr>'+DEC.items.map((it,i)=>'<tr><td>'+esc([it.v,it.sz,it.pk].filter(Boolean).join(' · '))+'</td><td class="vh num">'+f(nb[i]||0,0)+'</td><td class="vh num"><b>'+f(ob.ni[i],0)+'</b></td></tr>').join('')+
-  '<tr class="s"><td>سعر الخام للتعادل — '+modeName(base)+'</td><td class="vh num">'+fe(pb.R)+'</td><td class="vh num"><b>'+fe(ob.Rint)+'</b></td></tr><tr><td>'+modeName(oth)+' (أحسن توزيع)</td><td class="vh num">'+fe(po.R)+'</td><td class="vh num">'+(oo.status==='ok'?fe(oo.Rint):'—')+'</td></tr></table>'+
-  '<div class="hint">الأحسن = توزيع '+f(Cb.cap,0)+' باليت في '+modeName(base)+' واحدة (نولون ومصروفات '+(base==='حاوية'?'حاوية':'براد')+' واحدة) يدّي أعلى سعر خام، مع الحد الأقصى ونسبة المقاس من الفرز لو مكتوبين.'+(ob.full?'':' ⚠ الحدود القصوى مش مكمّلة السعة.')+'</div><button class="btn ghost wide" data-ha="apply">طبّق الأحسن — بيغيّر باليتات الصوافي كمان</button></div>';
+  '<tr class="s"><td>سعر الخام للتعادل — '+modeName(base)+'</td><td class="vh num">'+fe(pb.R)+'</td><td class="vh num"><b>'+fe(ob.Rint)+'</b></td></tr>'+(CMP()?'<tr><td>'+modeName(oth)+' (أحسن توزيع)</td><td class="vh num">'+fe(po.R)+'</td><td class="vh num">'+(oo.status==='ok'?fe(oo.Rint):'—')+'</td></tr>':'')+'</table>'+
+  '<div class="hint">الأحسن = توزيع '+f(Cb.cap,0)+' باليت في '+oneOf(base)+' (نولون ومصروفات '+oneOf(base)+') يدّي أعلى سعر خام، مع الحد الأقصى ونسبة المقاس من الفرز لو مكتوبين.'+(ob.full?'':' ⚠ الحدود القصوى مش مكمّلة السعة.')+'</div><button class="btn ghost wide" data-ha="apply">طبّق الأحسن — بيغيّر باليتات الصوافي كمان</button></div>';
  const sn=BE.sensitivity(S,Cs,DEC,base,DEC.items,nb);
  $('#beSen').innerHTML=sn.base==null?'':'<div class="bk"><table><tr class="h"><td>لو</td><td class="vh">ج/كجم خام</td><td class="vh">الفرق</td></tr>'+sn.rows.map(r=>'<tr><td>'+esc(r.n)+'</td><td class="vh num">'+fe(r.R)+'</td><td class="vh num">'+(r.d==null?'—':(r.d>=0?'+':'')+f(r.d))+'</td></tr>').join('')+'</table></div>';
  const supT=(Cs.sup||[]).reduce((a,x)=>a+(+x[1]||0),0);
@@ -188,6 +192,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.
  if(!t.dataset||t.dataset.hs==null)return;const m=t.dataset.hs.match(/^items\.(\d+)\.(v|pk|sz)$/);if(m)editItem(+m[1],m[2],t.value);else set(t.dataset.hs,t.value);saveDec();render()});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-ha]');if(!b)return;const a=b.dataset.ha;
  if(a.startsWith('base:'))DEC.base=a.slice(5);
+ else if(a==='cmp')DEC.cmpOth=!DEC.cmpOth;
  else if(a==='add'){const pv=DEC.items[DEC.items.length-1]||{};addLine({v:pv.v||'',sz:'',pk:pv.pk||(SAFI.S.pk[0]?SAFI.S.pk[0][0]:''),cpp:pv.cpp||'',p:'',pal:0})}
  else if(a.startsWith('del:')){const it=DEC.items[+a.slice(4)];if(!it||!confirm('تحذف الصنف ده من الشحنة؟ هيتشال من سطور الصوافي كمان.'))return;writeSafi(S=>{S.lines.splice(it.li,1)});EXT.list.splice(it.li,1);saveExt();Object.keys(ERR).forEach(k=>{if(k.startsWith('items.'))delete ERR[k]})}
  else if(a==='apply'){const o=BE.optimize(BE.ctx(SAFI.S,COSTS.S,DEC,DEC.base),DEC.items);if(o.status!=='ok')return;const tx=DEC.items.map((it,i)=>(it.v||'—')+' '+it.pal+' ← '+o.ni[i]).join('\n');
@@ -207,6 +212,6 @@ function restoreIdb(){Promise.all([idbGet('dec'),idbGet('S')]).then(([d,s])=>{le
  const ud=BE.unwrap(d),cur=BE.unwrap(lsGet(K.dec));if(ud&&(!cur||(ud.t||0)>(cur.t||0))){lsSet(K.dec,d);lsSet(K.decM,d);ch=true}
  const us=BE.unwrap(s),cs=BE.unwrap(lsGet(K.safi))||BE.unwrap(lsGet(K.safiM));if(us&&okSafi(us.S)&&!cs){lsSet(K.safi,s);lsSet(K.safiM,s);ch=true}
  if(ch){syncFx();render()}})}
-migrateOnce();migrate26();syncFx();if(readDec().fresh)saveDec();render();restoreIdb();
+migrateOnce();migrate26();migrate295();syncFx();if(readDec().fresh)saveDec();render();restoreIdb();
 window.DECAPP={render,live,planFor,addLine:o=>{addLine(o);render()},state:()=>({safi:SAFI.S,costs:COSTS.S,dec:DEC}),BE};
 })();

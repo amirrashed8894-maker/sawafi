@@ -30,12 +30,12 @@ t('القرار = سطور الصوافي بالظبط (500 شحنة عشوائ�
   assert.strictEqual(its.reduce((a,x)=>a+x.pal,0),safi.lines.reduce((a,l)=>a+(+l[4]||0),0))}});
 t('تكلفة الطن لكل سطر في القرار = «تكلفة الطن هنا» التلقائية في الصوافي = رقم التكاليف لنفس الصنف والعبوة وبخام الصنف ده (500 شحنة)',()=>{let cnt=0,worst=0;
  for(let k=0;k<500;k++){const {costs,safi,dec}=setup();const its=SH.items(safi,null,costs,SA);const C=BE.ctx(safi,costs,dec,dec.base);const A=SH.analyze(BE,C,its,its.map(x=>x.pal));
-  A.rows.forEach((r,j)=>{const it=its[j],l=safi.lines[it.li],x=SA.costFor(costs,it.v,it.pk,CC);if(x.ton==null||r.cost==null)return;
+  A.rows.forEach((r,j)=>{const it=its[j],l=safi.lines[it.li],x=SA.costFor(costs,it.v,it.pk,CC,{cpp:it.cpp});/* v2.9.5: كراتين الباليت من السطر لو العبوة مالهاش في التكاليف */if(x.ton==null||r.cost==null)return;
    assert.strictEqual(it.raw,x.raw,'خام الصنف');worst=Math.max(worst,Math.abs(r.cost-x.exact));close(r.cost,x.exact,1e-9,'cost');assert.strictEqual(+l[6],x.ton,'الصوافي');cnt++})}
  assert.ok(cnt>800,'cnt '+cnt);console.log('   ',cnt,'سطر، أكبر فرق',worst.toExponential(2),'ج/طن')});
 t('ربح الشحنة في القرار بخام كل صنف = ربح/خسارة الشحنة في الصوافي (calc الأصلية + التكلفة التلقائية) — 500 شحنة',()=>{let cnt=0;
- for(let k=0;k<500;k++){const {costs,safi,dec}=setup();const its=SH.items(safi,null,costs,SA);if(its.some(it=>SA.costFor(costs,it.v,it.pk,CC).ton==null))continue;
-  const C=BE.ctx(safi,costs,dec,safi.mode),A=SH.analyze(BE,C,its,its.map(x=>x.pal));const {pl,r}=safiProfit(safi,l=>SA.costFor(costs,SA.lineVar(l),l[1],CC).exact,dec.cap[safi.mode]);if(!(r.t>0))continue;
+ for(let k=0;k<500;k++){const {costs,safi,dec}=setup();const its=SH.items(safi,null,costs,SA);if(its.some(it=>SA.costFor(costs,it.v,it.pk,CC,{cpp:it.cpp}).ton==null))continue;
+  const C=BE.ctx(safi,costs,dec,safi.mode),A=SH.analyze(BE,C,its,its.map(x=>x.pal));const {pl,r}=safiProfit(safi,l=>SA.costFor(costs,SA.lineVar(l),l[1],CC,{cpp:+l[5]}).exact,dec.cap[safi.mode]);if(!(r.t>0))continue;
   close(A.T,r.t,1e-12,'طن');close(A.own,pl,1e-7,'ربح');const p2=BE.planBE(C,its,its.map(x=>x.pal));close(p2.profitOwn,pl,1e-7,'profitOwn');cnt++}
  assert.ok(cnt>300,'cnt '+cnt)});
 t('تعادل كل سطر: الخام = تعادله → ربح السطر صفر؛ ومتوسط تعادل السطور المرجّح بالطن = سعر التعادل للخطة (②)',()=>{
@@ -71,15 +71,16 @@ t('حساب يدوي — شحنة أمير: يوسفي 17 × 200 صندوق 5ك 
  const C=BE.ctx(safi,costs,dec,'حاوية'),A=SH.analyze(BE,C,its,[17,11]);
  /* يدوي */
  const k=1000/((1-0.005)*(1-0.25)),credit=5*k*(1-0.005)*0.25,sup=costs.sup.reduce((a,x)=>a+x[1],0);
- const T=17*200*5/1000+11*154*7.15/1000,share=2*(8500+2800*3.7567)/3.7567*53.5/T;   // v2.8.0: 28 باليت ÷ 21 = 2 حاوية → النولون والمصروفات × 2
- const pk5=Math.ceil(Math.ceil(24000/5)*1.005)*costs.pk.find(p=>p[0]==='صندوق بلاستيك 5 ك ملوّن')[1]/24,pk7=Math.ceil(Math.ceil(24000/7)*1.005)*23/24;
+ /* v2.9.5: الوزن من التكاليف (مقفول 7 = 7 ك)، وصافي الحاوية للعبوة = 21 باليت × كرتون/باليت × كجم (مش 24 طن) */
+ const T=17*200*5/1000+11*154*7/1000,share=2*(8500+2800*3.7567)/3.7567*53.5/T;   // v2.8.0: 28 باليت ÷ 21 = 2 حاوية → النولون والمصروفات × 2
+ const n5=21*200*5,n7=21*154*7,pk5=Math.ceil(Math.ceil(n5/5)*1.005)*costs.pk.find(p=>p[0]==='صندوق بلاستيك 5 ك ملوّن')[1]/(n5/1000),pk7=Math.ceil(Math.ceil(n7/7)*1.005)*23/(n7/1000);
  const cover5=84;const c1=9*k-credit+pk5+cover5+sup+1800,c2=11.75*k-credit+pk7+sup+2500;
  close(A.rows[0].cost,c1,1e-12,'تكلفة يوسفي');close(A.rows[1].cost,c2,1e-12,'تكلفة أبوسرة');assert.strictEqual(+safi.lines[0][6],Math.round(c1*100)/100);assert.strictEqual(+safi.lines[1][6],Math.round(c2*100)/100);
- const rv1=15*0.94*200/3.7567*53.5,rv2=18*0.94*(1000/7.15)/3.7567*53.5;
+ const rv1=15*0.94*200/3.7567*53.5,rv2=18*0.94*(1000/7)/3.7567*53.5;
  close(A.rows[0].Rrow,(rv1-(pk5+cover5+sup+1800-credit)-share)/k,1e-12,'R يوسفي');close(A.rows[1].Rrow,(rv2-(pk7+sup+2500-credit)-share)/k,1e-12,'R أبوسرة');
- const own=(rv1-share-c1)*17+(rv2-share-c2)*11*154*7.15/1000;close(A.own,own,1e-9,'الشحنة');
+ const own=(rv1-share-c1)*17+(rv2-share-c2)*11*154*7/1000;close(A.own,own,1e-9,'الشحنة');
  const Q=SH.quick(BE,safi,costs,dec,its,{d:2,conf:0.8});assert.strictEqual(Q.pal,28);assert.strictEqual(Q.boxes,2);assert.strictEqual(A.plan.nC,2);
- const {pl}=safiProfit(safi,l=>SA.costFor(costs,SA.lineVar(l),l[1],CC).exact,21);close(A.own,pl,1e-9,'الصوافي = القرار');
+ const {pl}=safiProfit(safi,l=>SA.costFor(costs,SA.lineVar(l),l[1],CC,{cpp:+l[5]}).exact,21);close(A.own,pl,1e-9,'الصوافي = القرار');
  const dec1=BE.decFrom(null);dec1.cap={'حاوية':100,'براد':100};const A1=SH.analyze(BE,BE.ctx(safi,costs,dec1,'حاوية'),its,[17,11]);   // قبل v2.8.0 = مرة واحدة
  console.log('    قبل (مرة واحدة):',A1.rows.map(r=>r.v+' أعلى خام '+r.Rrow.toFixed(2)+' ربح/طن '+r.profitTon.toFixed(2)).join(' · '),'| الشحنة',A1.own.toFixed(2),'هامش',A1.delta.toFixed(3));
  console.log('    T',T.toFixed(3),'طن · مصروفات/طن',share.toFixed(2),'· k',k.toFixed(2),'· فرزة',credit.toFixed(2));

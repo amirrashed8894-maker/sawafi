@@ -15,7 +15,7 @@ function setup(){const costs=rndCosts(),S=J(SAW.PINNED);EXTRA.forEach(p=>{if(!S.
  const cap={'حاوية':pick([20,21,22]),'براد':pick([22,23,24])},target=Math.max(1,Math.round(R()*3*cap[S.mode]));const L=1+Math.floor(R()*4);S.lines=[];let left=target;
  for(let i=0;i<L;i++){const pal=i===L-1?left:Math.floor(R()*left);left-=pal;S.lines.push(SH.newLine({v:pick(NAMES),pk:pick(S.pk)[0],pal,cpp:Math.round(60+R()*300),p:+(8+R()*30).toFixed(2)}))}
  SH.autoCost(S.lines,costs,CC,SA);BE.usePkg(SH.pkgHook(costs,CC,SA));if(SH.supHook&&BE.useSup)BE.useSup(SH.supHook(costs,CC));const dec=BE.decFrom(null);dec.base=S.mode;dec.cap=cap;return {costs,safi:S,dec,target}}
-function safiProfit(S,cap,costs){const nC=SC.contN(SC.palOf(S),cap);const r=SAW.calc(SC.scale(S,nC));const src=S.lines.filter(l=>+l[2]);let pl=0;r.lines.forEach((x,i)=>{pl+=(x.nt*S.egp-SA.costFor(costs,SA.lineVar(src[i]),src[i][1],CC).exact)*x.t});return {pl,r,nC}}
+function safiProfit(S,cap,costs){const nC=SC.contN(SC.palOf(S),cap);const r=SAW.calc(SC.scale(S,nC));const src=S.lines.filter(l=>+l[2]);let pl=0;r.lines.forEach((x,i)=>{pl+=(x.nt*S.egp-SA.costFor(costs,SA.lineVar(src[i]),src[i][1],CC,{cpp:+src[i][5]}).exact)*x.t});return {pl,r,nC}}
 
 t('عدد الحاويات = ceil(الباليتات ÷ السعة)، وأقل حاجة 1',()=>{assert.strictEqual(SC.contN(28,21),2);assert.strictEqual(SC.contN(21,21),1);assert.strictEqual(SC.contN(22,21),2);assert.strictEqual(SC.contN(63,21),3);assert.strictEqual(SC.contN(0,21),1);assert.strictEqual(SC.contN(5,0),1);assert.strictEqual(SC.contN(23*21/21,23),1)});
 t('التصنيف: النولون والتخليص والنقل والدخولية والتخزين وأي بند مش واضح = لكل حاوية؛ «إذن استيراد» = مرة للشحنة؛ والعلامة اليدوية بتكسب',()=>{
@@ -30,11 +30,11 @@ t('1–3 حاويات (600 شحنة عشوائية): مصروفات الشحنة
   close(SC.ofC(C,nC).totSar,inf.totSar,1e-12,'السطر');close(A.plan.shared,inf.totSar/safi.sar*safi.egp,1e-12,'ج')}
  assert.ok(seen[1]>50&&seen[2]>50&&seen[3]>50,JSON.stringify(seen))});
 t('ربح الشحنة في القرار = ربح الصوافي (600 شحنة 1–3 حاويات، بخام كل صنف وتكلفته التلقائية)',()=>{let cnt=0;
- for(let k=0;k<600;k++){const {costs,safi,dec}=setup();const its=SH.items(safi,null,costs,SA);if(its.some(it=>SA.costFor(costs,it.v,it.pk,CC).ton==null))continue;
+ for(let k=0;k<600;k++){const {costs,safi,dec}=setup();const its=SH.items(safi,null,costs,SA);if(its.some(it=>SA.costFor(costs,it.v,it.pk,CC,{cpp:it.cpp}).ton==null))continue;
   const C=BE.ctx(safi,costs,dec,safi.mode),A=SH.analyze(BE,C,its,its.map(x=>x.pal));const {pl,r,nC}=safiProfit(safi,dec.cap[safi.mode],costs);if(!(r.t>0))continue;
   close(A.T,r.t,1e-12,'طن');close(A.own,pl,1e-7,'ربح');assert.strictEqual(A.plan.nC,nC);
   const src=safi.lines.filter(l=>+l[2]),rows=A.rows.filter(x=>x.pal>0);assert.strictEqual(rows.length,r.lines.length);
-  r.lines.forEach((x,i)=>{if(rows[i].ok)close(rows[i].profitTon,x.nt*safi.egp-SA.costFor(costs,SA.lineVar(src[i]),src[i][1],CC).exact,1e-7,'ربح/طن سطر')});cnt++}
+  r.lines.forEach((x,i)=>{if(rows[i].ok)close(rows[i].profitTon,x.nt*safi.egp-SA.costFor(costs,SA.lineVar(src[i]),src[i][1],CC,{cpp:+src[i][5]}).exact,1e-7,'ربح/طن سطر')});cnt++}
  assert.ok(cnt>400,'cnt '+cnt)});
 t('التعادل يرجع صفر: الخام = R الخطة → ربح الخطة صفر؛ وخام السطر = تعادله → ربح السطر صفر (400 شحنة 1–3 حاويات)',()=>{
  for(let k=0;k<400;k++){const {costs,safi,dec}=setup();const its=SH.items(safi,null,costs,SA);const C=BE.ctx(safi,costs,dec,dec.base),nn=its.map(x=>x.pal),p=BE.planBE(C,its,nn);if(!(p.T>0)||p.R==null)continue;

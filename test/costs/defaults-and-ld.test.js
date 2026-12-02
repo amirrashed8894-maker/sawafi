@@ -21,7 +21,8 @@ log(D.sup.reduce((a,x)=>a+x[1],0)===1498, 'DEF sup total 1498');
 log(D.var[0][0]==='برتقال أبوسرة تلوين' && D.var[0][1]===2500, 'DEF wash أبوسرة تلوين 2500');
 log(D.variety==='برتقال أبوسرة تلوين', 'DEF selected variety matches first wash row');
 log(D.var[1][0]==='برتقال بلدي' && D.var[1][1]===1800, 'DEF other varieties unchanged');
-log(D.net===24000 && D.usd===52 && D.raw===10 && D.sar===3.75, 'DEF other scalar fields unchanged');
+/* v2.9.5: DEF.net = الصافي المحسوب (21 باليت × 154 × 7 = 22,638)، والريال 3.7567 زي الصوافي */
+log(D.net===22638 && D.usd===52 && D.raw===10 && D.sar===3.7567 && D.nC===1 && D.pal1===21, 'DEF other scalar fields (v2.9.5 net/sar/nC/pal1)');
 
 // saved user data from old version must win over new defaults
 const oldS={
@@ -57,7 +58,7 @@ log(kept.net===21500 && kept.usd===50 && kept.pkg===2, '_ld keeps other saved sc
 const noSar={...legacyS};delete noSar.sar;
 store['citrusCosts.v2']=JSON.stringify({ver:2,t:1,S:noSar});
 const filled=C._ld('citrusCosts.v2','citrusCosts');
-log(filled.sar===3.75 && filled.pk[0][1]===20, '_ld fills missing keys from DEF and keeps saved pk');
+log(filled.sar===3.7567 && filled.pk[0][1]===20, '_ld fills missing keys from DEF (sar 3.7567) and keeps saved pk');
 
 // no saved data -> new defaults
 delete store['citrusCosts.v2'];

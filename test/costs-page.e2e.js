@@ -16,7 +16,7 @@ async function seed(pg){await pg.goto(URL+'manifest.webmanifest');await pg.evalu
  await seed(pg);await pg.goto(URL+'costs.html');await pg.waitForSelector('#sum .egp');
  assert.strictEqual(await pg.$('#costsDec'),null,'مفيش صندوق قرار');
  assert.doesNotMatch(await pg.textContent('#app'),/سعر تعادل البيع|نولون|مصروفات السعودية|قرار الشراء السريع/);
- assert.match(await pg.textContent('#ver'),/v2\.9\.4/);
+ assert.match(await pg.textContent('#ver'),/v2\.9\.5/);
  /* الخانات موجودة وبتتفتح وتتعدل زي الأول */
  const before=num(await pg.textContent('#sum .egp'));
  await pg.evaluate(()=>{const d=document.querySelector('#advSup');if(d&&!d.open)d.open=true});await pg.waitForSelector('#supt input[data-t="sup:0:1"]');

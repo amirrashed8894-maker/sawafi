@@ -6,7 +6,7 @@
    دوال بحتة من غير DOM (test/be-ship.test.js). */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;root.BESHIP=api})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
-const VER='2.9.4';
+const VER='2.9.5';
 const num=x=>{const v=+x;return isFinite(v)?v:0};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const isSet=x=>x!==''&&x!=null&&isFinite(+x);
@@ -31,13 +31,21 @@ function newLine(o){o=o||{};const pal=num(o.pal),cpp=num(o.cpp);return [nameOf(o
 function autoCost(lines,costs,CC,SA){if(!costs||!CC||!SA)return false;return (typeof SA.applyAuto==='function'?SA.applyAuto(lines,costs,CC):SA.apply(lines,l=>SA.costFor(costs,SA.lineVar(l),l[1],CC)))}
 /* العبوات ج/طن صافي لصنف + عبوة — نفس رقم التكاليف (خلطة الصنف المختار لو العبوة فيها، وإلا مقارنة العبوات: كراتين صحيحة لأعلى + الهالك) */
 function pkgHook(costs,CC,SA){const cache={};if(!costs||!CC||!SA)return null;
- return function(v,pk){const key=String(v)+'\u0001'+String(pk);if(key in cache)return cache[key];let out=null;
-  try{const i=SA.pkIdx(costs,pk);if(i>=0&&+costs.pk[i][2]>0&&num(costs.net)>0){const vr=SA.varRow(costs,v);const s=clone(costs);if(vr)s.variety=vr[0];
-   if(vr&&vr[0]===costs.variety&&typeof CC.mixList==='function'){const m=CC.mixList(costs);if(m&&m.some(r=>r.i===i)){const r=CC.calcMix(s);const row=r.mix&&r.mix.rows.find(x=>x.i===i);if(row)out=row.pkgC}}
-   if(out==null){s.pkg=i;s.mix=null;out=CC.calc(s).pkgC}if(!isFinite(out))out=null;
-   if(out!=null&&CC&&typeof CC.coverPerTon==='function'){const cv=CC.coverPerTon(s,costs.pk[i]);if(cv&&cv.perTon)out+=cv.perTon}
+ return function(v,pk,cpp){const key=String(v)+'\u0001'+String(pk)+'\u0001'+(+cpp||0);if(key in cache)return cache[key];let out=null;
+  try{const i=SA.pkIdx(costs,pk);if(i>=0&&+costs.pk[i][2]>0){const vr=SA.varRow(costs,v);const s=clone(costs);if(vr)s.variety=vr[0];
+   /* v2.9.5: صافي الحاوية محسوب (باليتات × كرتون/باليت × وزن) — لو العبوة مالهاش كرتون/باليت في التكاليف ناخد كراتين الباليت من سطر الشحنة نفسه (رقم كتبه هو) */
+   if(!(+s.pk[i][3]>0)&&+cpp>0)s.pk[i][3]=+cpp;
+   const run=CC.calcCost||CC.calcMix;
+   if(vr&&vr[0]===costs.variety&&typeof CC.mixList==='function'){const m=CC.mixList(costs);if(m&&m.some(r=>r.i===i)){const r=run(s);const row=r.mix&&r.mix.rows.find(x=>x.i===i);if(row)out=row.pkgC}}
+   if(out==null){s.pkg=i;s.mix=null;const r=run(s);out=r.netMiss===true?null:r.pkgC}if(!isFinite(out))out=null;
+   if(out!=null&&CC&&typeof CC.coverPerTon==='function'){const cv=CC.coverPerTon(s,s.pk[i]);if(cv&&cv.perTon)out+=cv.perTon}
   }}catch(e){out=null}
   return cache[key]=out}}
+/* v2.9.5: خصم الخام للقرار (BE.useDisc) — نفس CC.discApplied للصوافي: لكل صنف الإجمالي مرة واحدة بنسبة طن الشحنة */
+function discHook(costs,CC,SA){if(!costs||!CC||typeof CC.discApplied!=='function'||!SA)return null;const cache={};
+ return function(items,tons){const bag={},order=[],per=(items||[]).map(()=>0);(items||[]).forEach((it,i)=>{const t=+tons[i]||0;if(!(t>0)||!it)return;const vr=SA.varRow(costs,it.rawVar||it.v);if(!vr)return;const n=vr[0];if(!bag[n]){bag[n]={t:0,ix:[]};order.push(n)}bag[n].t+=t;bag[n].ix.push(i)});
+  let extra=0;const by={};order.forEach(n=>{const key=n+'\u0001'+bag[n].t.toFixed(9);const D=key in cache?cache[key]:(cache[key]=CC.discApplied(costs,n,bag[n].t));if(D&&D.on&&D.applied>0){extra+=D.applied;by[n]=D;bag[n].ix.forEach(i=>per[i]=D.perTonUsed)}});
+  return {extra,per,by}}}
 function supHook(costs,CC){if(!costs)return null;
  return function(){return (costs.sup||[]).reduce((a,x)=>a+(+x[1]||0),0)}}
 /* مرة واحدة (v2.6.0): سطور الصوافي هي اللي بتكسب. لو الصوافي فاضية والقرار كان فيه أصناف بباليتات، نكتبهم في الصوافي.
@@ -59,7 +67,7 @@ function analyze(BE,C,items,n){const p=BE.planBE(C,items,n),share=p.T>0?p.shared
  if(CC&&typeof CC.discApplied==='function'&&C&&C.costs){const bag={};
   rows.forEach(r=>{if(!r.ok||!(r.t>0))return;const it=items[r.i],name=it.rawVar||it.v;if(!bag[name])bag[name]={t:0,rows:[]};bag[name].t+=r.t;bag[name].rows.push(r)});
   let extra=0;Object.keys(bag).forEach(name=>{const D=CC.discApplied(C.costs,name,bag[name].t);if(!D||!D.on||!(D.applied>0))return;const per=D.perTonUsed;bag[name].rows.forEach(r=>{r.cost-=per;r.profitTon+=per;r.profit+=per*r.t;if(r.Rrow!=null)r.Rrow+=per/C.k;r.discPerTon=per;r.disc=D});extra+=D.applied});
-  if(extra){own+=extra;if(p.T>0){p.R=(p.R==null?null:p.R+extra/(C.k*p.T));if(p.profitOwn!=null)p.profitOwn+=extra}}}
+  if(extra){own+=extra;if(p.T>0&&!(p.discExtra>0)){p.R=(p.R==null?null:p.R+extra/(C.k*p.T));if(p.profitOwn!=null)p.profitOwn+=extra}}}
  return {C,items,plan:p,share,T:p.T,R:p.R,rows,own:p.T>0?own:null,delta:p.T>0?own/(C.k*p.T):null,ok:okAll}}
 /* سعر البيع مش مضمون: كل الأسعار بتتحرك مع بعض بمعامل X لوغاريتمي-طبيعي وسيطه 1، و± d ريال على متوسط السعر = مدى 90% */
 const Z90=1.6448536269514722;
@@ -88,4 +96,4 @@ function quick(BE,safi,costs,dec0,its,o){o=o||{};const dec=Object.assign({},dec0
  const vars=gb.map(g=>{const v=verdict(g.prob,g.margin,conf);return Object.assign(g,{verdict:v,oth:find(go,g.k),best:find(gB,g.k),othBest:find(gO,g.k),rConf:g.rAt?g.rAt(conf):null})});
  const tot=nb.reduce((a,b)=>a+b,0),cap=num(dec.cap[base]);
  return {base,oth,conf,d,A:Ab,Ao,Abest,Aobest,ob,oo,vars,pal:tot,cap,boxes:cap>0?Math.ceil(tot/cap-1e-9):null,own:Ab.own,delta:Ab.delta,ownOth:Ao.own,deltaOth:Ao.delta}}
-return {VER,migrate,nameOf,szOf,isRow,rawFor,items,setField,newLine,autoCost,pkgHook,supHook,analyze,group,quick,verdict,Phi,invPhi}});
+return {VER,discHook,migrate,nameOf,szOf,isRow,rawFor,items,setField,newLine,autoCost,pkgHook,supHook,analyze,group,quick,verdict,Phi,invPhi}});

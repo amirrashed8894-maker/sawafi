@@ -13,9 +13,10 @@ const num=x=>{const v=+x;return isFinite(v)?v:0};
 function norm(s){return String(s==null?'':s).replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,'')}
 /* تحميل بيانات التكاليف بنفس طريقة costs-app.js (_ld + نفس التحويلات + ensureCostsCatalog). null = التكاليف عمرها ما اتحفظت على الجهاز. */
 function loadCosts(rawV2,rawOld,CC){let o=null;try{if(rawV2){const p=JSON.parse(rawV2);o=p&&p.S?p.S:p}else if(rawOld)o=JSON.parse(rawOld)}catch(e){o=null}
- if(!o||typeof o!=='object')return null;const d=clone(CC.DEF);
+ /* v2.9.5: جهاز جديد (التكاليف عمرها ما اتحفظت) = الأرقام الأصلية للتكاليف (زي القرار BE.costsFrom(null)) — عشان الصوافي والقرار نفس الرقم من أول مرة */
+ if(!o||typeof o!=='object')o={};const d=clone(CC.DEF);
  for(const k in d){if(o[k]!==undefined&&o[k]!==null&&(Array.isArray(d[k])===Array.isArray(o[k])))d[k]=o[k]}for(const k in o)if(!(k in d))d[k]=o[k];
- if(d.sar==null)d.sar=3.75;if(d.var&&d.var.some(v=>v[0]=='برتقال'))d.var=d.var.flatMap(v=>v[0]=='برتقال'?[['برتقال أبوسرة',v[1]],['برتقال بلدي',v[1]],['برتقال صيفي',v[1]]]:[v]);if(d.variety=='برتقال')d.variety='برتقال أبوسرة';
+ if(d.sar==null)d.sar=3.7567;if(d.var&&d.var.some(v=>v[0]=='برتقال'))d.var=d.var.flatMap(v=>v[0]=='برتقال'?[['برتقال أبوسرة',v[1]],['برتقال بلدي',v[1]],['برتقال صيفي',v[1]]]:[v]);if(d.variety=='برتقال')d.variety='برتقال أبوسرة';
  if(typeof CC.ensureCostsCatalog==='function')CC.ensureCostsCatalog(d);return d}
 /* صف جدول الغسيل للصنف — نفس قاعدة BE.washOf في be-core.js بالظبط (test/safi-autocost.test.js بيطابقهم) */
 function varRow(C,v){const n=norm(v),W=C.var||[];const hit=t=>W.find(w=>norm(w[0]).indexOf(norm(t))>=0);
@@ -27,11 +28,14 @@ function costFor(C,v,pack,CC,opt){if(!C)return {miss:'costs'};if(!String(v||'').
  const vr=varRow(C,v);if(!vr)return {miss:'var'};const name=vr[0],raw=rawOf(C,name);if(raw==null)return {miss:'raw',var:name};
  const i=pkIdx(C,pack);if(i<0||!(+C.pk[i][2]>0))return {miss:'pk',var:name};
  const s=clone(C);s.variety=name;s.raw=raw;
+ /* v2.9.5: صافي الحاوية = باليتات × كرتون/باليت × وزن — لو العبوة مالهاش كرتون/باليت في التكاليف ناخد كراتين الباليت من سطر الصوافي (رقمه هو، مش تخمين) */
+ if(!(+s.pk[i][3]>0)&&opt&&+opt.cpp>0)s.pk[i][3]=+opt.cpp;
  if(typeof CC.smOf==='function'){const x=CC.smOf(s);if(x.over)return {miss:'sm',var:name}}
  let ton=null,src='cmp',baseR=null;
  const run=CC.calcCost||CC.calcMix||CC.calcX||CC.calc;
  if(name===C.variety&&typeof CC.mixList==='function'){const m=CC.mixList(C);if(m&&m.some(r=>r.i===i)){const r=run(s);const row=r.mix&&r.mix.rows.find(x=>x.i===i);if(row){ton=row.ton;src='mix';baseR=r}}}
  if(ton==null){s.pkg=i;s.mix=null;baseR=run(s);ton=baseR.ton}
+ if(baseR&&baseR.netMiss===true)return {miss:'cpp',var:name};
  if(!isFinite(ton)||!(ton>0))return {miss:'calc',var:name};
  const ton0=ton;let disc=null;
  if(CC&&typeof CC.discApplied==='function'){
@@ -45,15 +49,15 @@ function lineKey(l){return norm(lineVar(l))+'|'+String(l&&l[1]||'')}
 function hasCost(l){return l&&l[6]!=null&&l[6]!==''}
 function isAuto(l){return !!(l&&l[8]&&typeof l[8]==='object'&&l[8].a)}
 /* يطبّق التلقائي على كل السطور. get(l) = costFor للسطر. يرجّع true لو حاجة اتغيرت (عشان الحفظ). */
-function apply(lines,get){let ch=false;(lines||[]).forEach(l=>{if(!Array.isArray(l))return;const key=lineKey(l),st=l[8];let info=null;const I=()=>info||(info=get(l)||{miss:'x'});
- if(!st||typeof st!=='object'){l[8]=hasCost(l)?{m:key}:{a:1};ch=true}                       // سطور قديمة: التكلفة المكتوبة باليد تفضل يدوي
- else if(!st.a&&st.m!==key){if(I().ton!=null){l[8]={a:1}}else{l[8]={m:key}}ch=true}        // الصنف/العبوة اتغيروا: التعديل اليدوي كان لصنف تاني
- if(isAuto(l)){const v=I().ton!=null?info.ton:null;if(l[6]!==v){l[6]=v;ch=true}}});
+/* v2.9.5 (أمير t35u «الصوافي تاخد من نفس التكاليف»): كل السطور تلقائي دايمًا — مفيش تكلفة يدوي. لو التلقائي مش متاح التكلفة فاضية والسطر بيقول ناقص إيه في التكاليف. */
+function apply(lines,get){let ch=false;(lines||[]).forEach(l=>{if(!Array.isArray(l))return;
+ if(!isAuto(l)){l[8]={a:1};ch=true}
+ const info=get(l)||{miss:'x'},v=info.ton!=null?info.ton:null;if(l[6]!==v){l[6]=v;ch=true}});
  return ch}
 function tShipOf(lines,C,name){let t=0;(lines||[]).forEach(function(l){if(!Array.isArray(l))return;const vr=varRow(C,lineVar(l));if(!vr||vr[0]!==name)return;const i=pkIdx(C,l[1]);if(i<0||!(+C.pk[i][2]>0))return;t+=((+l[4]||0)*(+l[5]||0)*(+C.pk[i][2]))/1000});return t}
 function applyAuto(lines,C,CC){if(!C||!CC)return false;const cache={};
- const get=l=>{const vr=varRow(C,lineVar(l)),name=vr?vr[0]:null;if(name&&!(name in cache))cache[name]=tShipOf(lines,C,name);return costFor(C,lineVar(l),l[1],CC,{tShip:name?cache[name]:0})};
+ const get=l=>{const vr=varRow(C,lineVar(l)),name=vr?vr[0]:null;if(name&&!(name in cache))cache[name]=tShipOf(lines,C,name);return costFor(C,lineVar(l),l[1],CC,{tShip:name?cache[name]:0,cpp:+l[5]||0})};
  return apply(lines,get)}
-function setManual(l){l[8]={m:lineKey(l)}}
+function setManual(l){l[8]={a:1}}   // v2.9.5: مفيش يدوي
 function setAuto(l){l[8]={a:1}}
-return {VER:'2.9.4',norm,loadCosts,varRow,pkIdx,rawOf,costFor,lineVar,lineKey,apply,tShipOf,applyAuto,setManual,setAuto,isAuto}});
+return {VER:'2.9.5',norm,loadCosts,varRow,pkIdx,rawOf,costFor,lineVar,lineKey,apply,tShipOf,applyAuto,setManual,setAuto,isAuto}});

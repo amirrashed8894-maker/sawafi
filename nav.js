@@ -20,11 +20,11 @@
  ls.setItem('fx.v1',JSON.stringify({v:canon,safi:sp?canon:freshSafi,costs:cp?canon:freshCosts,t:now}))}catch(e){}})();
 })();
 (function(){'use strict';
-const P=[['./','القرار','home'],['safi.html','الصوافي','safi'],['costs.html','التكاليف','costs']];
+const P=[['./','القرار','home'],['safi.html','الصوافي','safi'],['costs.html','التكاليف','costs'],['reports.html','التقارير','reports']];   // v2.9.5: + التقارير المحفوظة
 const path=location.pathname.split('/').pop()||'index.html';
-const cur=/safi\.html$/.test(path)?'safi':/costs\.html$/.test(path)?'costs':'home';
+const cur=/safi\.html$/.test(path)?'safi':/costs\.html$/.test(path)?'costs':/reports\.html$/.test(path)?'reports':'home';
 const css='.appnav{position:sticky;top:0;z-index:10;display:flex;gap:6px;padding:8px 10px calc(8px);margin:-4px -4px 12px;background:#111;border-radius:0 0 14px 14px;padding-top:max(8px,env(safe-area-inset-top))}'+
- '.appnav a{flex:1;text-align:center;color:#ddd;text-decoration:none;font-weight:800;font-size:15px;padding:9px 4px;border-radius:10px;-webkit-tap-highlight-color:transparent}'+
+ '.appnav a{flex:1;text-align:center;color:#ddd;text-decoration:none;font-weight:800;font-size:15px;padding:9px 2px;white-space:nowrap;border-radius:10px;-webkit-tap-highlight-color:transparent}'+
  '.appnav a.on{background:#fff;color:#111}.appnav a:active{opacity:.7}@media print{.appnav{display:none!important}}';
 function mount(){if(document.querySelector('.appnav'))return;const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
  const n=document.createElement('nav');n.className='appnav';n.setAttribute('aria-label','الأقسام');

@@ -52,7 +52,11 @@ async function seed(pg,extra){await pg.goto(URL+'manifest.webmanifest');await pg
  assert.strictEqual(num(await pg.inputValue(cppSel)),80,'جامبو 80');
  await pg.fill(cppSel,'100');await pg.locator(cppSel).blur();await pg.waitForTimeout(150);
  const tJ2=num(await pg.textContent('#sum .egp'));
- assert.ok(Math.abs((tJ2-tJoff)-84/(100*15/1000))<0.05,'تعديل صندوق/باليت 100 → 56 '+tJ2);
+ /* v2.9.5: صندوق/باليت بيغيّر صافي الحاوية كمان (21 × 100 × 15 = 31.5 طن) — الغطاء 84/1.5 = 56 ج/طن، والرقم = المحرك بالظبط */
+ {const X=JSON.parse(JSON.stringify(Jb));X.pk[ij][3]=100;const rX=E.calcDisc(X),rOff=E.calcDisc(Object.assign(JSON.parse(JSON.stringify(X)),{cover:{on:false}}));
+  assert.strictEqual(rX.net,31500);assert.ok(Math.abs(rX.cover.used-56)<1e-9,'غطاء 56');assert.ok(Math.abs(rX.ton-rOff.ton-56)<1e-9);
+  assert.ok(Math.abs(tJ2-rX.ton)<0.006,'تعديل صندوق/باليت 100 → '+tJ2+' vs '+rX.ton);
+  assert.match(await pg.textContent('#netAuto'),/31,500 كجم/)}
 
  const P8=JSON.parse(JSON.stringify(CDEF));const i8=P8.pk.findIndex(p=>p[0]==='صندوق بلاستيك 8 ك');P8.pkg=i8;P8.cover={price:42,n:2};
  await seed(pg,P8);await pg.goto(URL+'costs.html');await pg.waitForSelector('#sum .egp');

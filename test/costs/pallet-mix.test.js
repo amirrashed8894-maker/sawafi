@@ -55,11 +55,13 @@ t('وزن الـ DEF 7 كجم: 10×154×7 + 11×140×7',()=>{
   close(m[0].net+m[1].net,21560,1e-9); /* 21.56 طن من 24 */
 });
 
-t('خلطة 12+12 طن (pal=0) تفضل بالطن حتى بعد ما cpp يتملى — زي حالة الـ PDF',()=>{
+t('v2.9.5: خلطة محفوظة بالطن من غير باليتات (pal=0) = صافيها صفر ومطلوب عدد الباليتات (مفيش تخمين ولا 24 طن)',()=>{
   const s=J(E.DEF);E.ensureCostsCatalog(s);
   s.mix=[{i:0,pal:0,net:12000},{i:1,pal:0,net:12000}];
   const m=E.mixList(s);
-  assert.strictEqual(m[0].net,12000);assert.strictEqual(m[1].net,12000);
+  assert.strictEqual(m[0].net,0);assert.strictEqual(m[1].net,0);
+  const ni=E.netInfo(s);assert.strictEqual(ni.net,0);assert.strictEqual(ni.ok,false);assert.strictEqual(E.calcCost(s).netMiss,true);
+  s.mix[0].pal=11;s.mix[1].pal=10;const n2=E.netInfo(s);assert.strictEqual(n2.net,11*154*7+10*140*7);assert.strictEqual(n2.ok,true);assert.strictEqual(E.calcCost(s).net,n2.net);
 });
 
 t('palNetKg وعدد الكرتون: 154×7=1078، 140×7=980، 154×7.5=1155',()=>{

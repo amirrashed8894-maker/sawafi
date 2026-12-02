@@ -25,12 +25,12 @@ const num=s=>parseFloat(String(s).replace(/[^\d.\-]/g,''));
  /* رجوع لمبلغ إجمالي: الغلط يتشال والرقم يرجع زي الأول */
  await pg.click('[data-disctyp="tot"]');await pg.waitForTimeout(200);
  assert.doesNotMatch(await pg.textContent('#sum'),/النسبة لازم/);assert.strictEqual(num(await pg.textContent('#sum .egp')),withDisc);
- /* نسبة 150 مكتوبة ← غلط، 10 ← تمام: 6 طن × 11.75 × 10% = 7,050 ÷ 24 = 293.75 ج/طن */
+ /* نسبة 150 مكتوبة ← غلط، 10 ← تمام: 6 طن × 11.75 × 10% = 7,050 ÷ 22.638 (الصافي المحسوب v2.9.5) = 311.42 ج/طن */
  await pg.click('[data-disctyp="pct"]');await pg.waitForTimeout(150);
  const v=pg.locator('input[data-disc="val"]');await v.fill('150');await v.blur();await pg.waitForTimeout(200);
  assert.match(await pg.textContent('#sum'),/النسبة لازم تكون 100% أو أقل/,bt.name()+' 150%');
  await v.fill('10');await v.blur();await pg.waitForTimeout(200);
- const noDisc=withDisc+2500;assert.ok(Math.abs(num(await pg.textContent('#sum .egp'))-(noDisc-293.75))<0.011,bt.name()+' 10% → '+(noDisc-293.75));
+ const T=22.638,noDisc=withDisc+60000/T;assert.ok(Math.abs(num(await pg.textContent('#sum .egp'))-(noDisc-7050/T))<0.011,bt.name()+' 10% → '+(noDisc-7050/T));
  /* قيمة ج/كجم: 10 أقل من الخام 11.75 = من غير تنبيه؛ 15 أكبر = تنبيه والحساب شغال */
  await pg.click('[data-disctyp="kg"]');await pg.waitForTimeout(150);assert.doesNotMatch(await pg.textContent('#discLive'),/أكبر من سعر الخام/);
  await v.fill('15');await v.blur();await pg.waitForTimeout(200);assert.match(await pg.textContent('#discLive'),/أكبر من سعر الخام/,bt.name()+' تنبيه 15 > 11.75');assert.notStrictEqual((await pg.textContent('#sum .egp')).trim(),'—');

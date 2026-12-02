@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>التقارير المحفوظة — الصوافي والتكاليف</title>
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="التقارير">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<style>
+.rp-save{display:grid;grid-template-columns:1fr;gap:8px}.rp-save input,.rp-q{font:inherit;font-size:16px;border:1.5px solid #cfcfcf;border-radius:12px;padding:10px 12px;width:100%;box-sizing:border-box}
+.rp-save .row{display:flex;gap:8px}.rp-save .row .btn{flex:1}
+.rp-cur{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--ink2)}
+.rp-cur b{color:var(--ink)}
+.rp-item{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:#fff}
+.rp-item.active{border:2px solid var(--ink)}
+.rp-h{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.rp-h b{font-size:17px}.rp-h small{color:var(--mut);font-size:12.5px;white-space:nowrap}
+.rp-k{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.rp-k div{background:var(--soft);border-radius:10px;padding:6px;text-align:center}.rp-k span{display:block;font-size:11.5px;color:var(--mut)}.rp-k b{font-size:15px}
+.rp-k b.neg{color:#b91c1c}.rp-k b.pos{color:#166534}
+.rp-b{display:flex;flex-wrap:wrap;gap:6px}.rp-b .btn{font-size:14px;padding:8px 10px;flex:1 1 auto}
+.rp-d{margin-top:8px;font-size:14px}.rp-d table{width:100%;border-collapse:collapse}.rp-d td{border-bottom:1px solid var(--line);padding:5px 4px}.rp-d td.v{text-align:left;direction:ltr;font-weight:700;white-space:nowrap}
+.rp-d .g td{font-weight:800;color:var(--mut);padding-top:10px}
+.rp-note{font-size:13px;color:var(--mut)}.rp-empty{color:var(--mut);text-align:center;padding:18px 0}
+.rp-io{display:flex;gap:8px}.rp-io .btn{flex:1}
+.rp-msg{background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:8px 12px;font-size:14px;margin-bottom:10px}.rp-msg.err{background:#fef2f2;border-color:#fecaca}
+.rp-ed{display:grid;gap:6px;margin-top:8px}.rp-ed input,.rp-ed textarea{font:inherit;font-size:15px;border:1.5px solid #cfcfcf;border-radius:10px;padding:8px}
+</style>
+</head>
+<body>
+<div id="app">
+ <header class="top">
+  <div class="brand"><h1>التقارير المحفوظة</h1><span class="sub">احفظ الحسبة باسم، وارجعلها في أي وقت تعدّل عليها أو تاخد بيها قرار</span></div>
+  <div class="tr"><span id="cnt" class="net"></span></div>
+ </header>
+ <div id="msg"></div>
+ <section class="card">
+  <h2>احفظ الحسبة الحالية <small>التكاليف + الصوافي + القرار مع بعض</small></h2>
+  <div class="rp-cur" id="cur"></div>
+  <div class="rp-save" style="margin-top:10px">
+   <input id="nm" placeholder="اسم التقرير (مثال: أبوسرة 21 باليت — خام 11.1)" autocomplete="off">
+   <input id="nt" placeholder="ملاحظة (اختياري)" autocomplete="off">
+   <div class="row"><button class="btn pri" id="bSave" type="button">💾 احفظ كتقرير جديد</button><button class="btn" id="bUpd" type="button" hidden>↻ حدّث التقرير المفتوح</button></div>
+  </div>
+ </section>
+ <section class="card">
+  <h2>التقارير <small id="cnt2"></small></h2>
+  <input class="rp-q" id="q" type="search" placeholder="دوّر بالاسم أو الصنف أو الملاحظة…" autocomplete="off">
+  <div id="list" style="margin-top:10px"></div>
+ </section>
+ <section class="card">
+  <h2>نقل التقارير <small>ملف JSON</small></h2>
+  <div class="rp-io"><button class="btn" id="bExp" type="button">⬇ تصدير كل التقارير</button><button class="btn" id="bImp" type="button">⬆ استيراد ملف</button></div>
+  <input type="file" id="fImp" accept=".json,application/json" hidden>
+  <div class="hint rp-note" style="margin-top:8px">التقارير متخزّنة على الجهاز ده بس (المتصفح ده). علشان تنقلها لجهاز تاني أو تاخد نسخة احتياطية: «تصدير» وبعدين «استيراد» على الجهاز التاني. مسح بيانات المتصفح بيمسحها.</div>
+ </section>
+ <p class="foot rp-note">التقارير المحفوظة <span id="ver"></span></p>
+</div>
+<script src="nav.js?v=295"></script>
+<script src="safi-fresh.js?v=295"></script>
+<script src="exp-migrate.js?v=201"></script>
+<script src="ship-cont.js?v=280"></script>
+<script src="be-core.js?v=295"></script>
+<script src="be-two.js?v=295"></script>
+<script src="costs-calc.js?v=295"></script>
+<script src="safi-autocost.js?v=295"></script>
+<script src="be-ship.js?v=295"></script>
+<script src="reports.js?v=295"></script>
+<script>
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=295').then(function(r){r.update&&r.update().catch(function(){})}).catch(function(){})})}
+</script>
+</body>
+</html>

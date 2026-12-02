@@ -15,3 +15,4 @@ def build(src,out,css):
 build('index.src.html','index.html','style.css')
 build('safi.src.html','safi.html','style.css')
 build('costs.src.html','costs.html','costs.css')
+build('reports.src.html','reports.html','style.css')

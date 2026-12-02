@@ -258,3 +258,8 @@ body.invalid #bReport,body.invalid #bShare,body.invalid #bPrint{opacity:.45}
 .xon.on{background:#111;color:#fff;border-color:#111}
 .expN{margin-top:8px;line-height:1.7}
 .xn{display:block;font-size:12px;color:var(--ink2,#64748b);font-weight:400}
+/* v2.9.5: الوزن وتكلفة الطن في الصوافي من التكاليف (للقراءة بس) */
+.wro{display:flex;align-items:center;justify-content:flex-end;direction:ltr;padding:0 10px;min-height:40px;background:var(--soft);border-radius:10px;color:var(--ink2);font-weight:700}
+.wro.miss{direction:rtl;justify-content:center;color:#b45309;font-size:13px;text-decoration:none;font-weight:700}
+input.ro{background:var(--soft);color:var(--ink2)}
+.acb .lnk{font-weight:700}

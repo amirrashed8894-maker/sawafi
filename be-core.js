@@ -10,17 +10,21 @@ const SC=typeof SHIPC!=='undefined'?SHIPC:(typeof require==='function'?(()=>{try
 const MODES=['حاوية','براد'];            // الحاوية الأساسي، البراد فرعي
 const KEYS={safi:'safiNetback.v2',safiM:'safiNetback.v2.mirror',costs:'citrusCosts.v2',costsOld:'citrusCosts',dec:'decision.v1',decM:'decision.v1.mirror'};
 /* نسخة من DEF برنامج تكاليف الموالح v2.0.4 (القيم اللي أكدها صاحب البرنامج) — الاختبار بيتأكد إنها زي costs-core.js بالظبط */
-const COSTS_DEF={net:24000,usd:52,raw:10,cullP:8,loss:0.035,cull:0.15,pw:0.005,pkg:0,variety:'برتقال أبوسرة تلوين',date:'2026-10-11',sar:3.75,
+const COSTS_DEF={net:22638,usd:52,raw:10,cullP:8,loss:0.035,cull:0.15,pw:0.005,pkg:0,variety:'برتقال أبوسرة تلوين',date:'2026-10-11',sar:3.7567,nC:1,pal1:21,
 pk:[['كرتون مقفول 7 ك',23,7],['كرتون أوبن توب 7 ك',32,7],['كرتون مقفول 14 ك',56,14],['كرتون مقفول 15 ك',61,15],['صندوق بلاستيك جامبو 15 ك',18,15],['صندوق بلاستيك 8 ك',13.5,7.5]],
 sup:[['باليت',520],['مناديل وبصمة',170],['كود',300],['شنمبر',85],['فحص وعينة وتخليص',293],['زوايا',100],['ستيكر فحص',30],['كمسيونجي',0],['أخرى',0]],
 var:[['برتقال أبوسرة تلوين',2500],['برتقال بلدي',1800],['برتقال صيفي',1800],['ليمون',1800],['يوسفي',1800],['جريب فروت',1800]]};
 /* إعدادات القرار — أرقام أمير (23/11/2026): نولون الحاوية 2,800$، الحاوية 21 باليت، الدولار 53.5 ج، من غير مصاريف إضافية */
-const DEC_DEF={v:1,base:'حاوية',cap:{'حاوية':21,'براد':23},rawToday:null,
+const DEC_DEF={v:1,base:'حاوية',cmpOth:false,cap:{'حاوية':21,'براد':23},rawToday:null,
  items:[{v:'أبو سرة',sz:'',pk:'كرتون أوبن توب 7 ك',cpp:140,p:22,pal:13,max:'',share:''},
         {v:'أبو سرة',sz:'',pk:'كرتون مقفول 7 ك',cpp:154,p:18,pal:8,max:'',share:''}]};
 const ASSUME={fC:2800,egp:53.5};
 /* v2.6.0: تكلفة العبوات ج/طن من كود التكاليف نفسه (BESHIP.pkgHook) لو متوصّل — فتكلفة الطن هنا = التكاليف = الصوافي لنفس الصنف والعبوة */
-let PKG=null,SUP=null;function usePkg(fn){PKG=typeof fn==='function'?fn:null}
+let PKG=null,SUP=null,DISC=null;function usePkg(fn){PKG=typeof fn==='function'?fn:null}
+/* v2.9.5 (أمير t35u «احسب بالخصم ان وجد»): خصم الخام من التكاليف جوه planBE نفسها — فالكارت الكبير و①② والسريع والصوافي والتقرير رقم واحد.
+   DISC(items, tons) → {extra: إجمالي الخصم المطبّق ج، per: ج/طن لكل سطر} (BESHIP.discHook = CC.discApplied بالظبط). */
+function useDisc(fn){DISC=typeof fn==='function'?fn:null}
+function discFor(items,tons){if(!DISC)return null;try{const d=DISC(items,tons);return d&&isFinite(+d.extra)?d:null}catch(e){return null}}
 function useSup(fn){SUP=typeof fn==='function'?fn:null}
 const num=x=>{const v=+x;return isFinite(v)?v:0};
 const isSet=x=>x!==''&&x!=null&&isFinite(+x);
@@ -29,13 +33,14 @@ function norm(s){return String(s==null?'':s).replace(/[أإآ]/g,'ا').replace(/
 function unwrap(raw){if(!raw)return null;try{const p=typeof raw==='string'?JSON.parse(raw):raw;const o=p&&p.S?p.S:p;return o&&typeof o==='object'?{S:o,t:p&&p.t||0}:null}catch(e){return null}}
 /* تحميل التكاليف بنفس طريقة costs-app.js (_ld + نفس التحويلات) */
 function costsFrom(o){const d=clone(COSTS_DEF);if(o&&typeof o==='object'){for(const k in d)if(o[k]!==undefined&&o[k]!==null&&Array.isArray(d[k])===Array.isArray(o[k]))d[k]=o[k];for(const k in o)if(!(k in d))d[k]=o[k]}
- if(d.sar==null)d.sar=3.75;if(d.var&&d.var.some(v=>v[0]=='برتقال'))d.var=d.var.flatMap(v=>v[0]=='برتقال'?[['برتقال أبوسرة',v[1]],['برتقال بلدي',v[1]],['برتقال صيفي',v[1]]]:[v]);return d}
+ if(d.sar==null)d.sar=3.7567;if(d.var&&d.var.some(v=>v[0]=='برتقال'))d.var=d.var.flatMap(v=>v[0]=='برتقال'?[['برتقال أبوسرة',v[1]],['برتقال بلدي',v[1]],['برتقال صيفي',v[1]]]:[v]);return d}
 function decFrom(o){const d=clone(DEC_DEF);if(o&&typeof o==='object'){for(const k in d)if(o[k]!==undefined&&o[k]!==null&&Array.isArray(d[k])===Array.isArray(o[k]))d[k]=o[k];d.cap=Object.assign({},DEC_DEF.cap,o.cap||{})}return d}
 function washOf(C,v){const n=norm(v),W=C.var||[];const hit=t=>W.find(w=>norm(w[0]).indexOf(norm(t))>=0);
  let w=W.find(x=>norm(x[0])===n)||(/سره/.test(n)?hit('ابوسره'):/صيفي/.test(n)?hit('صيفي'):/بلدي/.test(n)?hit('بلدي'):/ليمون/.test(n)?hit('ليمون'):/جريب/.test(n)?hit('جريب'):/(يوسفي|افندي|كلمنتين|فريمونت|موركيت)/.test(n)?hit('يوسفي'):null)||W.find(x=>n&&norm(x[0]).indexOf(n)>=0);
  return w?num(w[1]):null}
 function pkRow(C,name){return (C.pk||[]).find(x=>x[0]===name)||(C.pk||[]).find(x=>norm(x[0])===norm(name))||null}
-function pkW(safi,costs,name){const p=(safi.pk||[]).find(x=>x[0]===name);if(p&&+p[1]>0)return +p[1];const c=pkRow(costs,name);if(c&&+c[2]>0)return +c[2];const m=String(name||'').match(/(\d+(?:\.\d+)?)\s*ك/);return m?+m[1]:0}
+/* v2.9.5 (أمير t35u): الوزن الصافي للعبوة من التكاليف بس (المرجع الوحيد) — مفيش وزن من الصوافي ولا تخمين من الاسم؛ لو مش متسجل = 0 والسطر بيطلب الوزن */
+function pkW(safi,costs,name){const c=pkRow(costs,name);return c&&+c[2]>0?+c[2]:0}
 /* محلي سوبرماركت (فرزة مقاسات 100-113) v2.2.0 — مخرج مستقل نسبته من الفاكهة بعد الهالك؛ k = 1000 ÷ ((1−هالك)×(1−فرزة−سوبرماركت))، والخصم = الفرزة بسعرها + السوبرماركت بصافي بيعه بعد الصندوق. نسخة حرفية من costs-core.js (test/sm.test.js بيتأكد إنها نفس الكود ونفس النتيجة) */
 const SM_DEF={p:0,price:12,basis:'kg',box:0,oth:0,sizes:'100-113',bx:[['صندوق جامبو 15 كجم',18,15,0.65],['صندوق بلاستيك 8 كجم',13.5,7.5,0.8]]};
 function smState(s){const d=JSON.parse(JSON.stringify(SM_DEF)),o=s&&s.sm;
@@ -63,34 +68,36 @@ function ctx(safi,costs,dec,mode,over){over=over||{};const u=num(over.sar!=null?
  const sup=(costs.sup||[]).reduce((a,x)=>a+num(x[1]),0);
  return {safi,costs,dec,mode,u,E,comm,expSar,frSar,sharedSar:expSar+frSar,sharedE:u?(expSar+frSar)/u*E:0,expPer:sp.per,expOnce:sp.once,perE:u?(sp.per+frSar)/u*E:0,onceE:u?sp.once/u*E:0,loss,cull,k,credit,cullCredit,smCredit,smGain,sm,sup,pw:num(costs.pw),cap:num(dec.cap[mode]),
   pAdd:num(over.pAdd||0),noClient:!c,frMissing:frSar===0}}
-function item(C,it){const w=pkW(C.safi,C.costs,it.pk),cpp=num(it.cpp),p=num(it.p)+C.pAdd,pr=pkRow(C.costs,it.pk),pk=pr?num(pr[1]):null,wash=washOf(C.costs,it.v),hk=PKG?PKG(it.v,it.pk):null;
+function item(C,it){const w=pkW(C.safi,C.costs,it.pk),cpp=num(it.cpp),p=num(it.p)+C.pAdd,pr=pkRow(C.costs,it.pk),pk=pr?num(pr[1]):null,wash=washOf(C.costs,it.v),hk=PKG?PKG(it.v,it.pk,it.cpp):null;
  const ok=w>0&&cpp>0&&C.u>0;const tPal=ok?cpp*w/1000:0;
  const rev=ok?p*(1-C.comm)*(1000/w)/C.u*C.E:0;            // ج لكل طن صافي بعد العمولة
  const pkg=!ok?0:hk!=null?hk:(1000/w)*(1+C.pw)*(pk||0);   // عبوات ج/طن (من التكاليف لو متوصّل، وإلا من غير التقريب لأعلى)
  const sup=SUP?SUP(it.v,it.pk):C.sup;
  const a=rev-pkg-sup-(wash||0)+C.credit;                // المتاح للخام والمصروفات المشتركة ج/طن
- return {w,cpp,p,tPal,rev,pkg,wash,sup:sup,credit:C.credit,a,ok,missPk:pk==null&&hk==null,missWash:wash==null}}
+ return {w,cpp,p,tPal,rev,pkg,wash,sup:sup,credit:C.credit,a,ok,missPk:pk==null&&hk==null,missW:!(w>0),missWash:wash==null}}
 const rawOfIt=(it,costs)=>isSet(it&&it.raw)?+it.raw:num(costs&&costs.raw);  // v2.6.0: خام الصنف نفسه لو متحدد (وإلا خام النهارده)
 /* v2.8.0: عدد الحاويات = ceil(باليتات الخطة ÷ السعة)، والنولون + المصروفات (لكل حاوية) × العدد + الثابت مرة واحدة */
 function contOf(C,pal){return SC?SC.contN(pal,C.cap):1}
 function sharedFor(C,nC){return nC===1||C.perE==null?C.sharedE*nC:C.onceE+nC*C.perE}   // حاوية واحدة = نفس رقم v2.7.0 بالظبط
 function planBE(C,items,n){let T=0,A=0,Q=0,sales=0,P=0;const rows=items.map((it,i)=>{const x=item(C,it),pal=num(n[i]),t=pal*x.tPal;T+=t;A+=t*x.a;Q+=pal*x.cpp;sales+=pal*x.cpp*x.p;P+=pal;return Object.assign(x,{pal,t})});
  const nC=contOf(C,P),sh=sharedFor(C,nC);
+ const dd=T>0?discFor(items,rows.map(x=>x.t)):null,ext=dd&&dd.extra>0?dd.extra:0;A+=ext;   // الخصم مرة واحدة للشحنة
  const R=T>0?(A-sh)/(C.k*T):null;
  let KR=0;rows.forEach((x,i)=>{KR+=x.t*rawOfIt(items[i],C.costs)});
- return {R,Rton:R==null?null:R*1000,T,Q,sales,rows,pal:P,nC,shared:sh,sharedSar:nC===1||C.expOnce==null?C.sharedSar*nC:C.expOnce+nC*(C.expPer+C.frSar),sharedTon:T>0?sh/T:null,profitAt:raw=>T>0?(A-sh)-raw*C.k*T:null,profitOwn:T>0?(A-sh)-C.k*KR:null}}
+ return {R,Rton:R==null?null:R*1000,T,Q,sales,rows,pal:P,nC,shared:sh,sharedSar:nC===1||C.expOnce==null?C.sharedSar*nC:C.expOnce+nC*(C.expPer+C.frSar),sharedTon:T>0?sh/T:null,profitAt:raw=>T>0?(A-sh)-raw*C.k*T:null,profitOwn:T>0?(A-sh)-C.k*KR:null,disc:dd,discExtra:ext}}
 function itemBE(C,it){return planBE(C,[it],[C.cap])}
+function discTon(it,T){const d=T>0?discFor([it],[T]):null;return d&&d.extra>0?d.extra/T:0}   // ج/طن خصم لو الصنف مالي الشحنة (T طن)
 function priceForRaw(C,it,raw){const x=item(C,Object.assign({},it,{p:0}));if(!x.ok)return null;const T=C.cap*x.tPal;if(!(T>0))return null;
- return (raw*C.k+C.sharedE/T-x.a)/((1-C.comm)*(1000/x.w)/C.u*C.E)}
+ return (raw*C.k+C.sharedE/T-x.a-discTon(it,T))/((1-C.comm)*(1000/x.w)/C.u*C.E)}
 /* خطة الباليتات لوسيلة النقل: الأساسي زي ما هو، والتاني نفس نسب الأصناف على سعته */
 function planN(dec,mode){const n=(dec.items||[]).map(it=>num(it.pal));if(mode===dec.base)return n;const tot=n.reduce((a,b)=>a+b,0),cap=num(dec.cap[mode]);return tot?n.map(v=>v*cap/tot):n}
 /* ③ التكاليف وسيناريوهات سعر البيع لصنف/عبوة: كل ريال فوق وتحت سعر الكرتونة الحالي لحد span ريال (الصنف مالي الشحنة، نفس itemBE و priceForRaw).
    لكل سطر: سعر البيع، سعر الخام للتعادل ج/كجم، الربح/الخسارة على خام النهارده للطن وللشحنة. */
 function scenario(safi,costs,dec,mode,i,over,span){span=span==null?7:span;const C=ctx(safi,costs,dec,mode,over),it=(dec.items||[])[i];if(!it)return null;
  const raw=rawOfIt(it,costs),x=item(C,it),p0=num(it.p);const base={ok:false,m:mode,i,v:it.v||'',sz:it.sz||'',pk:it.pk||'',p:p0,raw,span};if(!x.ok||!(C.cap>0))return base;
- const T=C.cap*x.tPal,egy=raw*C.k-C.credit+x.pkg+C.sup+(x.wash||0),share=T>0?C.sharedE/T:0;
+ const T=C.cap*x.tPal,dT=discTon(it,T),egy=raw*C.k-C.credit+x.pkg+(x.sup!=null?x.sup:C.sup)+(x.wash||0)-dT,share=T>0?C.sharedE/T:0;
  const rows=[];for(let d=-span;d<=span;d++){const p=p0+d;if(!(p>0))continue;const q=planBE(C,[Object.assign({},it,{p})],[C.cap]);const pr=q.profitAt(raw);rows.push({d,p,R:q.R,perTon:T>0?pr/T:null,perShip:pr})}
- return Object.assign(base,{ok:true,k:C.k,rawTon:raw*C.k,credit:C.credit,cullCredit:C.cullCredit,smCredit:C.smCredit,smGain:C.smGain,sm:C.sm,pkg:x.pkg,sup:C.sup,wash:x.wash||0,egy,share,expSar:C.expSar,frSar:C.frSar,comm:C.comm,
+ return Object.assign(base,{ok:true,disc:dT,k:C.k,rawTon:raw*C.k,credit:C.credit,cullCredit:C.cullCredit,smCredit:C.smCredit,smGain:C.smGain,sm:C.sm,pkg:x.pkg,sup:C.sup,wash:x.wash||0,egy,share,expSar:C.expSar,frSar:C.frSar,comm:C.comm,
   total:egy+share,rev:x.rev,T,cap:C.cap,cartons:C.cap*x.cpp,minP:priceForRaw(C,it,raw),rows})}
 /* القرار في الاتجاهين (حساب واحد لكل الصفحات والتقرير):
    ① أقل سعر بيع للكرتونة بالريال لكل صنف/عبوة على سعر الخام النهارده (الصنف مالي الشحنة، نفس priceForRaw)
@@ -119,7 +126,7 @@ function optimize(C,items){const X=items.map(it=>item(C,it));const idx=X.map((x,
  idx.forEach((i,j)=>{if(isSet(items[i].max)){const r=idx.map(()=>0);r[j]=1;A.push(r);b.push(Math.max(0,+items[i].max))}});
  const groups={};idx.forEach((i,j)=>{const it=items[i];if(isSet(it.share)){const g=norm(it.v)+'|'+String(it.sz||'');(groups[g]=groups[g]||{s:+it.share/100,js:[]}).js.push(j)}});
  Object.values(groups).forEach(g=>{A.push(idx.map((i,j)=>X[i].tPal*((g.js.indexOf(j)>=0?1:0)-g.s)));b.push(0)});
- let lam=0,x=null;const tP=idx.map(i=>X[i].tPal),aa=idx.map(i=>X[i].a);
+ let lam=0,x=null;const tP=idx.map(i=>X[i].tPal),aa=idx.map(i=>X[i].a+discTon(items[i],C.cap*X[i].tPal));   // الخصم ج/طن تقريبي للتوزيع، والرقم النهائي Rint من planBE بالظبط
  for(let it=0;it<60;it++){const cc=idx.map((i,j)=>tP[j]*(aa[j]-C.k*lam));const M=2*Math.max(1,...cc.map(Math.abs))+1;
   const res=simplex(cc.map(v=>v+M),A,b);if(res.status!=='ok')return {status:res.status};x=res.x;
   const T=x.reduce((s,v,j)=>s+v*tP[j],0);if(!(T>0))return {status:'empty'};
@@ -138,4 +145,4 @@ function sensitivity(safi,costs,dec,mode,items,n){const C0=ctx(safi,costs,dec,mo
 function parseCostsImport(txt){const s=String(txt||'').trim();const m=s.match(/COSTS1:([A-Za-z0-9+/=_-]+)/);let o=null;
  try{if(m){const b=m[1].replace(/-/g,'+').replace(/_/g,'/');const bin=typeof atob==='function'?atob(b):Buffer.from(b,'base64').toString('binary');o=JSON.parse(new TextDecoder().decode(Uint8Array.from(bin,ch=>ch.charCodeAt(0))))}else o=JSON.parse(s)}catch(e){return null}
  if(o&&o.app&&o.app!=='citrus-costs')return null;if(o&&o.S)o=o.S;if(!o||typeof o!=='object'||!Array.isArray(o.pk)||!Array.isArray(o.sup))return null;return costsFrom(o)}
-return {VER:'2.9.4',usePkg,useSup,contOf,sharedFor,rawOfIt,SM_DEF,smState,smOf,MODES,KEYS,COSTS_DEF,DEC_DEF,ASSUME,unwrap,costsFrom,decFrom,ctx,item,planBE,itemBE,priceForRaw,planN,twoWay,scenario,simplex,optimize,sensitivity,washOf,pkW,parseCostsImport,norm}});
+return {VER:'2.9.5',usePkg,useSup,useDisc,discFor,contOf,sharedFor,rawOfIt,SM_DEF,smState,smOf,MODES,KEYS,COSTS_DEF,DEC_DEF,ASSUME,unwrap,costsFrom,decFrom,ctx,item,planBE,itemBE,priceForRaw,planN,twoWay,scenario,simplex,optimize,sensitivity,washOf,pkW,parseCostsImport,norm}});

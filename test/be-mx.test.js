@@ -54,6 +54,8 @@ t('كل الأصناف × العبوات: سعر البيع من الصوافي 
 t('لقطة أمير: الحاوية — أبو سرة أوبن توب 7 ك = 14.97 ج/كجم، إجمالي التكلفة على 11.75 = 34,950 ج/طن',()=>{
  const safi=J(SF.PINNED);safi.egp=53.5;safi.sar=3.7567;safi.fC=2800;safi.client='فاكهة الصيف';safi.exp=[['تخليص ونقل من الميناء',0,6500],['دخولية',0,2000],['أخرى',0,500]];safi.pk=[['كرتون أوبن توب 7 ك',7.5,140]];
  const costs=BE.costsFrom(null);costs.raw=11.75;costs.loss=0.005;costs.cull=0.25;costs.cullP=5;costs.pw=0.005;costs.var=[['برتقال أبوسرة تلوين',2500]];costs.sup=[['كله',1477]];
+ /* v2.9.5: وزن العبوة من التكاليف بس — اللقطة كانت بوزن 7.5 ك، فبيتكتب في التكاليف (المرجع) */
+ costs.pk.forEach(p=>{if(p[0]==='كرتون أوبن توب 7 ك')p[2]=7.5});
  const dec=BE.decFrom(null);dec.cap['حاوية']=21;const it={v:'أبو سرة',sz:'',pk:'كرتون أوبن توب 7 ك',cpp:140,p:22};const C=BE.ctx(safi,costs,dec,'حاوية'),L=M.lin(BE,C,it);const sc=BE.scenario(safi,costs,dec,'حاوية',0,{},7);
  dec.items=[it];const s2=BE.scenario(safi,costs,dec,'حاوية',0,{},7);
  assert.strictEqual(L.k.toFixed(1),'1340.0');assert.strictEqual(Math.round(L.credit),1667);assert.strictEqual(Math.round(L.pkg+L.sup+L.wash),8265);assert.strictEqual(L.T.toFixed(2),'22.05');assert.strictEqual(Math.round(L.share),12606);

@@ -38,7 +38,7 @@ t('حالات حدية: فاضي/صفر/سالب',()=>{const C=BE.ctx(safi(),cos
  const neg=BE.itemBE(C,{v:'أبو سرة',pk:'كرتون مقفول 7 ك',cpp:154,p:2});assert.ok(neg.R<0,'R سالب '+neg.R);
  const S0=safi();S0.sar=0;assert.strictEqual(BE.itemBE(BE.ctx(S0,costs(),dec(),'حاوية'),dec().items[0]).R,null);
  const o=BE.optimize(C,[{v:'أبو سرة',pk:'كرتون مقفول 7 ك',cpp:154,p:2}]);assert.strictEqual(o.status,'ok');assert.ok(o.R<0)});
-t('تحميل التكاليف زي costs-app (برتقال ← 3 أصناف، sar افتراضي)',()=>{const c=BE.costsFrom({var:[['برتقال',2000],['ليمون',1500]],raw:12});assert.strictEqual(c.var.length,4);assert.strictEqual(c.var[0][0],'برتقال أبوسرة');assert.strictEqual(c.raw,12);assert.strictEqual(c.sar,3.75);assert.strictEqual(c.pk.length,6)});
+t('تحميل التكاليف زي costs-app (برتقال ← 3 أصناف، sar افتراضي)',()=>{const c=BE.costsFrom({var:[['برتقال',2000],['ليمون',1500]],raw:12});assert.strictEqual(c.var.length,4);assert.strictEqual(c.var[0][0],'برتقال أبوسرة');assert.strictEqual(c.raw,12);assert.strictEqual(c.sar,3.7567);/* v2.9.5: الريال موحّد 3.7567 */assert.strictEqual(c.pk.length,6)});
 t('استيراد التكاليف القديمة: JSON و COSTS1 ورفض الغلط',()=>{const S={raw:11,cullP:6,loss:0.01,cull:0.2,pw:0.005,pk:[['كرتون مقفول 7 ك',25,7]],sup:[['باليت',500]],var:[['ليمون',1700]]};
  assert.strictEqual(BE.parseCostsImport(JSON.stringify({app:'citrus-costs',S})).raw,11);
  assert.strictEqual(BE.parseCostsImport('COSTS1:'+Buffer.from(JSON.stringify({app:'citrus-costs',S}),'utf8').toString('base64')).cull,0.2);
@@ -66,11 +66,12 @@ t('المثال: 13 أوبن توب × 22 + 8 مقفول × 18، 21 باليت،
  assert.strictEqual(C.E,53.5);assert.strictEqual(C.cap,21);assert.ok(p.R>13.1,'أعلى من 13.10 القديم: '+p.R)});
 /* v2.1.0 — القرار في الاتجاهين (BE.twoWay): مثال أمير + الاتساق */
 const r2=x=>Math.round(x*100)/100;
-t('مثال أمير: خام 10 ج ← أقل سعر بيع 17.08 أوبن توب و 15.77 مقفول (حاوية)، وتعادل الخام 16.07 ج/كجم',()=>{const tw=BE.twoWay(J(PINNED),BE.costsFrom(null),dec());
+/* v2.9.5: المدخلات المثبّتة بقت 10 + 11 = 21 باليت (حاوية واحدة) ووزن الكرتونة 7 ك من التكاليف (مش 7.15) — كانت 17.08 / 15.77 / 16.07 (على أرقام الفرزة 7 والهالك 0.5% المثبتة في الاختبار) */
+t('مثال أمير (v2.9.5): خام 10 ج ← أقل سعر بيع 16.91 أوبن توب و 15.61 مقفول (حاوية)، وتعادل الخام 16.47 ج/كجم',()=>{const tw=BE.twoWay(J(PINNED),BE.costsFrom(null),dec());
  assert.strictEqual(tw.raw,10);assert.strictEqual(tw.base.m,'حاوية');assert.strictEqual(tw.sec.m,'براد');
- assert.deepStrictEqual(tw.base.items.map(x=>r2(x.minP)),[17.08,15.77]);assert.strictEqual(r2(tw.base.R),16.07);
- assert.deepStrictEqual(tw.sec.items.map(x=>r2(x.minP)),[17.30,15.97]);assert.strictEqual(r2(tw.sec.R),15.74);
- assert.deepStrictEqual(tw.base.items.map(x=>r2(x.gap)),[4.92,2.23])});
+ assert.deepStrictEqual(tw.base.items.map(x=>r2(x.minP)),[16.91,15.61]);assert.strictEqual(r2(tw.base.R),16.47);
+ assert.deepStrictEqual(tw.sec.items.map(x=>r2(x.minP)),[17.13,15.81]);assert.strictEqual(r2(tw.sec.R),16.12);
+ assert.deepStrictEqual(tw.base.items.map(x=>r2(x.gap)),[5.09,2.39])});
 t('twoWay = نفس priceForRaw و planBE(planN) و itemBE (حساب واحد)',()=>{const S=J(PINNED),cs=BE.costsFrom(null),D=dec();const tw=BE.twoWay(S,cs,D);
  for(const M of tw.modes){const C=BE.ctx(S,cs,D,M.m);close(M.R,BE.planBE(C,D.items,BE.planN(D,M.m)).R,1e-12,'R '+M.m);
   M.items.forEach((x,i)=>{close(x.minP,BE.priceForRaw(C,D.items[i],cs.raw),1e-12,'minP');close(x.Ralone,BE.itemBE(C,D.items[i]).R,1e-12,'Ralone')})}});
@@ -81,15 +82,17 @@ t('twoWay: الأساسي براد لو اتغيّر، وصنف ناقص = — �
 t('safi-fresh.js = DEF و PINNED من core.js و pinned.js بالظبط',()=>{const SF=require('../safi-fresh.js');const D0=load('../core.js',';module.exports=JSON.parse(JSON.stringify(DEF))');
  assert.deepStrictEqual(J(SF.DEF),J(D0));assert.deepStrictEqual(J(SF.PINNED),J(PINNED))});
 t('BETwo.html: نفس الأرقام في الرئيسية وصندوق التكاليف',()=>{const TW=require('../be-two.js');const tw=BE.twoWay(J(PINNED),BE.costsFrom(null),dec());
- for(const o of [{},{compact:true}]){const h=TW.html(tw,o);['17.08','15.77','16.07','17.30','15.97','15.74'].forEach(s=>assert.ok(h.includes(s),s+' '+JSON.stringify(o)));assert.ok(!/NaN|undefined/.test(h))}});
+ for(const o of [{showSec:true},{compact:true,showSec:true}]){const h=TW.html(tw,o);['16.91','15.61','16.47','17.13','15.81','16.12'].forEach(s=>assert.ok(h.includes(s),s+' '+JSON.stringify(o)));assert.ok(!/NaN|undefined/.test(h))}
+ /* v2.9.5 (أمير t35u): من غير طلب المقارنة البراد مش ظاهر */
+ for(const o of [{},{compact:true}]){const h=TW.html(tw,o);['16.91','15.61','16.47'].forEach(s=>assert.ok(h.includes(s),s));['17.13','15.81','البراد'].forEach(s=>assert.ok(!h.includes(s),'مخفي '+s+' '+JSON.stringify(o)));assert.ok(!/NaN|undefined/.test(h))}});
 t('③ السيناريوهات: 15 سطر من −7 لـ +7، والحالي = itemBE، والربح صفر عند أقل سعر',()=>{const S=J(PINNED),cs=BE.costsFrom(null),D=dec();const tw=BE.twoWay(S,cs,D);
  for(const M of tw.modes)M.scen.forEach((s,i)=>{assert.strictEqual(s.rows.length,15);assert.deepStrictEqual(s.rows.map(r=>r.d),[-7,-6,-5,-4,-3,-2,-1,0,1,2,3,4,5,6,7]);
   const C=BE.ctx(S,cs,D,M.m);const cur=s.rows[7];close(cur.R,BE.itemBE(C,D.items[i]).R,1e-12,'R الحالي');close(cur.perTon,s.rev-s.total,1e-6,'ربح الطن = الإيراد − التكلفة');
   close(cur.perShip,cur.perTon*s.T,1e-6,'ربح الشحنة');close(s.egy,cs.raw*C.k-C.credit+s.pkg+s.sup+s.wash,1e-9,'تكاليف مصر');close(s.share*s.T,C.sharedE,1e-6,'نصيب المصروفات');
   const q=BE.planBE(C,[Object.assign({},D.items[i],{p:s.minP})],[C.cap]);close(q.profitAt(cs.raw),0,1e-6,'صفر عند أقل سعر');
   for(let k=1;k<15;k++)assert.ok(s.rows[k].perShip>s.rows[k-1].perShip&&s.rows[k].R>s.rows[k-1].R,'متزايد')});
- const A=tw.base.scen[0];assert.deepStrictEqual([Math.round(A.rows[7].R*100)/100,Math.round(A.rows[7].perTon),Math.round(A.rows[7].perShip)],[17.8,9221,193831]);
- const B=tw.sec.scen[1];assert.deepStrictEqual([Math.round(B.rows[7].R*100)/100,Math.round(B.rows[7].perShip)],[13.21,96018]);assert.strictEqual(tw.sec.scen[0].cap,23)});
+ const A=tw.base.scen[0];assert.deepStrictEqual([Math.round(A.rows[7].R*100)/100,Math.round(A.rows[7].perTon),Math.round(A.rows[7].perShip)],[18.23,9731,200263]);/* v2.9.5: الحاوية = 21 باليت × 140 × 7 ك = 20.58 طن من التكاليف (كانت 17.8/9221/193831 على 7.15) */
+ const B=tw.sec.scen[1];assert.deepStrictEqual([Math.round(B.rows[7].R*100)/100,Math.round(B.rows[7].perShip)],[13.54,103768]);assert.strictEqual(tw.sec.scen[0].cap,23)});
 t('③ سعر بيع أقل من 7 ريال: السطور اللي سعرها صفر أو سالب بتتشال من غير NaN',()=>{const D=dec();D.items[0].p=4;const s=BE.twoWay(J(PINNED),BE.costsFrom(null),D).base.scen[0];
  assert.deepStrictEqual(s.rows.map(r=>r.p),[1,2,3,4,5,6,7,8,9,10,11]);assert.ok(s.rows.every(r=>isFinite(r.R)&&isFinite(r.perShip)))});
 console.log(n+' اختبار عدّوا');
