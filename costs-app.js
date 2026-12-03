@@ -349,8 +349,9 @@ document.addEventListener('change',e=>{if(e.target.id=='rMode'){REPMODE=e.target
 let REPMODE='full';
 /* v2.8.3: صفحة أخيرة بمربعات أوضح: ملخص المدخلات + المستلزمات + تكلفة الكرتون والصندوق. بند في كل سطر. الحساب ما بيتغيرش. */
 function boxRow(k,v,cls){return '<div class="'+(cls||'row')+'"><span>'+esc(k)+'</span><em>'+v+'</em></div>'}
+function tRow(k,v,cls){return '<tr'+(cls?' class="'+cls+'"':'')+'><td>'+esc(k)+'</td><td class="q2">'+v+'</td></tr>'}
 function inputsBox(r){const wash=(S.var||[]).find(v=>v[0]===S.variety),pk=S.pk&&S.pk[S.pkg],mix=r&&r.mix&&r.mix.rows;
- const L=[];const add=(k,v,cls)=>L.push(boxRow(k,v,cls));
+ const L=[];const add=(k,v,cls)=>L.push(tRow(k,v,cls));
  add('سعر الخام'+(S.variety?' ('+S.variety+')':''),f(S.raw)+' ج/كجم');
  add('الهالك',f(S.loss*100,1)+'%');
  add('الفرزة',f(S.cull*100,1)+'%');
@@ -360,30 +361,30 @@ function inputsBox(r){const wash=(S.var||[]).find(v=>v[0]===S.variety),pk=S.pk&&
  add('رسوم التحويل البنكي',f(bankState(S).pct,2)+'% من التكلفة الأساسية قبل الرسوم');
  add('هالك العبوات',f(S.pw*100,1)+'%');
  if(mix&&mix.length){add('الخلطة','','row hd');mix.forEach(x=>add(x.name,f(x.pal,0)+' باليت ('+f(x.pct,0)+'%)','row sub'));}
- else{add('العبوة','','row hd');L.push('<div class="row pk sub"><span>'+esc(r.pkgName||'')+'</span><em class="w">'+(r.pkgW?f(r.pkgW,1)+' ك':'')+'</em><em class="p">'+(pk&&pk[1]!=null&&pk[1]!==''?f(pk[1])+' ج':'')+'</em></div>');}
+ else{add('العبوة',(r.pkgName||'')+(r.pkgW?' · '+f(r.pkgW,1)+' ك':'')+(pk&&pk[1]!=null&&pk[1]!==''?' · '+f(pk[1])+' ج':''));}
  add('مستلزمات',f(r.supT)+' ج/طن');
  add('غسيل المحطة',f(wash?+wash[1]:(r.wash||0))+' ج/طن');
  if(r.smC!=null&&r.sm&&+r.sm.share>0)add('سوبرماركت',f(r.sm.share*100,1)+'% · '+f(r.sm.price)+' '+(r.sm.basis==='box'?'ج/صندوق':'ج/كجم قائم'));
- return '<aside class="inBox in-sum" aria-label="ملخص المدخلات"><b>ملخص المدخلات</b>'+L.join('')+'</aside>'}
+ return '<table class="rt q in-sum" aria-label="ملخص المدخلات"><thead><tr><th colspan="2">ملخص المدخلات</th></tr></thead><tbody>'+L.join('')+'</tbody></table>'}
 function supBox(r){
- const L=(S.sup||[]).map(x=>boxRow(x[0],f(+x[1]||0)+' ج/طن'));
+ const L=(S.sup||[]).map(x=>tRow(x[0],f(+x[1]||0)+' ج/طن'));
  const used=coverAmt(r),mix=r&&r.mix&&r.mix.rows,sel=(r&&r.cover&&r.cover.sel)||{};
  if(r&&r.cover&&r.cover.on){
   const mixMiss=mix&&mix.some(row=>r.cover.per&&r.cover.per[row.i]&&r.cover.per[row.i].miss);
-  if(mix&&used>0)L.push(boxRow('غطاء باليت (متوسط الخلطة: '+f(r.cover.price)+' ج × '+f(r.cover.n,0)+' = '+f(r.cover.perPal)+' ج/باليت)',f(used)+' ج/طن'));
-  else if(mixMiss)L.push(boxRow('غطاء باليت','ناقص صندوق/باليت في عبوة من الخلطة'));
-  else if(!mix&&sel.miss)L.push(boxRow('غطاء باليت','ناقص صندوق/باليت'));
-  else if(!mix&&sel.takes&&sel.perTon>0)L.push(boxRow('غطاء باليت ('+f(r.cover.price)+' ج × '+f(r.cover.n,0)+' = '+f(r.cover.perPal)+' ج/باليت · صافي '+f(sel.palNet,0)+' كجم)',f(sel.perTon)+' ج/طن'));
-  else if(!mix&&sel.takes===false)L.push(boxRow('غطاء باليت','لا ينطبق على العبوة'));
+  if(mix&&used>0)L.push(tRow('غطاء باليت (متوسط الخلطة: '+f(r.cover.price)+' ج × '+f(r.cover.n,0)+' = '+f(r.cover.perPal)+' ج/باليت)',f(used)+' ج/طن'));
+  else if(mixMiss)L.push(tRow('غطاء باليت','ناقص صندوق/باليت في عبوة من الخلطة'));
+  else if(!mix&&sel.miss)L.push(tRow('غطاء باليت','ناقص صندوق/باليت'));
+  else if(!mix&&sel.takes&&sel.perTon>0)L.push(tRow('غطاء باليت ('+f(r.cover.price)+' ج × '+f(r.cover.n,0)+' = '+f(r.cover.perPal)+' ج/باليت · صافي '+f(sel.palNet,0)+' كجم)',f(sel.perTon)+' ج/طن'));
+  else if(!mix&&sel.takes===false)L.push(tRow('غطاء باليت','لا ينطبق على العبوة'));
  }
  const tot=(r&&r.supT!=null?r.supT:(S.sup||[]).reduce((a,x)=>a+(+x[1]||0),0))+used;
- L.push(boxRow('الإجمالي',f(tot)+' ج/طن','row tot'));
- return '<aside class="inBox in-sup" aria-label="المستلزمات"><b>المستلزمات</b>'+L.join('')+'</aside>'}
+ L.push(tRow('الإجمالي',f(tot)+' ج/طن','gt'));
+ return '<table class="rt q in-sup" aria-label="المستلزمات"><thead><tr><th colspan="2">المستلزمات</th></tr></thead><tbody>'+L.join('')+'</tbody></table>'}
 function typName(typ){return typ==='pct'?'نسبة % من سعر الخام':typ==='tot'?'مبلغ إجمالي (ج)':'قيمة ج/كجم'}
 function discBox(r){if(!(r&&r.disc&&r.disc.on))return '';
  const D=r.disc,pack=r.perPkg0!=null&&r.perPkg!=null?f(r.perPkg0-r.perPkg)+' ج':'—';
  const rate=D.typ==='pct'?f(D.val,1)+' %':D.typ==='tot'?'—':f(D.val)+' ج/كجم (= '+f(D.val*1000,0)+' ج/طن)';
- const L=[];const add=(k,v)=>L.push(boxRow(k,v));
+ const L=[];const add=(k,v)=>L.push(tRow(k,v));
  add('النوع',typName(D.typ));
  if(D.typ!=='tot'||(D.qty>0))add('الكمية',f(D.qty,2)+' طن'+(D.capped?' (اتقفّت على خام الحاويات)':''));
  if(D.typ!=='tot')add('السعر / النسبة',rate);
@@ -394,12 +395,11 @@ function discBox(r){if(!(r&&r.disc&&r.disc.on))return '';
  add('الأثر للعبوة',pack);
  add('تكلفة الطن قبل',f(r.ton0)+' ج/طن');
  add('تكلفة الطن بعد',f(r.ton)+' ج/طن');
- return '<aside class="inBox in-disc" aria-label="خصم الخام"><b>خصم الخام</b>'+L.join('')+'</aside>'}
+ return '<table class="rt q in-disc" aria-label="خصم الخام"><thead><tr><th colspan="2">خصم الخام</th></tr></thead><tbody>'+L.join('')+'</tbody></table>'}
 function pkRow(name,w,pr,cls){return '<div class="row pk'+(cls?' '+cls:'')+'"><span>'+esc(name)+'</span><em class="w">'+w+'</em><em class="p">'+pr+'</em></div>'}
-function pkBox(){const hd=pkRow('العبوة','الوزن','السعر','hd');
- const L=(S.pk||[]).map(p=>pkRow(p[0],p[2]!=null&&p[2]!==''?f(+p[2],1)+' ك':'',p[1]!=null&&p[1]!==''?f(+p[1])+' ج':''));
- return '<aside class="inBox in-pk" aria-label="تكلفة الكرتون والصندوق"><b>تكلفة الكرتون والصندوق</b>'+hd+L.join('')+'</aside>'}
-function inputBoxes(r){const disc=r&&r.disc&&r.disc.on?discBox(r):'';return '<div class="inBoxes'+(disc?' has-disc':'')+'">'+inputsBox(r)+supBox(r)+pkBox()+disc+'</div>'}
+function pkBox(){const L=(S.pk||[]).map(p=>'<tr><td>'+esc(p[0])+'</td><td class="n">'+((p[2]!=null&&p[2]!=='')?f(+p[2],1)+' ك':'')+'</td><td class="n">'+((p[1]!=null&&p[1]!=='')?f(+p[1])+' ج':'')+'</td></tr>');
+ return '<table class="rt in-pk" aria-label="تكلفة الكرتون والصندوق"><thead><tr><th colspan="3">تكلفة الكرتون والصندوق</th></tr><tr><th>العبوة</th><th>الوزن</th><th>السعر</th></tr></thead><tbody>'+L.join('')+'</tbody></table>'}
+function inputBoxes(r){const disc=r&&r.disc&&r.disc.on?discBox(r):'';return '<div class="inBoxes inSheet'+(disc?' has-disc':'')+'">'+inputsBox(r)+supBox(r)+pkBox()+disc+'</div>'}
 function decSumBox(r){const u=+S.usd,n=nCnt(),T=(r.net||S.net)/1000,mix=r.mix&&r.mix.rows;
  const packs=mix&&mix.length?mix:[{name:r.pkgName,ton:r.ton}];
  const bits=['عند شراء خام «'+esc(S.variety)+'» بسعر <span class="ltr">'+f(S.raw)+'</span> ج/كجم',
@@ -411,16 +411,19 @@ function decSumBox(r){const u=+S.usd,n=nCnt(),T=(r.net||S.net)/1000,mix=r.mix&&r
  if(mix&&mix.length)bits.push('خلطة التعبية: '+mix.map(x=>'<span class="ltr">'+f(x.pal,0)+'</span> باليت '+esc(x.name)).join(' + '));
  else bits.push('التعبية: '+esc(r.pkgName||''));
  if(r.disc&&r.disc.on){const lab=typeof discLabel==='function'?discLabel(r.disc,S.raw):'خصم خام';bits.push('خصم الخام '+esc(lab)+' (أثره −<span class="ltr">'+f(r.disc.perTon)+'</span> ج/طن)')}
- const pks=packs.map(x=>'<div class="decPk"><span class="decPkN">'+esc(x.name)+'</span><b class="ltr">'+f(x.ton)+' ج/طن</b><em class="ltr">$'+f(x.ton/u)+'/طن</em></div>').join('');
+ const pks=packs.map(x=>'<div class="decPk"><span class="decPkN">'+esc(x.name)+'</span><b class="ltr">'+f(x.ton)+' <small>ج/طن</small></b><em class="ltr">$'+f(x.ton/u)+'/طن</em></div>').join('');
  const totLab=mix&&mix.length?'تكلفة الطن المرجّحة للخلطة':'تكلفة الطن عند التعبية دي';
- let tot='<div class="decTot"><div><span>'+totLab+'</span><b class="ltr">'+f(r.ton)+' ج/طن</b><em class="ltr">$'+f(r.ton/u)+'/طن</em></div>';
- tot+='<div><span>الحاوية (<span class="ltr">'+f(T,2)+'</span> طن صافي)</span><b class="ltr">'+f(r.cont)+' ج</b><em class="ltr">$'+f(r.cont/u)+'</em></div>';
- if(n>1)tot+='<div><span>الشحنة ('+n+' حاوية)</span><b class="ltr">'+f(r.cont*n)+' ج</b><em class="ltr">$'+f(r.cont*n/u)+'</em></div>';
- tot+='<div><span>الكيلو</span><b class="ltr">'+f(r.kg)+' ج</b><em class="ltr">$'+f(r.kg/u,3)+'</em></div>';
- if(!(mix&&mix.length))tot+='<div><span>العبوة المعبأة (<span class="ltr">'+f(r.pkgW,1)+'</span> ك)</span><b class="ltr">'+f(r.perPkg)+' ج</b><em class="ltr">$'+f(r.perPkg/u)+' · '+f(r.perPkg/u*S.sar)+' ريال</em></div>';
- if(r.bank&&r.tonAll!=null)tot+='<div class="decBank"><span>شامل رسوم التحويل</span><b class="ltr">'+f(r.tonAll)+' ج/طن</b><em class="ltr">$'+f(r.tonAll/u)+'/طن</em> · الحاوية <span class="ltr">'+f(r.contAll)+' ج</span></div>';
+ const card=(lab,main,sub,cls)=>'<div class="'+(cls||'')+'"><span>'+lab+'</span><b class="ltr">'+main+'</b>'+(sub?'<em class="ltr">'+sub+'</em>':'')+'</div>';
+ let tot='<div class="decTot">';
+ tot+=card(totLab,f(r.ton)+' <small>ج/طن</small>','$'+f(r.ton/u)+'/طن','decMain');
+ tot+=card('تكلفة الحاوية',f(r.cont)+' <small>ج</small>','$'+f(r.cont/u),'');
+ tot+=card('تكلفة الكيلو',f(r.kg)+' <small>ج</small>','$'+f(r.kg/u,3),'');
+ tot+=card('صافي الحاوية','<span class="ltr">'+f(T,2)+'</span> <small>طن</small>','','decNet');
+ if(n>1)tot+=card('تكلفة الشحنة ('+n+' حاوية)',f(r.cont*n)+' <small>ج</small>','$'+f(r.cont*n/u),'');
+ if(!(mix&&mix.length))tot+=card('تكلفة العبوة المعبأة (<span class="ltr">'+f(r.pkgW,1)+'</span> ك)',f(r.perPkg)+' <small>ج</small>','$'+f(r.perPkg/u)+' · '+f(r.perPkg/u*S.sar)+' ريال','');
+ if(r.bank&&r.tonAll!=null)tot+=card('شامل رسوم التحويل',f(r.tonAll)+' <small>ج/طن</small>','$'+f(r.tonAll/u)+'/طن · الحاوية '+f(r.contAll)+' ج','decBank');
  tot+='</div>';
- return '<section class="decBox" id="decSum"><h2 class="decH">ملخص اتخاذ القرار</h2><p class="decGiven">'+bits.join('، ')+'.</p><div class="decPks">'+pks+'</div>'+tot+'</section>'}
+ return '<section class="decBox" id="decSum"><h2 class="decH">ملخص اتخاذ القرار</h2><div class="decBody"><p class="decGiven">'+bits.join('، ')+'.</p><div class="decPks">'+pks+'</div>'+tot+'</div></section>'}
 function reportHtml(){const r=CALC(S),u=S.usd,T=S.net/1000,G=groups(r),pages=1;
  const mix=r.mix&&r.mix.rows, packLbl=mix?('خلطة: '+mix.map(x=>x.name+' ('+f(x.pct,0)+'%)').join(' + ')):r.pkgName;
  const head=t=>'<div class="ph"><div><h1>'+t+'</h1><div class="meta">تاريخ الحساب <span class="ltr">'+esc(D(S.date))+'</span> — '+esc(S.variety)+' — '+esc(packLbl)+' — الحاوية <span class="ltr">'+f(T,2)+'</span> طن صافي (تلقائي)'+(nCnt()>1?' × <span class="ltr">'+nCnt()+'</span> حاوية':'')+' — الدولار <span class="ltr">'+f(S.usd)+'</span> ج — <span class="ltr">'+f(S.sar)+'</span> ريال</div></div><span class="tag">تكاليف الموالح</span></div>';
@@ -443,10 +446,13 @@ function reportHtml(){const r=CALC(S),u=S.usd,T=S.net/1000,G=groups(r),pages=1;
   smRep(r,T)+'<div class="note">العبوات المعبأة = الصافي ÷ وزن العبوة مقرّب لأعلى؛ المشتراة = المعبأة × (1 + <span class="ltr">'+f(S.pw*100,1)+'%</span>) مقرّب لأعلى.</div>';
  const how='<h3>طريقة الحساب</h3><ul><li>الخام المطلوب = الصافي ÷ ((1 − الهالك <span class="ltr">'+f(S.loss*100,1)+'%</span>) × (1 − الفرزة <span class="ltr">'+f(S.cull*100,1)+'%</span>'+(r.smC!=null?' − السوبرماركت <span class="ltr">'+f(r.sm.share*100,1)+'%</span>':'')+')).</li><li>تكلفة الفرزة = وزنها × (سعر الخام '+f(S.raw)+' − سعر بيعها '+f(S.cullP)+').</li>'+(r.smC!=null?'<li>محلي سوبرماركت = '+f(r.sm.share*100,1)+'% من الفاكهة بعد الهالك (مخرج لوحده، الفرزة زي ما هي)؛ إيراده = '+(r.sm.basis==='box'?'عدد الصناديق × سعر الصندوق':'الوزن القائم (فاكهة + وزن الصندوق) × السعر')+'؛ تكلفته = خامه بسعر الخام − (إيراده − الصناديق والمصاريف).</li>':'')+'<li>سعر الخام واصل المحطة، فلا يوجد بند نقل خام.</li><li>التكلفة للمنتج محمّلًا على الحاوية في المحطة، بدون نقل للميناء أو شحن.</li></ul>';
  const mid='<div class="repCols"><div class="repC">'+mixOrSar+moj+'</div><div class="repC">'+cmp+'</div></div>';
- const p1='<div class="page one"><div class="pc p1">'+head('تكلفة طن '+esc(S.variety)+' الصافي ظهر الحاوية')+decSumBox(r)+mid+'<div class="repCols"><div class="repC">'+det+'</div><div class="repC">'+qty+how+'</div></div>'+inputBoxes(r)+'</div>'+foot(1)+'</div>';
+ const p1='<div class="page one">'+head('تكلفة طن '+esc(S.variety)+' الصافي ظهر الحاوية')+decSumBox(r)+'<div class="pc p1">'+mid+'<div class="repCols"><div class="repC">'+det+'</div><div class="repC">'+qty+how+'</div></div>'+inputBoxes(r)+'</div>'+foot(1)+'</div>';
  return [p1]}
-function shrink(root){root.querySelectorAll('.page').forEach(pg=>{const pc=pg.querySelector('.pc');if(!pc)return;pc.style.transform='';pc.style.width='';const cs=getComputedStyle(pg),padT=parseFloat(cs.paddingTop)||0;const foot=pg.querySelector('.pf');const boxH=pg.clientHeight||1123,footTop=foot?foot.offsetTop:boxH;const avail=Math.max(200,Math.min(footTop-4,boxH-52)-padT);const baseW=pc.offsetWidth||706;let s=1;for(let k=0;k<5;k++){pc.style.transform='';pc.style.width=(baseW/s)+'px';const h=pc.offsetHeight;if(h<=avail+0.5)break;const s2=Math.max(0.50,avail/h);if(Math.abs(s2-s)<1e-4){s=s2;break}s=s2}if(s<0.999){pc.style.width=(baseW/s)+'px';pc.style.transformOrigin='top right';pc.style.transform='scale('+s+')'}else{pc.style.width='';pc.style.transform=''}})}
+function shrink(root){root.querySelectorAll('.page').forEach(pg=>{const pc=pg.querySelector('.pc');if(!pc)return;pc.style.transform='';pc.style.width='';const cs=getComputedStyle(pg),padT=parseFloat(cs.paddingTop)||0;const foot=pg.querySelector('.pf');const boxH=pg.clientHeight||1123,footTop=foot?foot.offsetTop:boxH;const start=pc.offsetTop;const avail=Math.max(160,Math.min(footTop-4,boxH-52)-start);const baseW=pc.offsetWidth||706;let s=1;for(let k=0;k<5;k++){pc.style.transform='';pc.style.width=(baseW/s)+'px';const h=pc.offsetHeight;if(h<=avail+0.5)break;const s2=Math.max(0.50,avail/h);if(Math.abs(s2-s)<1e-4){s=s2;break}s=s2}if(s<0.999){pc.style.width=(baseW/s)+'px';pc.style.transformOrigin='top right';pc.style.transform='scale('+s+')'}else{pc.style.width='';pc.style.transform=''}})}
+function reportFit(root){const bad=[];(root||document).querySelectorAll('.page').forEach((pg,i)=>{const foot=pg.querySelector('.pf'),pr=pg.getBoundingClientRect(),limit=foot?Math.min(foot.getBoundingClientRect().top,pr.bottom):pr.bottom,pc=pg.querySelector('.pc');const check=(el,name)=>{if(!el)return;const r=el.getBoundingClientRect();if(r.width<0.5||r.height<0.5)return;if(r.bottom>limit+0.75)bad.push({page:i+1,name:name||el.className||el.tagName,bottom:r.bottom,limit})};
+  check(pg.querySelector('.ph'),'header');check(pg.querySelector('.decBox'),'decBox');if(pc){check(pc,'pc');pc.querySelectorAll('*').forEach(el=>{if(foot&&foot.contains(el))return;check(el,el.className||el.tagName)})}});return bad}
 function buildPages(){$('#rep').hidden=false;$('#pages').innerHTML=reportHtml().map(p=>'<div class="pagewrap">'+p+'</div>').join('');shrink($('#pages'))}
+if(!window.__sawafiBeforePrint){window.__sawafiBeforePrint=1;window.addEventListener('beforeprint',()=>{const p=$('#pages');if(p&&!p.closest('#rep[hidden]'))shrink(p)})}
 function fit(){document.querySelectorAll('.pagewrap').forEach(w=>{const pg=w.firstChild,s=Math.min(1,w.clientWidth/794);pg.style.transform='scale('+s+')';w.style.height=(1123*s)+'px'})}
 window.addEventListener('resize',()=>{if(!$('#rep').hidden)fit()});
 function openRep(){buildPages();$('#rep').hidden=false;$('#rep').scrollTop=0;document.body.style.overflow='hidden';fit()}
@@ -461,5 +467,5 @@ function sharePdf(){/* in-app preview; «إرسال واتساب» inside it sha
  $('#busy').hidden=false;makePdf().then(pdf=>{const blob=pdf.output('blob'),name=fname();window.__lastPdf={size:blob.size,name:name};$('#busy').hidden=true;
   PdfShare.open(blob,name,{title:name.replace('.pdf','').replace(/_/g,' ')})})
  .catch(e=>{$('#busy').hidden=true;alert('ماقدرتش أجهز الـ PDF: '+e)})}
-window.CCAPP={setMode:m=>{REPMODE=m},makePdf,state:()=>S,render:renderAll,calc:()=>CALC(S),calc0:()=>calc(S),reportHtml,decSumBox,inputsBox,supBox,pkBox,inputBoxes,D,today,cairoISO,parseDateInput,discCur};
+window.CCAPP={setMode:m=>{REPMODE=m},makePdf,state:()=>S,render:renderAll,calc:()=>CALC(S),calc0:()=>calc(S),reportHtml,decSumBox,inputsBox,supBox,pkBox,inputBoxes,shrink,reportFit,D,today,cairoISO,parseDateInput,discCur};
 renderAll();

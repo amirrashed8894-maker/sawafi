@@ -26,7 +26,7 @@ async function seed(pg,S){await pg.goto(URL+'manifest.webmanifest');await pg.eva
   const midTop=first&&first.querySelector('.repCols')?first.querySelector('.repCols').getBoundingClientRect().top:0;
   return {r,txt:box?box.innerText:'',html:box?box.innerHTML:'',cls:box?box.className:'',
    font:cs?parseFloat(cs.fontSize):0,pages:pages.length,inBoxInDec:box?box.querySelectorAll('.inBox').length:0,
-   inBoxes:first?first.querySelectorAll('.inBox').length:0,hasDet:/\u0627\u0644\u062a\u0641\u0627\u0635\u064a\u0644/.test(first.innerText),
+   inSheets:first?['.in-sum','.in-sup','.in-pk'].every(s=>first.querySelector(s)):false,hasDet:/\u0627\u0644\u062a\u0641\u0627\u0635\u064a\u0644/.test(first.innerText),
    hasHow:/\u0637\u0631\u064a\u0642\u0629 \u0627\u0644\u062d\u0633\u0627\u0628/.test(first.innerText),
    hasMoj:/\u0627\u0644\u0645\u062c\u0645\u0644/.test(first.innerText),
    orderOk:boxTop>top&&midTop>boxTop,u:S.usd};
@@ -35,7 +35,8 @@ async function seed(pg,S){await pg.goto(URL+'manifest.webmanifest');await pg.eva
  assert.ok(st.txt.includes('ملخص اتخاذ القرار'),st.txt.slice(0,80));
  assert.ok(!/\binBox\b/.test(st.cls),'decBox must not use inBox');
  assert.strictEqual(st.inBoxInDec,0,'no inBox inside decSum');
- assert.strictEqual(st.inBoxes,3,'input boxes still present');
+ assert.ok(st.inSheets,'compact input tables still present');
+ assert.ok(st.txt.includes('تكلفة الحاوية')&&st.txt.includes('تكلفة الكيلو')&&st.txt.includes('صافي الحاوية'),'summary card labels');
  assert.ok(st.orderOk,'summary is under the header and above details');
  assert.ok(st.hasDet&&st.hasHow&&st.hasMoj,'full report keeps details/method/totals');
  const r=st.r,u=st.u,t=st.txt;
@@ -61,6 +62,19 @@ async function seed(pg,S){await pg.goto(URL+'manifest.webmanifest');await pg.eva
  assert.ok(t.includes('$'+fmt(r.cont/u)),'container usd');
  assert.ok(r.tonAll!=null&&t.includes(fmt(r.tonAll)),'all-in '+fmt(r.tonAll));
  assert.ok(Math.abs(r.tonAll-23143.06)<0.02,'engine all-in '+r.tonAll);
+
+ /* لا عنصر يعدّي الفوتر أو قاع الصفحة — على الشاشة وفي الطباعة */
+ const measureFit=()=>pg.evaluate(()=>{
+   if(typeof CCAPP.shrink==='function')CCAPP.shrink(document.querySelector('#pages'));
+   const pc=document.querySelector('#pages .pc');const m=/scale\(([^)]+)\)/.exec((pc&&pc.style.transform)||'');
+   return {bad:CCAPP.reportFit(document.querySelector('#pages')),scale:m?+m[1]:1};
+ });
+ const screenFit=await measureFit();
+ assert.deepStrictEqual(screenFit.bad,[],'screen overflow '+JSON.stringify(screenFit.bad));
+ await pg.emulateMedia({media:'print'});
+ const printFit=await measureFit();
+ await pg.emulateMedia({media:'screen'});
+ assert.deepStrictEqual(printFit.bad,[],'print overflow '+JSON.stringify(printFit.bad)+' scale '+printFit.scale);
  assert.deepStrictEqual(errs,[],'errors: '+errs.join(' | '));
  await b.close();console.log('✓ costs-dec-sum',bt.name(),'ton',fmt(r.ton),'usd',fmt(r.ton/u),'all-in',fmt(r.tonAll))}
  console.log('costs-dec-sum passed')})().catch(e=>{console.error('FAIL',e.stack);process.exit(1)});
