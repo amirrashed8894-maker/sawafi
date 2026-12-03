@@ -1,6 +1,6 @@
 /* v2.4.0 — «تكلفة الطن هنا» في الصوافي تلقائي من التكاليف حسب الصنف والعبوة + تعديل يدوي + رجوع للتلقائي (Chromium + WebKit آيفون).
    شغّل: python3 -m http.server 8765 ثم node test/autocost.e2e.js  (URL=… لبورت تاني، PW=مسار playwright، SHOTS=فولدر لصور المعاينة) */
-const {chromium,webkit}=require(process.env.PW||'playwright');const assert=require('assert');const URL=process.env.URL||'http://localhost:8765/';const SHOTS=process.env.SHOTS||'';
+const {chromium,webkit}=require('./helpers/pw');const assert=require('assert');const URL=process.env.URL||'http://localhost:8765/';const SHOTS=process.env.SHOTS||'';
 const SC=(()=>{const fs=require('fs'),vm=require('vm');const c={module:{exports:{}},localStorage:{getItem:()=>null},JSON,Math};vm.createContext(c);vm.runInContext(fs.readFileSync(__dirname+'/../core.js','utf8')+';module.exports={calc}',c);return c.module.exports})();
 const num=s=>parseFloat(String(s).replace(/[^\d.\-]/g,''));
 const IPH={viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2};

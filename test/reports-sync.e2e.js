@@ -1,7 +1,7 @@
 /* v2.9.8 — مزامنة التقارير المحفوظة (Supabase مزيّف): الحفظ/الاسم/النسخة/الحذف بالواجهة الحقيقية بتوصل للسيرفر، أوفلاين بيتطابّر وبيتبعت لما النت يرجع،
    جهاز تاني بيربط بالرمز ويشوف التقارير، خطأ السيرفر ظاهر بنصه، من غير إعداد = الشريط مخفي والصفحة شغالة. Chromium + WebKit، 390.
    شغّل: URL=… PW=… node test/reports-sync.e2e.js (SHOTS=فولدر) */
-const {chromium,webkit}=require(process.env.PW||'playwright');const assert=require('assert');
+const {chromium,webkit}=require('./helpers/pw');const assert=require('assert');
 const URL=(process.env.URL||'http://localhost:8765/').replace(/\/$/,'')+'/';const SHOTS=process.env.SHOTS||'';
 const mock=require('./helpers/mock-supabase.js');
 const E=require('../costs-core.js');const CDEF=(()=>{const d=JSON.parse(JSON.stringify(E.DEF));E.ensureCostsCatalog(d);return d})();

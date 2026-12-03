@@ -1,7 +1,7 @@
 /* v2.8.1 — صفحة التكاليف للتكاليف بس: مفيش صندوق قرار، الخانات قابلة للتعديل زي الأول،
    تعديل مستلزمات الإنتاج وغسيل/تشغيل المحطة بيغيّر النتيجة وبيتحفظ، والتكلفة بتروح للصوافي والقرار.
    شغّل: python3 -m http.server 8765 ثم node test/costs-page.e2e.js (URL=… PW=…) */
-const {chromium,webkit}=require(process.env.PW||'playwright');const assert=require('assert');
+const {chromium,webkit}=require('./helpers/pw');const assert=require('assert');
 const URL=(process.env.URL||'http://localhost:8765/').replace(/\/$/,'')+'/';
 const E=require('../costs-core.js');const CDEF=(()=>{const d=JSON.parse(JSON.stringify(E.DEF));E.ensureCostsCatalog(d);return d})();
 const num=s=>parseFloat(String(s).replace(/[^\d.\-]/g,''));
@@ -16,7 +16,7 @@ async function seed(pg){await pg.goto(URL+'manifest.webmanifest');await pg.evalu
  await seed(pg);await pg.goto(URL+'costs.html');await pg.waitForSelector('#sum .egp');
  assert.strictEqual(await pg.$('#costsDec'),null,'مفيش صندوق قرار');
  assert.doesNotMatch(await pg.textContent('#app'),/سعر تعادل البيع|نولون|مصروفات السعودية|قرار الشراء السريع/);
- assert.match(await pg.textContent('#ver'),/v2\.9\.8/);
+ assert.match(await pg.textContent('#ver'),/v2\.9\.9/);
  /* الخانات موجودة وبتتفتح وتتعدل زي الأول */
  const before=num(await pg.textContent('#sum .egp'));
  await pg.evaluate(()=>{const d=document.querySelector('#advSup');if(d&&!d.open)d.open=true});await pg.waitForSelector('#supt input[data-t="sup:0:1"]');

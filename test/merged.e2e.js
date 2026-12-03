@@ -1,6 +1,6 @@
 /* اختبار المتصفح للبرنامج المدموج (Playwright): Chromium + WebKit آيفون. شغّل: python3 -m http.server 8765 في فولدر الريبو ثم node test/merged.e2e.js
    PW=مسار playwright لو مش متسطب هنا. */
-const {chromium,webkit}=require(process.env.PW||'playwright');const assert=require('assert');const BE=require('../be-core.js');
+const {chromium,webkit}=require('./helpers/pw');const assert=require('assert');const BE=require('../be-core.js');
 const URL=(process.env.URL||'http://localhost:8765/').replace(/\/$/,'')+'/';const OUT=process.env.OUT||'/workspace/repos_be/previews/merged/';require('fs').mkdirSync(OUT,{recursive:true});
 const IPH={viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'};
 async function launch(bt){return bt.launch(bt===chromium?{executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']}:{})}

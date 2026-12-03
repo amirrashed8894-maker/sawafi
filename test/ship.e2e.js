@@ -2,7 +2,7 @@
    ترحيل من بيانات زي لقطة أمير (القرار فيه فريمونت 140/باليت 17 باليت قديمة) ← القرار = سطور الصوافي؛ تعديل في الصوافي ← القرار، تعديل في القرار ← الصوافي؛
    تكلفة كل سطر = الصوافي = التكاليف؛ خام كل صنف؛ «طبّق الأحسن» بيكتب في الصوافي؛ + صنف / حذف؛ صندوق القرار في التكاليف بنفس الأصناف.
    شغّل: python3 -m http.server 8765 ثم node test/ship.e2e.js (URL=… PW=… SHOTS=فولدر) */
-const {chromium,webkit}=require(process.env.PW||'playwright');const assert=require('assert');const URL=(process.env.URL||'http://localhost:8765/').replace(/\/$/,'')+'/';const SHOTS=process.env.SHOTS||'';
+const {chromium,webkit}=require('./helpers/pw');const assert=require('assert');const URL=(process.env.URL||'http://localhost:8765/').replace(/\/$/,'')+'/';const SHOTS=process.env.SHOTS||'';
 const E=require('../costs-core.js');const CDEF=(()=>{const d=JSON.parse(JSON.stringify(E.DEF));E.ensureCostsCatalog(d);return d})();
 const num=s=>parseFloat(String(s).replace(/[^\d.\-]/g,''));const IPH={viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2};
 const ls=(pg,k)=>pg.evaluate(k=>{const p=JSON.parse(localStorage.getItem(k)||'null');return p&&p.S?p.S:p},k);

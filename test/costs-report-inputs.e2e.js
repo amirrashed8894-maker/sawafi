@@ -1,7 +1,7 @@
 /* v2.8.3 — تقرير التكاليف: صفحة أخيرة بثلاثة مربعات (ملخص المدخلات + المستلزمات + تكلفة الكرتون والصندوق)،
    أرقامها = المدخلات الحالية (صنف واحد + خلطة، كامل + مجمل). بند في كل سطر.
    شغّل: python3 -m http.server 8765 ثم node test/costs-report-inputs.e2e.js (URL=… PW=…) */
-const {chromium,webkit}=require(process.env.PW||'playwright');const assert=require('assert');
+const {chromium,webkit}=require('./helpers/pw');const assert=require('assert');
 const URL=(process.env.URL||'http://localhost:8765/').replace(/\/$/,'')+'/';
 const E=require('../costs-core.js');
 const CDEF=(()=>{const d=JSON.parse(JSON.stringify(E.DEF));E.ensureCostsCatalog(d);return d})();
@@ -86,21 +86,21 @@ async function checkBoxes(pg,pagesWanted){
 }
 (async()=>{for(const bt of [chromium,webkit]){const b=await launch(bt);const ctx=await b.newContext(IPH);const errs=[];
  const pg=await ctx.newPage();pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error'&&!/webmanifest|404|favicon/i.test(m.text()))errs.push(m.text())});pg.on('dialog',d=>d.accept());
- /* 1) صنف واحد — التقرير الكامل (3 صفحات) والمجمل (صفحتين) */
+ /* 1) صنف واحد — التقرير الكامل والمجمل (صفحة واحدة لكل وضع في v2.9.9) */
  await seed(pg);await pg.goto(URL+'costs.html');await pg.waitForSelector('#bReport');
- await openRep(pg,'full',3);
- let a=await checkBoxes(pg,3);assert.match(a.sum,/كرتون مقفول/);assert.doesNotMatch(a.sum,/الخلطة/);
- await pg.selectOption('#rMode','m');await pg.waitForFunction(()=>document.querySelectorAll('#pages .page').length===2&&document.querySelectorAll('#pages .pagewrap:last-child .page .inBox').length===3,{timeout:8000});
- await checkBoxes(pg,2);
+ await openRep(pg,'full',1);
+ let a=await checkBoxes(pg,1);assert.match(a.sum,/كرتون مقفول/);assert.doesNotMatch(a.sum,/الخلطة/);
+ await pg.selectOption('#rMode','m');await pg.waitForFunction(()=>document.querySelectorAll('#pages .page').length===1&&document.querySelectorAll('#pages .pagewrap:last-child .page .inBox').length===3,{timeout:8000});
+ await checkBoxes(pg,1);
  /* 2) تغيير مدخل: الخام والفرزة يظهروا في المربع */
  await pg.click('#rClose');await pg.fill('input[data-k="raw"]','12.5');await pg.fill('input[data-k="cull"]','20');await pg.locator('input[data-k="cull"]').blur();await pg.waitForTimeout(150);
- await openRep(pg,'full',3);
+ await openRep(pg,'full',1);
  const b1=await pg.textContent('#pages .pagewrap:last-child .page .in-sum');assert.ok(b1.includes('12.50'),'خام 12.50 '+b1);assert.ok(b1.includes('20.0%'),'فرزة 20 '+b1);
  /* 3) خلطة عبوات + تغيير بند مستلزمات وسعرت عبوة */
  await pg.click('#rClose');
  await pg.evaluate(()=>{const S=CCAPP.state();S.mix=CORE.defaultMix(S,[0,1]);S.pkg=0;S.sup[0][1]=620;S.pk[0][1]=25.5;CCAPP.render()});
- await pg.waitForTimeout(150);await openRep(pg,'full',3);
- const c=await checkBoxes(pg,3);assert.match(c.sum,/الخلطة/);assert.match(c.sum,/باليت/);
+ await pg.waitForTimeout(150);await openRep(pg,'full',1);
+ const c=await checkBoxes(pg,1);assert.match(c.sum,/الخلطة/);assert.match(c.sum,/باليت/);
  assert.ok(c.sup.includes('620.00')||c.sup.includes('620'),'sup pal 620 '+c.sup);
  assert.ok(c.pk.includes('25.50'),'pk price 25.50 '+c.pk);
  assert.deepStrictEqual(errs,[],'errors: '+errs.join(' | '));await b.close();console.log('✓ costs-report-inputs',bt.name())}

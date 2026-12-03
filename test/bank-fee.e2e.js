@@ -1,7 +1,7 @@
 /* v2.9.6 — رسوم التحويل البنكي في صفحة التكاليف: خانة النسبة فقط (افتراضي 0.4%)، الرسوم = % من التكلفة الأساسية قبل الرسوم لكل عبوة،
    سطر الرسوم والتقرير (سطر سطر + للطن + للحاوية)، الحفظ بعد إعادة التحميل، خانة غلط،
    والأثر في الصوافي والقرار على قيمة البيع الفعلية. Chromium + WebKit، 390 و desktop. شغّل: URL=… PW=… node test/bank-fee.e2e.js (SHOTS=فولدر) */
-const {chromium,webkit}=require(process.env.PW||'playwright');const assert=require('assert');
+const {chromium,webkit}=require('./helpers/pw');const assert=require('assert');
 const URL=(process.env.URL||'http://localhost:8765/').replace(/\/$/,'')+'/';const SHOTS=process.env.SHOTS||'';
 const E=require('../costs-core.js');const CDEF=(()=>{const d=JSON.parse(JSON.stringify(E.DEF));E.ensureCostsCatalog(d);return d})();
 const launch=bt=>bt.launch(bt===chromium?{executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']}:{});

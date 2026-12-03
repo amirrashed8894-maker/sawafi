@@ -50,4 +50,53 @@ t('applyAuto: العبوة اللي مالهاش كرتون/باليت في ال
  const S=J(base);S.variety='يوسفي';S.raw=9;const C=A.loadCosts(wrap(S),null,CC);const i14=S.pk.findIndex(p=>p[0]==='كرتون مقفول 14 ك');
  const L=[['يوسفي','كرتون مقفول 14 ك',600,10,10,60,null],['يوسفي','كرتون مقفول 14 ك',0,10,10,0,null]];A.applyAuto(L,C,CC);
  assert.strictEqual(L[0][6],Math.round(shown(S,'يوسفي',i14,60)*100)/100);assert.strictEqual(L[1][6],null)});
+
+t('v2.9.9: خصم إجمالي على شحنة مخلطة — توزيع الصوافي = القرار (صافي حاوية التكاليف) + مراجعة يدوية للربح',()=>{
+  const S=J(base);
+  Object.assign(S,{usd:53.5,variety:'برتقال أبوسرة تلوين',raw:11.1,cull:0.49,cullP:8,loss:0.035,pkg:1,nC:1,bank:0});
+  S.rawBy={'برتقال أبوسرة تلوين':11.1};S.sm=Object.assign(J(S.sm||{}),{p:0});S.cover={on:false};
+  S.mix=[{i:1,pal:10},{i:0,pal:11}]; /* 10 أوبن توب 7ك (140 ص) + 11 مقفول 7ك (154 ص) */
+  const netKg=10*140*7+11*154*7;assert.strictEqual(E.withNet(S).net,netKg,'صافي الخلطة 21,658 كجم');
+  const Tpage=netKg/1000,discVal=60000,wantPer=discVal/Tpage; /* 60,000 ÷ 21.658 = 2,770.3389 ج/طن */
+  const S0=J(S);S.discBy={[S.variety]:{typ:'tot',val:discVal,qty:0,n:1}};
+  const C=A.loadCosts(wrap(S),null,CC),C0=A.loadCosts(wrap(S0),null,CC);
+  const pkIn=S.pk[1][0],iOut=S.pk.findIndex((p,i)=>i!==0&&i!==1&&+p[2]>0&&+p[3]>0);assert.ok(iOut>=0);const pkOut=S.pk[iOut][0];
+  const tShip=Tpage; /* شحنة بحجم حاوية التكاليف */
+  const Ddec=E.discApplied(S,S.variety,tShip);
+  const close=(a,b,tol,m)=>assert.ok(Math.abs(a-b)<=tol*Math.max(1,Math.abs(b)),(m||'')+' '+a+' vs '+b);
+  close(Ddec.T,Tpage,1e-9,'قرار T');close(Ddec.perTonUsed,wantPer,1e-9,'قرار أثر الطن 60000/21.658');
+  const sell=30000; /* سعر بيع مفترض للمراجعة اليدوية: الربح بعد = الربح قبل + أثر الطن */
+  const SH=require('../be-ship.js');
+  const hook=SH.discHook(C,CC,A);
+  const items=[{v:S.variety,pk:pkIn},{v:S.variety,pk:pkOut}],tons=[10*140*7/1000,11*154*7/1000];
+  /* إجمالي طن الشحنة = صافي الخلطة، والعبوة اللي برّه الخلطة تتقاسم نفس أثر الطن */
+  const tAll=tons[0]+tons[1];close(tAll,Tpage,1e-9,'طن الشحنة');
+  const H=hook(items,[tons[0],tShip-tons[0]]); /* نفس tShip، العبوة برّه بجزء رمزي 0 هنا — نقارن بالسطور تحت */
+  /* مقارنة صريحة: عبوة في الخلطة + عبوة برّاها، نفس tShip */
+  [pkIn,pkOut,S.pk[0][0]].forEach(pk=>{
+    const off=A.costFor(C0,S.variety,pk,CC,{tShip}),on=A.costFor(C,S.variety,pk,CC,{tShip});
+    assert.ok(on.disc&&on.disc.on,pk+' disc on');
+    close(on.disc.T,Tpage,1e-6,pk+' T=صافي صفحة التكاليف مش صافي العبوة');
+    close(on.disc.perTonUsed,wantPer,1e-6,pk+' perTonUsed');
+    close(off.exact-on.exact,wantPer,1e-6,pk+' انخفاض التكلفة');
+    const p0=sell-off.exact,p1=sell-on.exact;
+    close(p1-p0,wantPer,1e-6,pk+' الربح بعد = الربح قبل + 2,770.3389');
+    /* قبل التصحيح: العبوة برّه الخلطة كانت تتوزع على صافي حاويتها (مثل 21 باليت × صناديقها × وزنها) */
+    if(pk===pkOut){const ownT=E.withNet(Object.assign(J(S0),{mix:null,pkg:iOut})).net/1000;
+      assert.ok(Math.abs(ownT-Tpage)>0.5,'صافي العبوة برّه مختلف عن صافي الخلطة: '+ownT+' vs '+Tpage);
+      assert.ok(Math.abs(discVal/ownT-wantPer)>1,'أثر الطن لو اتحسب على صافي العبوة يختلف')}
+  });
+  const perHook=SH.discHook(C,CC,A)([{v:S.variety,pk:pkIn},{v:S.variety,pk:pkOut}],[tShip/2,tShip/2]);
+  close(perHook.per[0],wantPer,1e-6,'قرار hook عبوة الخلطة');
+  close(perHook.per[1],wantPer,1e-6,'قرار hook عبوة برّه');
+  close(perHook.extra,discVal,1e-6,'الإجمالي مرة واحدة 60,000');
+  const safiIn=A.costFor(C,S.variety,pkIn,CC,{tShip}),safiOut=A.costFor(C,S.variety,pkOut,CC,{tShip});
+  close(safiIn.disc.perTonUsed,perHook.per[0],1e-9,'صوافي = قرار (خلطة)');
+  close(safiOut.disc.perTonUsed,perHook.per[1],1e-9,'صوافي = قرار (برّه الخلطة)');
+  /* ربح الشحنة: قبل وبعد */
+  const profit0=sell*tShip-(A.costFor(C0,S.variety,pkIn,CC,{tShip}).exact*(tShip/2)+A.costFor(C0,S.variety,pkOut,CC,{tShip}).exact*(tShip/2));
+  const profit1=sell*tShip-(safiIn.exact*(tShip/2)+safiOut.exact*(tShip/2));
+  close(profit1-profit0,discVal,1e-4,'زيادة ربح الشحنة = مبلغ الخصم 60,000 (قبل '+profit0.toFixed(2)+' بعد '+profit1.toFixed(2)+')');
+});
+
 console.log(n+' اختبار عدّوا');

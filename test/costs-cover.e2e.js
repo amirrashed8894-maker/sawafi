@@ -1,5 +1,5 @@
 /* v2.9.1 — غطاء باليت في الصفحة والتقرير (مناديل اتشالت؛ جامبو 80 وبلاستيك 8ك 120). */
-const {chromium,webkit}=require(process.env.PW||'playwright');const assert=require('assert');
+const {chromium,webkit}=require('./helpers/pw');const assert=require('assert');
 const URL=(process.env.URL||'http://localhost:8765/').replace(/\/$/,'')+'/';
 const E=require('../costs-core.js');
 const CDEF=(()=>{const d=JSON.parse(JSON.stringify(E.DEF));E.ensureCostsCatalog(d);return d})();

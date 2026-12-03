@@ -1,5 +1,5 @@
 /* JPG-ready PNG previews for v2.1.0: decision top, costs box, scenario box, decision report pages. OUT=dir */
-const {chromium,webkit}=require(process.env.PW||'playwright');const OUT=process.env.OUT||'/tmp/';const URL=process.env.URL||'http://localhost:8765/';
+const {chromium,webkit}=require('./helpers/pw');const OUT=process.env.OUT||'/tmp/';const URL=process.env.URL||'http://localhost:8765/';
 const IPH={viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'};
 const noNav=pg=>pg.addStyleTag({content:'.appnav{position:static!important}'});
 (async()=>{let b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']});let pg=await (await b.newContext({viewport:{width:1100,height:1200},deviceScaleFactor:1.5})).newPage();

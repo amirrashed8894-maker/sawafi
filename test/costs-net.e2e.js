@@ -1,6 +1,6 @@
 /* v2.9.5 (أمير t35u) — صافي الحاوية تلقائي من الباليتات (مش 24 طن) + «عدد الحاويات» + طلب الناقص (كرتون/باليت) بدل التخمين.
    Chromium + WebKit (390 وديسكتوب). شغّل: URL=… PW=… node test/costs-net.e2e.js (SHOTS=فولدر) */
-const {chromium,webkit}=require(process.env.PW||'playwright');const assert=require('assert');
+const {chromium,webkit}=require('./helpers/pw');const assert=require('assert');
 const URL=(process.env.URL||'http://localhost:8765/').replace(/\/$/,'')+'/';const SHOTS=process.env.SHOTS||'';
 const launch=bt=>bt.launch(bt===chromium?{executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']}:{});
 const num=s=>parseFloat(String(s).replace(/[^\d.\-]/g,''));

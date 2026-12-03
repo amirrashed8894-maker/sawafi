@@ -1,7 +1,7 @@
 /* v2.6.0: الأصناف = سطور الصوافي (المثبّتة 12/11 باليت) والعبوات بكود التكاليف (كراتين صحيحة بوزن 7 ك).
    v2.9.3: الأرقام على DEF الجديد (فرزة 8 ج/كجم، هالك 3.5%) — اتحسبت من التطبيق بعد التغيير.
    v2.1.0 القرار في الاتجاهين (Playwright): نفس الأرقام في الرئيسية وتقرير القرار. v2.8.1: صفحة التكاليف للتكاليف بس (مفيش صندوق قرار)، وتغيير الخام هناك بيظهر في الرئيسية. Chromium ديسكتوب وموبايل + WebKit آيفون. */
-const {chromium,webkit}=require(process.env.PW||'playwright');const assert=require('assert');const fs=require('fs');
+const {chromium,webkit}=require('./helpers/pw');const assert=require('assert');const fs=require('fs');
 const URL=process.env.URL||'http://localhost:8765/';const OUT=process.env.OUT||'';
 const IPH={viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'};
 const launch=bt=>bt.launch(bt===chromium?{executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']}:{});

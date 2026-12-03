@@ -2,7 +2,7 @@
    الاختيار بيحمّل أرقام اللقطة من غير ما يعدّل صفحة التكاليف، المصدر ظاهر، آخر اختيار بيتحفظ،
    المحذوف/التالف بيرجع للحالي، والبحث يشتغل مع 520 تقرير. Chromium + WebKit، 390 و desktop.
    شغّل: URL=… PW=… node test/safi-cost-picker.e2e.js (SHOTS=فولدر للصور) */
-const {chromium,webkit}=require(process.env.PW||'playwright');const assert=require('assert');
+const {chromium,webkit}=require('./helpers/pw');const assert=require('assert');
 const URL=(process.env.URL||'http://localhost:8765/').replace(/\/$/,'')+'/';const SHOTS=process.env.SHOTS||'';
 const E=require('../costs-core.js');const CDEF=(()=>{const d=JSON.parse(JSON.stringify(E.DEF));E.ensureCostsCatalog(d);return d})();
 const launch=bt=>bt.launch(bt===chromium?{executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']}:{});

@@ -2,7 +2,7 @@
    باليتات وكرتون/باليت في صف الخلطة، صندوق/باليت لكل عبوة (ومقفول 14 و15 فاضيين ويتكتبوا)،
    سعر الفرزة، الهالك، سعر/عدد غطاء الباليت، وخصم الخام. الحساب ما بيتغيرش.
    شغّل: python3 -m http.server 8765 ثم node test/costs-edit-persist.e2e.js (URL=… PW=…) */
-const {chromium,webkit}=require(process.env.PW||'playwright');const assert=require('assert');
+const {chromium,webkit}=require('./helpers/pw');const assert=require('assert');
 const URL=(process.env.URL||'http://localhost:8765/').replace(/\/$/,'')+'/';
 const E=require('../costs-core.js');
 const CDEF=(()=>{const d=JSON.parse(JSON.stringify(E.DEF));E.ensureCostsCatalog(d);return d})();
@@ -50,7 +50,7 @@ async function typeAndKeep(pg, sel, text){
     await seed(pg);
     await pg.goto(URL+'costs.html');
     await pg.waitForSelector('#mix .mixr');
-    assert.match(await pg.textContent('#ver'),/v2\.9\.8/);
+    assert.match(await pg.textContent('#ver'),/v2\.9\.9/);
 
     /* الحقول ظاهرة ومش مقفولة */
     const sels={

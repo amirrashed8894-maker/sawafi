@@ -1,7 +1,7 @@
 /* التقارير التلاتة لوحدهم (Playwright): التكاليف (costs.html) والصوافي (safi.html) وتقرير القرار المدمج (الرئيسية).
    عرض + PDF + طباعة، ومفيش محتوى من قسم تاني، ومفيش أخطاء console. ومقارنة تقرير التكاليف بالبرنامج الأصلي citrus-costs e31397f
    لو ORIG=http://localhost:8766/ (worktree من main بتاع citrus-costs). */
-const {chromium,webkit}=require(process.env.PW||'playwright');const assert=require('assert');const fs=require('fs');
+const {chromium,webkit}=require('./helpers/pw');const assert=require('assert');const fs=require('fs');
 const URL=process.env.URL||'http://localhost:8765/',ORIG=process.env.ORIG||'';const OUT=process.env.OUT||'/workspace/repos_be/previews/merged/';fs.mkdirSync(OUT,{recursive:true});
 const IPH={viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'};
 const launch=bt=>bt.launch(bt===chromium?{executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']}:{});

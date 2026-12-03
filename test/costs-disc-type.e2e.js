@@ -1,7 +1,7 @@
 /* v2.9.2 — كتابة أرقام الخصم حرف بحرف (فواصل عشرية، أرقام عربية، 60,000)
    من غير ما الفوكس يضيع أو القيمة تترجع لأول رقم. Chromium + WebKit، ديسكتوب وموبايل.
    شغّل: python3 -m http.server 8765 ثم node test/costs-disc-type.e2e.js (URL=… PW=…) */
-const {chromium,webkit}=require(process.env.PW||'playwright');const assert=require('assert');
+const {chromium,webkit}=require('./helpers/pw');const assert=require('assert');
 const URL=(process.env.URL||'http://localhost:8765/').replace(/\/$/,'')+'/';
 const E=require('../costs-core.js');
 const CDEF=(()=>{const d=JSON.parse(JSON.stringify(E.DEF));E.ensureCostsCatalog(d);return d})();
@@ -38,7 +38,7 @@ async function run(bt,name,opts){
  const b=await launch(bt);const ctx=await b.newContext(opts);const pg=await ctx.newPage();const errs=[];
  pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error'&&!/webmanifest|404|favicon/i.test(m.text()))errs.push(m.text())});pg.on('dialog',d=>d.accept());
  await seed(pg);
- assert.match(await pg.textContent('#ver'),/v2\.9\.8/);
+ assert.match(await pg.textContent('#ver'),/v2\.9\.9/);
  /* قيمة ج/كجم: 10.5 حرف بحرف، والنقطة تفضل */
  await typ(pg,'kg');
  await typeChars(pg,'input[data-disc="val"]','10.5');

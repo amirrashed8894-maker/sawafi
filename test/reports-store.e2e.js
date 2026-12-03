@@ -3,7 +3,7 @@
    (الفتح بيرمي، «Connection to Indexed Database server lost»، الفتح معلّق، IndexedDB مش موجود، الاتصال بيقع مرة) ونتأكد إن:
    الحفظ بيتم (IndexedDB بعد إعادة المحاولة، أو localStorage كبديل) + السبب الحقيقي ظاهر + القايمة/فتح/تحديث/تسمية/نسخة/حذف/تصدير/استيراد شغالين،
    ولما IndexedDB يرجع التقارير بتتنقل له. Chromium + WebKit، 390. شغّل: URL=… PW=… node test/reports-store.e2e.js (SHOTS=فولدر) */
-const {chromium,webkit}=require(process.env.PW||'playwright');const assert=require('assert');const fs=require('fs');
+const {chromium,webkit}=require('./helpers/pw');const assert=require('assert');const fs=require('fs');
 const URL=(process.env.URL||'http://localhost:8765/').replace(/\/$/,'')+'/';const SHOTS=process.env.SHOTS||'';
 const E=require('../costs-core.js');const CDEF=(()=>{const d=JSON.parse(JSON.stringify(E.DEF));E.ensureCostsCatalog(d);return d})();
 const IPH={viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2};

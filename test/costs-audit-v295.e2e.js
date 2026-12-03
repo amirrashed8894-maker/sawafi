@@ -3,7 +3,7 @@
    2) «+ صنف جديد» باسم موجود ما بيعملش صنف مكرر.
    3) غلط خانة الخصم في صنف ما بيظهرش في صنف تاني.
    Chromium + WebKit، موبايل. شغّل: python3 -m http.server 8765 ثم node test/costs-audit-v295.e2e.js (URL=… PW=…) */
-const {chromium,webkit}=require(process.env.PW||'playwright');const assert=require('assert');
+const {chromium,webkit}=require('./helpers/pw');const assert=require('assert');
 const URL=(process.env.URL||'http://localhost:8765/').replace(/\/$/,'')+'/';
 const E=require('../costs-core.js');const CDEF=(()=>{const d=JSON.parse(JSON.stringify(E.DEF));E.ensureCostsCatalog(d);return d})();
 const IPH={viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2};

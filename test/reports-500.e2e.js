@@ -1,6 +1,6 @@
 /* v2.9.6 — «عدد لا نهائي من التقارير»: نحفظ 520 تقرير بالزرار الحقيقي (احفظ كتقرير جديد) على 390px، نعيد التحميل، كلهم يظهروا،
    وبعدين إعادة تسمية/فتح/نسخة/حذف/تصدير/استيراد على الكمية دي. Chromium + WebKit. شغّل: URL=… PW=… node test/reports-500.e2e.js */
-const {chromium,webkit}=require(process.env.PW||'playwright');const assert=require('assert');const fs=require('fs');
+const {chromium,webkit}=require('./helpers/pw');const assert=require('assert');const fs=require('fs');
 const URL=(process.env.URL||'http://localhost:8765/').replace(/\/$/,'')+'/';const N=+(process.env.N||520);
 const IPH={viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2};
 const launch=bt=>bt.launch(bt===chromium?{executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']}:{});

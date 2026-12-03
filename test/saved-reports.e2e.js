@@ -1,6 +1,6 @@
 /* v2.9.5 (أمير t35u) — صفحة «التقارير المحفوظة»: حفظ عدد غير محدود، بحث، فتح (خد قرار / عدّل) = نفس الأرقام بالظبط، تحديث المفتوح، نسخة، إعادة تسمية،
    حذف بتأكيد، تصدير/استيراد JSON لجهاز تاني. Chromium + WebKit آيفون (390). شغّل: URL=… PW=… node test/saved-reports.e2e.js (SHOTS=فولدر للصور) */
-const {chromium,webkit}=require(process.env.PW||'playwright');const assert=require('assert');const fs=require('fs');
+const {chromium,webkit}=require('./helpers/pw');const assert=require('assert');const fs=require('fs');
 const URL=(process.env.URL||'http://localhost:8765/').replace(/\/$/,'')+'/';const SHOTS=process.env.SHOTS||'';
 const E=require('../costs-core.js');const CDEF=(()=>{const d=JSON.parse(JSON.stringify(E.DEF));E.ensureCostsCatalog(d);return d})();
 const IPH={viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2};

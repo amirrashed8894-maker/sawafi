@@ -40,8 +40,10 @@ function costFor(C,v,pack,CC,opt){if(!C)return {miss:'costs'};if(!String(v||'').
  const ton0=ton;let disc=null;
  if(CC&&typeof CC.discApplied==='function'){
   const tShip=opt&&opt.tShip!=null&&isFinite(+opt.tShip)?+opt.tShip:null;
-  if(tShip!=null&&tShip>0){disc=CC.discApplied(s,name,tShip);if(disc&&disc.on)ton=ton0-disc.perTonUsed}
-  else if(typeof CC.discTotal==='function'){disc=CC.discTotal(s,baseR);if(disc&&disc.on)ton=ton0-disc.perTon}
+  /* v2.9.9 (أمير): الخصم الإجمالي يتوزع على صافي حاوية صفحة التكاليف (زي القرار)، مش صافي حاوية العبوة لوحدها */
+  const sPage=clone(C);sPage.variety=name;sPage.raw=raw;
+  if(tShip!=null&&tShip>0){disc=CC.discApplied(sPage,name,tShip);if(disc&&disc.on)ton=ton0-disc.perTonUsed}
+  else if(typeof CC.discTotal==='function'){const rPage=(CC.calcCost||CC.calcMix||CC.calcX||CC.calc)(sPage);disc=CC.discTotal(sPage,rPage);if(disc&&disc.on)ton=ton0-disc.perTon}
  }
  return {ton:Math.round(ton*100)/100,exact:ton,ton0:ton0,disc:disc,var:name,raw,pk:C.pk[i][0],src,cur:name===C.variety}}
 function lineVar(l){const m=l&&l[7];if(m&&typeof m==='object'&&m.v!=null)return String(m.v);return String(l&&l[0]||'').replace(/\s*مقاس\s*\S*\s*$/,'').trim()}
@@ -60,4 +62,4 @@ function applyAuto(lines,C,CC){if(!C||!CC)return false;const cache={};
  return apply(lines,get)}
 function setManual(l){l[8]={a:1}}   // v2.9.5: مفيش يدوي
 function setAuto(l){l[8]={a:1}}
-return {VER:'2.9.8',norm,loadCosts,varRow,pkIdx,rawOf,costFor,lineVar,lineKey,apply,tShipOf,applyAuto,setManual,setAuto,isAuto}});
+return {VER:'2.9.9',norm,loadCosts,varRow,pkIdx,rawOf,costFor,lineVar,lineKey,apply,tShipOf,applyAuto,setManual,setAuto,isAuto}});

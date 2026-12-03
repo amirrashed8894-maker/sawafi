@@ -1,6 +1,6 @@
 /* v2.5.0 — صفحة القرار ④–⑦ (Chromium + WebKit آيفون): نفس أرقام ② والمحرك، سعر البيع من الصوافي + تعديل/رجوع، الهدف، الاحتمالات، خام كل صنف للتكاليف، + للشحنة.
    شغّل: python3 -m http.server 8765 ثم node test/mx.e2e.js (URL=… PW=… SHOTS=فولدر للمعاينة) */
-const {chromium,webkit}=require(process.env.PW||'playwright');const assert=require('assert');const URL=process.env.URL||'http://localhost:8765/';const SHOTS=process.env.SHOTS||'';
+const {chromium,webkit}=require('./helpers/pw');const assert=require('assert');const URL=process.env.URL||'http://localhost:8765/';const SHOTS=process.env.SHOTS||'';
 const num=s=>parseFloat(String(s).replace(/[^\d.\-]/g,''));const IPH={viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2};
 async function seed(pg){await pg.evaluate(()=>{localStorage.clear();
  const S=JSON.parse(JSON.stringify(SAFI_PIN));S.egp=53.5;S.sar=3.7567;S.fC=2800;S.date='2026-11-27';

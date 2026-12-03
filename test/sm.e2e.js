@@ -1,7 +1,7 @@
 /* v2.2.0 محلي سوبرماركت (Playwright): المدخلات في التكاليف (آيفون)، الحساب بيتحدّث، الحفظ، الأخطاء، أنواع الصناديق،
    تقرير التكاليف (يظهر بس لو مستخدم)، صندوق القرار في التكاليف، الصفحة الرئيسية وتقرير القرار. Chromium موبايل + WebKit آيفون.
    شغّل: python3 -m http.server PORT في فولدر الريبو، URL=http://localhost:PORT/ PW=... OUT=... node test/sm.e2e.js */
-const {chromium,webkit}=require(process.env.PW||'playwright');const assert=require('assert');
+const {chromium,webkit}=require('./helpers/pw');const assert=require('assert');
 const URL=process.env.URL||'http://localhost:8765/';const OUT=process.env.OUT||'';
 const IPH={viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'};
 const launch=bt=>bt.launch(bt===chromium?{executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']}:{});

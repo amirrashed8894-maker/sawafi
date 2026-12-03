@@ -1,5 +1,5 @@
 /* أقسام الصوافي والتكاليف جوه البرنامج المدموج: التقرير والـ PDF والتصدير وتعدد التابات */
-const {chromium,webkit}=require(process.env.PW||'playwright');const assert=require('assert');const URL=process.env.URL||'http://localhost:8765/';
+const {chromium,webkit}=require('./helpers/pw');const assert=require('assert');const URL=process.env.URL||'http://localhost:8765/';
 (async()=>{for(const bt of [chromium,webkit]){const b=await bt.launch(bt===chromium?{executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']}:{});
  const ctx=await b.newContext({viewport:{width:390,height:844},isMobile:true,deviceScaleFactor:2});const errs=[];
  const open=async p=>{const pg=await ctx.newPage();pg.on('pageerror',e=>errs.push(p+' '+e.message));pg.on('console',m=>{if(m.type()==='error')errs.push(p+' '+m.text())});pg.on('dialog',d=>d.accept());await pg.goto(URL+p);return pg};

@@ -1,6 +1,6 @@
 /* v2.9.5 — صفحة التكاليف زرار زرار (أمير 2/12): إصدار التقرير، اختيار العبوات من متعدد، إضافة/شيل عبوة، الباليتات، كرتون/باليت، كجم/كرتونة،
    الشريط اللي تحت، PDF/طباعة. كل خطوة بتتطابق مع المحرك (costs-core.js). Chromium + WebKit، 390 وديسكتوب. شغّل: URL=… PW=… node test/costs-buttons.e2e.js */
-const {chromium,webkit}=require(process.env.PW||'playwright');const assert=require('assert');
+const {chromium,webkit}=require('./helpers/pw');const assert=require('assert');
 const URL=(process.env.URL||'http://localhost:8765/').replace(/\/$/,'')+'/';
 const E=require('../costs-core.js');
 const launch=bt=>bt.launch(bt===chromium?{executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']}:{});

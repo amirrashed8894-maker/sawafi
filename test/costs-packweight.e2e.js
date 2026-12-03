@@ -1,7 +1,7 @@
 /* v2.9.4 (أمير t33u) — الوزن الصافي للكرتونة (كجم) ظاهر وقابل للتعديل لكل عبوة في التعبية: صف كل عبوة في الخلطة وصف العبوة الواحدة،
    نفس خانة جدول أسعار العبوات (بتتزامن)، بيتحفظ، وبيغيّر الأطنان (باليت × كرتون × كجم) وتكلفة العبوة وغطاء الباليت للطن والتقرير.
    التحقق بمعادلة مستقلة. شغّل: URL=… PW=… node test/costs-packweight.e2e.js */
-const {chromium,webkit}=require(process.env.PW||'playwright');const assert=require('assert');
+const {chromium,webkit}=require('./helpers/pw');const assert=require('assert');
 const URL=(process.env.URL||'http://localhost:8765/').replace(/\/$/,'')+'/';
 const E=require('../costs-core.js');const CDEF=(()=>{const d=JSON.parse(JSON.stringify(E.DEF));E.ensureCostsCatalog(d);return d})();
 const launch=bt=>bt.launch(bt===chromium?{executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']}:{});
