@@ -1,0 +1,16 @@
+-- يتطبّق يدويًا بعد: (1) migration، (2) نشر الـ Edge Function، (3) ضبط الأسرار. استبدل <PROJECT_REF> فقط. ما فيش أسرار هنا.
+-- 1) سر الـ cron (قيمة عشوائية طويلة تتولّد وقت التطبيق وما تتكتبش في الريبو أو الشات):
+--    select vault.create_secret('<RANDOM_LONG_VALUE>', 'sawafi_cron_secret');   -- نفس القيمة بتتحط كـ CRON_SECRET في أسرار الـ Function
+-- 2) الجدولة: الخميس 20:00 بتوقيت القاهرة. pg_cron بيشتغل UTC والقاهرة بتتغير (UTC+2 شتا / UTC+3 صيف) —
+--    فبنشغّل الساعتين 17:00 و18:00 UTC كل خميس، والـ Function بتبعت بس لو الساعة في القاهرة 20 (ومرة واحدة في الأسبوع من mail_log).
+create extension if not exists pg_cron;
+create extension if not exists pg_net;
+select cron.schedule('sawafi-weekly-report', '0 17,18 * * 4', $$
+  select net.http_post(
+    url     := 'https://<PROJECT_REF>.supabase.co/functions/v1/sawafi-weekly-report',
+    headers := jsonb_build_object('Content-Type','application/json',
+                 'x-cron-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'sawafi_cron_secret')),
+    body    := '{}'::jsonb,
+    timeout_milliseconds := 60000) $$);
+-- لتغيير الميعاد: غيّر يوم/ساعات الـ cron + متغيّر SEND_DOW / SEND_HOUR في الـ Function.
+-- لإيقافه: select cron.unschedule('sawafi-weekly-report');

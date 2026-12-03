@@ -22,7 +22,7 @@ const decProfit=pg=>pg.evaluate(()=>{const st=DECAPP.state();const A=BESHIP.anal
  /* صفحة التقارير: في الـ nav، والملخص الحالي = القرار */
  await pg.click('.appnav a[href="reports.html"]');await pg.waitForSelector('#cur b');assert.match(await pg.textContent('.appnav a.on'),/التقارير/);
  assert.match(await pg.textContent('#cur'),new RegExp(R0.toFixed(2).replace('.','\\.')));assert.match(await pg.textContent('.rp-note'),/الجهاز ده/);
- assert.match(await pg.textContent('#list'),/لسه مفيش تقارير/);
+ await pg.waitForFunction(()=>document.querySelector('#list').textContent.trim(),null,{timeout:8000});assert.match(await pg.textContent('#list'),/لسه مفيش تقارير/);
  /* حفظ من غير اسم = رسالة */
  await pg.click('#bSave');assert.match(await pg.textContent('#msg'),/اكتب اسم/);
  await pg.fill('#nm','أبوسرة 21 باليت — خام 11.1');await pg.fill('#nt','خصم 60 ألف');await pg.click('#bSave');await pg.waitForSelector('.rp-item');

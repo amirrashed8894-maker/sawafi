@@ -28,6 +28,11 @@
 .rp-b{display:flex;flex-wrap:wrap;gap:6px}.rp-b .btn{font-size:14px;padding:8px 10px;flex:1 1 auto}
 .rp-d{margin-top:8px;font-size:14px}.rp-d table{width:100%;border-collapse:collapse}.rp-d td{border-bottom:1px solid var(--line);padding:5px 4px}.rp-d td.v{text-align:left;direction:ltr;font-weight:700;white-space:nowrap}
 .rp-d .g td{font-weight:800;color:var(--mut);padding-top:10px}
+.rp-sy{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:9px 12px;margin-bottom:10px;font-size:14px;background:#fff}
+.rp-sy .dot{width:10px;height:10px;border-radius:50%;background:#9ca3af;flex:none}.rp-sy.ok .dot{background:#16a34a}.rp-sy.pending .dot,.rp-sy.syncing .dot{background:#f59e0b}.rp-sy.error .dot,.rp-sy.offline .dot{background:#dc2626}
+.rp-sy b{flex:1;min-width:150px}.rp-sy small{color:var(--mut);display:block;font-weight:400}.rp-sy .btn{padding:6px 10px;font-size:13px}
+.rp-syd{border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:13px;background:#fff}.rp-syd summary{cursor:pointer;font-weight:600}
+.rp-syd input{width:100%;font-family:monospace;font-size:12px;direction:ltr;padding:7px;border:1px solid #d1d5db;border-radius:8px;margin:6px 0}
 .rp-note{font-size:13px;color:var(--mut)}.rp-empty{color:var(--mut);text-align:center;padding:18px 0}
 .rp-io{display:flex;gap:8px}.rp-io .btn{flex:1}
 .rp-msg{background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:8px 12px;font-size:14px;margin-bottom:10px}.rp-msg.err{background:#fef2f2;border-color:#fecaca}
@@ -42,6 +47,12 @@
  </header>
  <div id="msg"></div>
  <div id="store" class="rp-msg err" hidden></div>
+ <div id="sync" class="rp-sy" role="status" aria-live="polite" hidden><span class="dot"></span><b id="syT"></b><button class="btn" id="bSy" type="button">زامن دلوقتي</button><button class="btn" id="bSyOn" type="button"></button></div>
+ <details id="syD" class="rp-syd" hidden><summary>رمز المزامنة وربط جهاز تاني</summary>
+  <div class="hint" style="font-size:13px">الرمز ده هو «مفتاح» تقاريرك على السيرفر. ما تبعتوش لحد. علشان تشوف نفس التقارير على جهاز تاني: انسخه واكتبه هناك.</div>
+  <input id="syTok" readonly aria-label="رمز المزامنة" dir="ltr"><div class="rp-io"><button class="btn" id="bCopy" type="button">نسخ الرمز</button></div>
+  <input id="syNew" placeholder="الصق رمز جهاز تاني هنا" aria-label="رمز جهاز تاني" dir="ltr" autocomplete="off"><div class="rp-io"><button class="btn" id="bLink" type="button">اربط بالرمز ده</button></div>
+ </details>
  <section class="card">
   <h2>احفظ الحسبة الحالية <small>التكاليف + الصوافي + القرار مع بعض</small></h2>
   <div class="rp-cur" id="cur"></div>
@@ -64,18 +75,20 @@
  </section>
  <p class="foot rp-note">التقارير المحفوظة <span id="ver"></span></p>
 </div>
-<script src="nav.js?v=296"></script>
-<script src="safi-fresh.js?v=296"></script>
+<script src="nav.js?v=297"></script>
+<script src="safi-fresh.js?v=297"></script>
 <script src="exp-migrate.js?v=201"></script>
 <script src="ship-cont.js?v=280"></script>
-<script src="be-core.js?v=296"></script>
-<script src="be-two.js?v=296"></script>
-<script src="costs-calc.js?v=296"></script>
-<script src="safi-autocost.js?v=296"></script>
-<script src="be-ship.js?v=296"></script>
-<script src="reports.js?v=296"></script>
+<script src="be-core.js?v=297"></script>
+<script src="be-two.js?v=297"></script>
+<script src="costs-calc.js?v=297"></script>
+<script src="safi-autocost.js?v=297"></script>
+<script src="be-ship.js?v=297"></script>
+<script src="sync-config.js?v=297"></script>
+<script src="reports-sync.js?v=297"></script>
+<script src="reports.js?v=297"></script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=296').then(function(r){r.update&&r.update().catch(function(){})}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=297').then(function(r){r.update&&r.update().catch(function(){})}).catch(function(){})})}
 </script>
 </body>
 </html>
