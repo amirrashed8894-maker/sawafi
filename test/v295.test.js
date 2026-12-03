@@ -2,6 +2,7 @@
    الخصم المبلغ بنسبة الكمية، الصوافي تلقائي دايمًا من التكاليف، الأساس حاوية والبراد بالطلب. */
 const assert=require('assert'),fs=require('fs'),vm=require('vm'),path=require('path');
 const E=require('../costs-core.js'),CC=require('../costs-calc.js'),SA=require('../safi-autocost.js'),BE=require('../be-core.js'),SH=require('../be-ship.js'),SC=require('../ship-cont.js');
+/* v2.9.6: اختبارات الحساب القديمة بنموذجها المستقل من غير رسوم التحويل (bank=0)؛ رسوم التحويل نفسها في test/bank-fee.test.js */{[typeof BE!=='undefined'&&BE.COSTS_DEF,typeof CC!=='undefined'&&CC.DEF,typeof E!=='undefined'&&E.DEF,typeof CIT!=='undefined'&&CIT.DEF].forEach(d=>{if(d)d.bank=0})}
 const SAW=(()=>{const c={module:{exports:{}},console,JSON,Math};vm.createContext(c);vm.runInContext(fs.readFileSync(path.join(__dirname,'../core.js'),'utf8')+fs.readFileSync(path.join(__dirname,'../pinned.js'),'utf8')+';module.exports={calc,DEF,PINNED};',c);return c.module.exports})();
 const J=o=>JSON.parse(JSON.stringify(o));let n=0;const t=(m,f)=>{f();n++;console.log('✓',m)};
 const close=(a,b,tol,m)=>assert.ok(Math.abs(a-b)<=tol,(m||'')+': '+a+' vs '+b);

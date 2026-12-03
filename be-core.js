@@ -66,15 +66,19 @@ function ctx(safi,costs,dec,mode,over){over=over||{};const u=num(over.sar!=null?
  const loss=num(over.loss!=null?over.loss:costs.loss),cull=num(over.cull!=null?over.cull:costs.cull);
  const sm=smOf(costs,loss,cull),smS=sm.on?sm.share:0;const k=1000/((1-loss)*(1-cull-smS));const cullCredit=num(costs.cullP)*k*(1-loss)*cull;const smCredit=sm.on?sm.netRev:0,smGain=sm.on?sm.gain:0;const credit=cullCredit+smCredit;
  const sup=(costs.sup||[]).reduce((a,x)=>a+num(x[1]),0);
- return {safi,costs,dec,mode,u,E,comm,expSar,frSar,sharedSar:expSar+frSar,sharedE:u?(expSar+frSar)/u*E:0,expPer:sp.per,expOnce:sp.once,perE:u?(sp.per+frSar)/u*E:0,onceE:u?sp.once/u*E:0,loss,cull,k,credit,cullCredit,smCredit,smGain,sm,sup,pw:num(costs.pw),cap:num(dec.cap[mode]),
+ const bank=bankOf(costs);   // v2.9.6: رسوم التحويل البنكي = نسبة من قيمة البيع (افتراضي 0.4%)
+ return {bank,safi,costs,dec,mode,u,E,comm,expSar,frSar,sharedSar:expSar+frSar,sharedE:u?(expSar+frSar)/u*E:0,expPer:sp.per,expOnce:sp.once,perE:u?(sp.per+frSar)/u*E:0,onceE:u?sp.once/u*E:0,loss,cull,k,credit,cullCredit,smCredit,smGain,sm,sup,pw:num(costs.pw),cap:num(dec.cap[mode]),
   pAdd:num(over.pAdd||0),noClient:!c,frMissing:frSar===0}}
+/* v2.9.6 (أمير: رسوم التحويل البنكي — الطريقة الأولى): نسبة % من قيمة البيع (افتراضي 0.4% = 80$ على تحويل 20,000$). بتتحسب على قيمة البيع كلها (قبل العمولة) زي ما اتحوّلت. */
+function bankOf(costs){const b=costs&&costs.bank!=null&&costs.bank!==''&&isFinite(+costs.bank)&&+costs.bank>=0&&+costs.bank<100?+costs.bank:0.4;return b/100}
 function item(C,it){const w=pkW(C.safi,C.costs,it.pk),cpp=num(it.cpp),p=num(it.p)+C.pAdd,pr=pkRow(C.costs,it.pk),pk=pr?num(pr[1]):null,wash=washOf(C.costs,it.v),hk=PKG?PKG(it.v,it.pk,it.cpp):null;
  const ok=w>0&&cpp>0&&C.u>0;const tPal=ok?cpp*w/1000:0;
  const rev=ok?p*(1-C.comm)*(1000/w)/C.u*C.E:0;            // ج لكل طن صافي بعد العمولة
+ const bank=ok?C.bank*p*(1000/w)/C.u*C.E:0;               // v2.9.6: رسوم التحويل ج/طن على قيمة البيع
  const pkg=!ok?0:hk!=null?hk:(1000/w)*(1+C.pw)*(pk||0);   // عبوات ج/طن (من التكاليف لو متوصّل، وإلا من غير التقريب لأعلى)
  const sup=SUP?SUP(it.v,it.pk):C.sup;
- const a=rev-pkg-sup-(wash||0)+C.credit;                // المتاح للخام والمصروفات المشتركة ج/طن
- return {w,cpp,p,tPal,rev,pkg,wash,sup:sup,credit:C.credit,a,ok,missPk:pk==null&&hk==null,missW:!(w>0),missWash:wash==null}}
+ const a=rev-bank-pkg-sup-(wash||0)+C.credit;                // المتاح للخام والمصروفات المشتركة ج/طن
+ return {w,cpp,p,tPal,rev,bank,pkg,wash,sup:sup,credit:C.credit,a,ok,missPk:pk==null&&hk==null,missW:!(w>0),missWash:wash==null}}
 const rawOfIt=(it,costs)=>isSet(it&&it.raw)?+it.raw:num(costs&&costs.raw);  // v2.6.0: خام الصنف نفسه لو متحدد (وإلا خام النهارده)
 /* v2.8.0: عدد الحاويات = ceil(باليتات الخطة ÷ السعة)، والنولون + المصروفات (لكل حاوية) × العدد + الثابت مرة واحدة */
 function contOf(C,pal){return SC?SC.contN(pal,C.cap):1}
@@ -88,16 +92,16 @@ function planBE(C,items,n){let T=0,A=0,Q=0,sales=0,P=0;const rows=items.map((it,
 function itemBE(C,it){return planBE(C,[it],[C.cap])}
 function discTon(it,T){const d=T>0?discFor([it],[T]):null;return d&&d.extra>0?d.extra/T:0}   // ج/طن خصم لو الصنف مالي الشحنة (T طن)
 function priceForRaw(C,it,raw){const x=item(C,Object.assign({},it,{p:0}));if(!x.ok)return null;const T=C.cap*x.tPal;if(!(T>0))return null;
- return (raw*C.k+C.sharedE/T-x.a-discTon(it,T))/((1-C.comm)*(1000/x.w)/C.u*C.E)}
+ return (raw*C.k+C.sharedE/T-x.a-discTon(it,T))/(((1-C.comm)-C.bank)*(1000/x.w)/C.u*C.E)}
 /* خطة الباليتات لوسيلة النقل: الأساسي زي ما هو، والتاني نفس نسب الأصناف على سعته */
 function planN(dec,mode){const n=(dec.items||[]).map(it=>num(it.pal));if(mode===dec.base)return n;const tot=n.reduce((a,b)=>a+b,0),cap=num(dec.cap[mode]);return tot?n.map(v=>v*cap/tot):n}
 /* ③ التكاليف وسيناريوهات سعر البيع لصنف/عبوة: كل ريال فوق وتحت سعر الكرتونة الحالي لحد span ريال (الصنف مالي الشحنة، نفس itemBE و priceForRaw).
    لكل سطر: سعر البيع، سعر الخام للتعادل ج/كجم، الربح/الخسارة على خام النهارده للطن وللشحنة. */
 function scenario(safi,costs,dec,mode,i,over,span){span=span==null?7:span;const C=ctx(safi,costs,dec,mode,over),it=(dec.items||[])[i];if(!it)return null;
  const raw=rawOfIt(it,costs),x=item(C,it),p0=num(it.p);const base={ok:false,m:mode,i,v:it.v||'',sz:it.sz||'',pk:it.pk||'',p:p0,raw,span};if(!x.ok||!(C.cap>0))return base;
- const T=C.cap*x.tPal,dT=discTon(it,T),egy=raw*C.k-C.credit+x.pkg+(x.sup!=null?x.sup:C.sup)+(x.wash||0)-dT,share=T>0?C.sharedE/T:0;
+ const T=C.cap*x.tPal,dT=discTon(it,T),egy=raw*C.k-C.credit+x.pkg+(x.sup!=null?x.sup:C.sup)+(x.wash||0)+x.bank-dT,share=T>0?C.sharedE/T:0;
  const rows=[];for(let d=-span;d<=span;d++){const p=p0+d;if(!(p>0))continue;const q=planBE(C,[Object.assign({},it,{p})],[C.cap]);const pr=q.profitAt(raw);rows.push({d,p,R:q.R,perTon:T>0?pr/T:null,perShip:pr})}
- return Object.assign(base,{ok:true,disc:dT,k:C.k,rawTon:raw*C.k,credit:C.credit,cullCredit:C.cullCredit,smCredit:C.smCredit,smGain:C.smGain,sm:C.sm,pkg:x.pkg,sup:C.sup,wash:x.wash||0,egy,share,expSar:C.expSar,frSar:C.frSar,comm:C.comm,
+ return Object.assign(base,{ok:true,disc:dT,k:C.k,rawTon:raw*C.k,credit:C.credit,cullCredit:C.cullCredit,smCredit:C.smCredit,smGain:C.smGain,sm:C.sm,pkg:x.pkg,bank:x.bank,bankPct:C.bank*100,sup:C.sup,wash:x.wash||0,egy,share,expSar:C.expSar,frSar:C.frSar,comm:C.comm,
   total:egy+share,rev:x.rev,T,cap:C.cap,cartons:C.cap*x.cpp,minP:priceForRaw(C,it,raw),rows})}
 /* القرار في الاتجاهين (حساب واحد لكل الصفحات والتقرير):
    ① أقل سعر بيع للكرتونة بالريال لكل صنف/عبوة على سعر الخام النهارده (الصنف مالي الشحنة، نفس priceForRaw)

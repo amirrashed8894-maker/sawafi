@@ -1,6 +1,7 @@
 /* v2.8.0 — النولون والمصروفات لكل حاوية × عدد الحاويات (أمير: «خلي النولون والمصاريف تتضرب في عدد الحاويات تلقائي»). */
 const assert=require('assert'),fs=require('fs'),vm=require('vm'),path=require('path');
 const SC=require('../ship-cont.js'),CC=require('../costs-calc.js'),E=require('../costs-core.js'),SA=require('../safi-autocost.js'),BE=require('../be-core.js'),SH=require('../be-ship.js');
+/* v2.9.6: اختبارات الحساب القديمة بنموذجها المستقل من غير رسوم التحويل (bank=0)؛ رسوم التحويل نفسها في test/bank-fee.test.js */{[typeof BE!=='undefined'&&BE.COSTS_DEF,typeof CC!=='undefined'&&CC.DEF,typeof E!=='undefined'&&E.DEF,typeof CIT!=='undefined'&&CIT.DEF].forEach(d=>{if(d)d.bank=0})}
 const SAW=(()=>{const c={module:{exports:{}},console,JSON,Math};vm.createContext(c);vm.runInContext(fs.readFileSync(path.join(__dirname,'../core.js'),'utf8')+fs.readFileSync(path.join(__dirname,'../pinned.js'),'utf8')+';module.exports={calc,DEF,PINNED};',c);return c.module.exports})();
 const J=o=>JSON.parse(JSON.stringify(o));let n=0;const t=(m,f)=>{f();n++;console.log('✓',m)};
 let seed=9001;const R=()=>(seed=(seed*16807)%2147483647)/2147483647;const pick=a=>a[Math.floor(R()*a.length)];

@@ -7,6 +7,7 @@ const SAW=load('../core.js');const PINNED=load('../core.js',fs.readFileSync(path
 const CIT=load('../costs-core.js');
 /* v2.9.3: الأرقام الأساسية بقت فرزة 8 وهالك 3.5%. الاختبار ده أرقامه المرجعية محسوبة على القديمة (7 / 0.5%) فبنثبتها هنا؛ الجديدة في test/costs/cull8-loss35.test.js */
 {const LEG={cullP:7,loss:0.005,migCull8:1};Object.assign(BE.COSTS_DEF,LEG);Object.assign(CIT.DEF,LEG);}
+/* v2.9.6: اختبارات الحساب القديمة بنموذجها المستقل من غير رسوم التحويل (bank=0)؛ رسوم التحويل نفسها في test/bank-fee.test.js */{[typeof BE!=='undefined'&&BE.COSTS_DEF,typeof CC!=='undefined'&&CC.DEF,typeof E!=='undefined'&&E.DEF,typeof CIT!=='undefined'&&CIT.DEF].forEach(d=>{if(d)d.bank=0})}
 const close=(a,b,tol,msg)=>assert.ok(Math.abs(a-b)<=tol,msg+': '+a+' vs '+b);
 let n=0;const t=(name,fn)=>{fn();n++;console.log('✓',name)};
 const J=o=>JSON.parse(JSON.stringify(o));

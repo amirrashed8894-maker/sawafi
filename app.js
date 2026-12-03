@@ -72,17 +72,19 @@ function paintAuto(){if(!AUTO_ON)return;document.querySelectorAll('[data-t$=":6"
   if(document.activeElement!==inp){const v=costShown(l,i);if(inp.value!==String(v))inp.value=v}
   inp.classList.toggle('auto',SafiAuto.isAuto(l)&&hasCost(l));const h=inp.closest('.r2c')&&inp.closest('.r2c').querySelector('[data-achost]');if(h){const b=acBadge(l,i);if(h.innerHTML!==b)h.innerHTML=b}})}
 /* الربح/الخسارة والتعادل من تكلفة كل صنف (مرجّحة بالطن). الصافي نفسه من calc() من غير تغيير. */
-function attachCosts(r){const src=S.lines.filter(l=>+l[2]),u=S.sar,E=S.egp,comm=r.comm;let all=true,costT=0;
- r.lines.forEach((x,i)=>{const c=lineCost(src[i]);x.cost=c;
+/* v2.9.6 (أمير: رسوم التحويل البنكي — الطريقة الأولى): % من قيمة البيع (افتراضي 0.4%) بتتخصم من صافي كل سطر على قيمة بيعه (قبل العمولة)، وبتتحسب في الربح والتعادل. الصافي نفسه من calc() من غير تغيير. */
+function bankPct(){try{const C=costsData();return COSTS_CALC.bankState(C||{}).pct/100}catch(e){return 0.004}}
+function attachCosts(r){const src=S.lines.filter(l=>+l[2]),u=S.sar,E=S.egp,comm=r.comm,bp=bankPct(),cm=1-comm-bp;let all=true,costT=0,bankT=0;r.bankPct=bp;
+ r.lines.forEach((x,i)=>{const c=lineCost(src[i]);x.cost=c;x.bank=x.t?bp*x.v/x.t/u*E:0;
   if(c==null){all=false;x.plTon=null;x.plShip=null;x.beLine=null}
-  else{x.plTon=x.nt*E-c;x.plShip=x.plTon*x.t;const sh=r.t?r.shared*x.t/r.t:0;x.beLine=x.q?(c/E*x.t*u+sh)/(1-comm)/x.q:null;costT+=c*x.t}});
- r.costReady=!!(all&&r.lines.length&&r.t);r.costAvg=r.costReady?costT/r.t:null;
- if(r.costReady){r.plTon=r.tonEgp-r.costAvg;r.plShip=r.plTon*r.t;r.be=r.q?(r.costAvg/E*r.t*u+r.shared)/(1-comm)/r.q:0}
+  else{x.plTon=x.nt*E-x.bank-c;x.plShip=x.plTon*x.t;const sh=r.t?r.shared*x.t/r.t:0;x.beLine=x.q?(c/E*x.t*u+sh)/cm/x.q:null;costT+=c*x.t;bankT+=x.bank*x.t}});
+ r.costReady=!!(all&&r.lines.length&&r.t);r.costAvg=r.costReady?costT/r.t:null;r.bankTon=r.costReady?bankT/r.t:null;r.bankVal=r.costReady?bankT:null;
+ if(r.costReady){r.plTon=r.tonEgp-r.bankTon-r.costAvg;r.plShip=r.plTon*r.t;r.be=r.q?(r.costAvg/E*r.t*u+r.shared)/cm/r.q:0}
  else{r.plTon=null;r.plShip=null;r.be=null}
  r.types.forEach(tp=>{const L=r.lines.filter(x=>x.p===tp.n);
   if(!L.length||L.some(x=>x.cost==null)){tp.be=null;tp.costAvg=null;tp.plTon=null;return}
-  const t=L.reduce((a,x)=>a+x.t,0),avg=t?L.reduce((a,x)=>a+x.cost*x.t,0)/t:null;tp.costAvg=avg;
-  const g=r.t?-r.shared*t/r.t:0;tp.be=tp.q?(avg/E*t*u-g)/(1-comm)/tp.q:null;tp.plTon=tp.nt!=null?tp.nt*E-avg:null});
+  const t=L.reduce((a,x)=>a+x.t,0),avg=t?L.reduce((a,x)=>a+x.cost*x.t,0)/t:null,bk=t?L.reduce((a,x)=>a+x.bank*x.t,0)/t:0;tp.costAvg=avg;
+  const g=r.t?-r.shared*t/r.t:0;tp.be=tp.q?(avg/E*t*u-g)/cm/tp.q:null;tp.plTon=tp.nt!=null?tp.nt*E-bk-avg:null});
  return r}
 /* v2.8.0: النولون والمصروفات المكتوبين = لكل حاوية/براد، وبيتضربوا في عدد الحاويات (ceil(الباليتات ÷ السعة من القرار)) — بند ثابت للشحنة مرة واحدة */
 function contInfo(){const m=S.mode==='براد'?'براد':'حاوية';return SHIPC.info(S,{cap:{[m]:capOf()}})}
@@ -223,7 +225,7 @@ function renderLive(){if(applyAuto())save();const E=errList(),bad=E.length>0;doc
   '<div class="kpi"><span>صافي العبوة (متوسط)</span><b class="num">'+f(r.pkgEgp)+' ج</b><em><span class="num">$'+f(r.pkgUsd)+'</span> · <span class="num">'+f(r.pkgSar)+'</span> ريال</em></div>'+
   '<div class="kpi"><span>صافي الشحنة</span><b class="num">'+f(r.netEgp)+' ج</b><em><span class="num">$'+f(r.net/S.sar)+'</span> · <span class="num">'+f(r.net)+'</span> ريال</em></div>'+
   '<div class="kpi"><span>الكمية المباعة</span><b class="num">'+f(palTotals().ctn,0)+' كرتونة</b><em><span class="num">'+f(palTotals().pal,0)+'</span> باليت · <span class="num">'+f(r.t,3)+'</span> طن</em></div>'+
-  '<div class="kpi wide'+(r.costReady&&r.plTon<0?' neg':'')+'"><span>'+(r.costReady?'مقارنة بتكلفة <span class="num">'+f(r.costAvg)+'</span> ج/طن (متوسط مرجّح)':'الربح / الخسارة مقابل التكلفة')+'</span><b>'+(r.costReady?plH(r.plTon)+' ج / طن':needCost())+'</b><em>'+(r.costReady?'الشحنة كلها: '+plH(r.plShip)+' ج':'أدخل تكلفة الطن لكل صنف في المبيعات')+'</em></div>'+
+  '<div class="kpi wide'+(r.costReady&&r.plTon<0?' neg':'')+'"><span>'+(r.costReady?'مقارنة بتكلفة <span class="num">'+f(r.costAvg)+'</span> ج/طن (متوسط مرجّح) + رسوم تحويل بنكي <span class="num">'+f(r.bankTon)+'</span> ج/طن ('+f(r.bankPct*100,2)+'% من البيع)':'الربح / الخسارة مقابل التكلفة')+'</span><b>'+(r.costReady?plH(r.plTon)+' ج / طن':needCost())+'</b><em>'+(r.costReady?'الشحنة كلها: '+plH(r.plShip)+' ج':'أدخل تكلفة الطن لكل صنف في المبيعات')+'</em></div>'+
   '<div class="kpi wide"><span>سعر التعادل (متوسط للعبوة)</span><b>'+(r.costReady?'<span class="num">'+f(r.be)+'</span> ريال':needCost())+'</b><em>متوسط البيع الحالي <span class="num">'+f(r.q?r.sales/r.q:0)+'</span> ريال</em></div></div>';
  const sales=r.sales,seg=[[r.net,''],[-r.commV,'ded2'],[-r.expV,'ded'],[-r.frV,'ded3']];
  $('#mojmal').innerHTML='<h2>المجمل <small>من المبيعات للصافي</small></h2>'+(sales>0?'<div class="bar">'+seg.map(s=>s[0]>0?'<i class="'+s[1]+'" style="width:'+Math.min(100,s[0]/sales*100)+'%"></i>':'').join('')+'</div>':'')+

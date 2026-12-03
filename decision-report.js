@@ -45,7 +45,7 @@ function parts(){const d=data(),S=d.S,Cs=d.Cs,dec=d.dec,raw=d.raw,[A,B]=d.modes,
   const okc=cols.filter(c=>c[0]&&c[0].ok);if(!okc.length)return;
   const R=(n,fx,cls)=>'<tr'+(cls?' class="'+cls+'"':'')+'><td>'+n+'</td>'+okc.map(c=>'<td class="n">'+fx(c[0])+'</td>').join('')+'</tr>';
   blocks.push('<h3>③ التكاليف وأسعار البيع — لكل طن صافي (ج) على خام '+fn(raw)+' ج/كجم</h3><table class="rt sm"><thead><tr><th>البند</th>'+okc.map(c=>'<th>'+lab(c[0])+'<br>'+c[1]+'</th>').join('')+'</tr></thead><tbody>'+
-   R('الخام (× k)',s=>fn(s.rawTon,0))+(okc.some(c=>c[0].smCredit)?R('الفرزة المباعة',s=>'−'+fn(s.cullCredit,0))+R('محلي سوبرماركت المباع (صافي بعد الصندوق)',s=>'−'+fn(s.smCredit,0)):R('الفرزة المباعة',s=>'−'+fn(s.credit,0)))+R('العبوات + المستلزمات + الغسيل',s=>fn(s.pkg+s.sup+s.wash,0))+R('تكاليف مصر',s=>fn(s.egy,0),'st')+
+   R('الخام (× k)',s=>fn(s.rawTon,0))+(okc.some(c=>c[0].smCredit)?R('الفرزة المباعة',s=>'−'+fn(s.cullCredit,0))+R('محلي سوبرماركت المباع (صافي بعد الصندوق)',s=>'−'+fn(s.smCredit,0)):R('الفرزة المباعة',s=>'−'+fn(s.credit,0)))+R('العبوات + المستلزمات + الغسيل',s=>fn(s.pkg+s.sup+s.wash,0))+R('رسوم التحويل البنكي ('+fn(okc[0][0].bankPct,2)+'% من قيمة البيع)',s=>fn(s.bank,0))+R('تكاليف مصر',s=>fn(s.egy,0),'st')+
    R('مصروفات السعودية + النولون',s=>fn(s.share,0))+R('إجمالي التكلفة',s=>fn(s.total,0),'st')+R('سعر البيع الحالي (ريال/كرتونة)',s=>fn(s.p))+R('إيراد الطن بعد العمولة',s=>fn(s.rev,0))+
    R('الربح/الخسارة على سعر النهارده',s=>sg(s.rev-s.total),'gt')+R('أقل سعر بيع للتعادل (ريال)',s=>fn(s.minP))+'</tbody></table>'+
    '<div class="note">الصنف مالي '+(X.m==='حاوية'?'حاوية واحدة':'براد واحد')+' لوحده (نولون ومصروفات '+(X.m==='حاوية'?'حاوية واحدة':'براد واحد')+'). مصروفات السعودية والنولون متوزعة على أطنانها.</div>');

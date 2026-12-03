@@ -46,6 +46,7 @@ function scenPanel(s,o){if(!s||!s.ok)return '<div class="hint">اكتب العب
   '<tr><td>الخام <small>'+nf(s.raw)+' ج/كجم × '+nf(s.k,1)+' كجم</small></td><td class="vh num">'+nf(s.rawTon,0)+'</td></tr>'+
   (s.smCredit?'<tr><td>الفرزة المباعة</td><td class="vh num">−'+nf(s.cullCredit,0)+'</td></tr><tr><td>محلي سوبرماركت المباع <small>'+nf(s.sm.share*100,1)+'% بعد الهالك · صافي بعد الصندوق</small></td><td class="vh num">−'+nf(s.smCredit,0)+'</td></tr>':'<tr><td>الفرزة المباعة</td><td class="vh num">−'+nf(s.credit,0)+'</td></tr>')+
   '<tr><td>العبوات + المستلزمات + الغسيل</td><td class="vh num">'+nf(s.pkg+s.sup+s.wash,0)+'</td></tr>'+
+  '<tr><td>رسوم التحويل البنكي <small>'+nf(s.bankPct,2)+'% من قيمة البيع</small></td><td class="vh num">'+nf(s.bank,0)+'</td></tr>'+
   '<tr class="s"><td>تكاليف مصر</td><td class="vh num">'+nf(s.egy,0)+'</td></tr>'+
   '<tr><td>مصروفات السعودية + النولون <small>'+one(s.m)+': '+nf(s.expSar,0)+' + '+nf(s.frSar,0)+' ريال ÷ '+nf(s.T,2)+' طن</small></td><td class="vh num">'+nf(s.share,0)+'</td></tr>'+
   '<tr class="s"><td>إجمالي التكلفة</td><td class="vh num">'+nf(s.total,0)+'</td></tr>'+

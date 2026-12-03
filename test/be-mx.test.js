@@ -1,5 +1,6 @@
 /* v2.5.0 — «اسأل القرار»: سعر التعادل لكل صنف × عبوة، الهدف، الاحتمالات، الحساسية — مطابقة لمحرك القرار وللتكاليف والصوافي. */
 const assert=require('assert'),fs=require('fs'),vm=require('vm');const BE=require('../be-core.js'),M=require('../be-mx.js'),SA=require('../safi-autocost.js'),CC=require('../costs-calc.js'),SF=require('../safi-fresh.js');
+/* v2.9.6: اختبارات الحساب القديمة بنموذجها المستقل من غير رسوم التحويل (bank=0)؛ رسوم التحويل نفسها في test/bank-fee.test.js */{[typeof BE!=='undefined'&&BE.COSTS_DEF,typeof CC!=='undefined'&&CC.DEF,typeof E!=='undefined'&&E.DEF,typeof CIT!=='undefined'&&CIT.DEF].forEach(d=>{if(d)d.bank=0})}
 const SC=(()=>{const c={module:{exports:{}},localStorage:{getItem:()=>null},JSON,Math};vm.createContext(c);vm.runInContext(fs.readFileSync(__dirname+'/../core.js','utf8')+';module.exports={calc}',c);return c.module.exports})();
 const J=o=>JSON.parse(JSON.stringify(o));let n=0;const t=(m,f)=>{f();n++;console.log('✓',m)};const close=(a,b,e,m)=>assert.ok(Math.abs(a-b)<=e,m+': '+a+' vs '+b);
 let seed=4242;const R=()=>(seed=(seed*16807)%2147483647)/2147483647;const pick=a=>a[Math.floor(R()*a.length)];

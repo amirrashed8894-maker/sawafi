@@ -30,7 +30,7 @@ function parseNum(x){if(typeof x==='number')return isFinite(x)?x:NaN;
   if(!/^[-+]?(\d+\.?\d*|\.\d+)$/.test(s))return NaN;
   return parseFloat(s)}
 /* قواعد المدخلات: gt0 = أكبر من صفر، ge0 = صفر أو أكتر، pct = من 0 لأقل من 100 */
-var RULES={usd:['سعر الدولار','gt0'],sar:['سعر الدولار بالريال','gt0'],raw:['سعر الخام واصل المحطة','ge0'],cullP:['سعر بيع الفرزة محلي','ge0'],net:['الصافي في الحاوية','gt0'],
+var RULES={bank:['رسوم التحويل البنكي','pct'],bankVal:['قيمة بيع الحاوية للتقدير','ge0'],usd:['سعر الدولار','gt0'],sar:['سعر الدولار بالريال','gt0'],raw:['سعر الخام واصل المحطة','ge0'],cullP:['سعر بيع الفرزة محلي','ge0'],net:['الصافي في الحاوية','gt0'],
   nC:['عدد الحاويات','gt0'],pal1:['باليتات الحاوية','gt0'],loss:['نسبة الهالك من الخام','pct'],cull:['نسبة الفرزة بعد الهالك','pct'],pw:['هالك العبوات','pct']};
 /* رسالة الخطأ أو '' — opt: الخانة الفاضية = صفر (زي البرنامج الأصلي في الجداول) */
 function checkVal(raw,rule,opt){var t=String(raw==null?'':raw).trim();if(t==='')return opt&&rule!=='gt0'?'':'فاضي — اكتب رقم';
@@ -181,9 +181,14 @@ function applyDisc(s,r){if(!r)return r;const D=discTotal(s,r);r.disc=D;r.ton0=r.
  if(r.mix&&r.mix.rows)r.mix.rows.forEach(function(x){x.ton0=x.ton;x.ton=x.ton-D.perTon;x.kg=x.ton/1000;if(x.w)x.perPkg=x.kg*x.w;x.cont=x.ton*(x.net/1000)});
  if(r.cmp){r.cmp.forEach(function(x){x.v0=x.v;x.v=x.v-D.perTon});const mn=Math.min.apply(null,r.cmp.map(function(x){return x.v/s.usd}));r.cmp.forEach(function(x){x.d=x.v/s.usd-mn})}
  return r}
-function calcCost(s){const c=withNet(s),r=(typeof calcMix==='function'?calcMix:typeof calcX==='function'?calcX:calc)(c);applyCover(c,r);
+/* v2.9.6 (أمير: رسوم التحويل البنكي — الطريقة الأولى): % من قيمة البيع (افتراضي 0.4% = 80$ على 20,000$). في التكاليف مفيش سعر بيع، فالتقدير على «قيمة بيع الحاوية» (افتراضي 20,000$)؛
+   الصوافي والقرار بيحسبوها على قيمة البيع الفعلية لكل سطر (be-core.bankOf). r.ton ما بيتغيرش (التكلفة الأساسية اللي الصوافي بتاخدها)؛ شامل التحويل = tonAll / contAll. */
+var BANK_DEF=0.4,BANKVAL_DEF=20000;
+function bankState(s){var p=s&&s.bank!=null&&s.bank!==''&&isFinite(+s.bank)&&+s.bank>=0&&+s.bank<100?+s.bank:BANK_DEF,v=s&&s.bankVal!=null&&s.bankVal!==''&&isFinite(+s.bankVal)&&+s.bankVal>=0?+s.bankVal:BANKVAL_DEF;return {pct:p,val:v}}
+function applyBank(c,r){var b=bankState(c),T=(+c.net||0)/1000,usd=+c.usd||0,perC=b.val*usd*b.pct/100;r.bank={pct:b.pct,val:b.val,usd:b.val*b.pct/100,perCont:perC,perTon:T>0?perC/T:0};r.tonAll=r.ton+r.bank.perTon;r.contAll=r.cont+perC;return r}
+function calcCost(s){const c=withNet(s),r=(typeof calcMix==='function'?calcMix:typeof calcX==='function'?calcX:calc)(c);applyCover(c,r);applyBank(c,r);
  r.net=c.net;r.netInfo=c._ni;r.netMiss=!c._ni.ok;r.nC=nCof(s);r.shipNet=c.net*r.nC;return r}
-function calcDisc(s){const c=withNet(s),r=applyDisc(c,calcCost(c));r.nC=nCof(s);r.shipNet=r.net*r.nC;r.shipCont=r.cont*r.nC;if(r.cont0!=null)r.shipCont0=r.cont0*r.nC;return r}
+function calcDisc(s){const c=withNet(s),r=applyDisc(c,calcCost(c));if(r.bank){r.tonAll=r.ton+r.bank.perTon;r.contAll=r.cont+r.bank.perCont}r.nC=nCof(s);r.shipNet=r.net*r.nC;r.shipCont=r.cont*r.nC;if(r.cont0!=null)r.shipCont0=r.cont0*r.nC;return r}
 /* v2.9.0 — غطاء باليت (t21u): 42 ج/قطعة × 2 /باليت = 84 ج/باليت، ج/طن = المبلغ ÷ صافي طن الباليت (صندوق/باليت × وزن العبوة من بيانات التكاليف، نفس خانة cppOf).
    العبوات المستثناة افتراضيًا: كرتون مقفول 7/14/15 ك (العلم قابل للتعديل). من غير سعر/عدد أو العبوة مستثناة أو ناقص صندوق/باليت = صفر، والأرقام زي ما هي. */
 var COVER_DEF={price:42,n:2};
@@ -233,5 +238,5 @@ function discLabel(D,raw){if(!D||!D.on)return '';
  if(D.typ==='kg')return f(D.qty,2)+' طن × '+f(D.val)+' ج/كجم (= '+f(D.val*1000,0)+' ج/طن) = '+f(D.tot)+' ج على '+D.n+' حاوية';
  if(D.typ==='pct')return f(D.qty,2)+' طن × '+f(raw)+' ج/كجم × '+f(D.val,1)+'% = '+f(D.tot)+' ج على '+D.n+' حاوية';
  return (D.qty>0?f(D.val)+' ج على '+f(D.qty,2)+' طن خام'+(D.capped?' (المستخدم '+f(D.qtyEff,2)+' طن = '+f(D.tot)+' ج)':''):f(D.tot)+' ج (مبلغ إجمالي)')+' على '+D.n+' حاوية'}
-var CORE={DEF:DEF,calc:calc,calcX:calcX,calcMix:calcMix,calcCost:calcCost,calcDisc:calcDisc,discOf:discOf,discTotal:discTotal,applyDisc:applyDisc,discApplied:discApplied,discLabel:discLabel,coverState:coverState,coverTakes:coverTakes,coverPerTon:coverPerTon,applyCover:applyCover,coverUsedOf:coverUsedOf,COVER_DEF:COVER_DEF,COVER_OFF_NAMES:COVER_OFF_NAMES,migrateCosts:migrateCosts,netInfo:netInfo,withNet:withNet,nCof:nCof,PAL_DEF:PAL_DEF,FILL_CPP:FILL_CPP,mixList:mixList,defaultMix:defaultMix,palNetKg:palNetKg,packSlice:packSlice,smOf:smOf,smState:smState,SM_DEF:SM_DEF,_ld:_ld,f:f,parseNum:parseNum,RULES:RULES,checkVal:checkVal,toStore:toStore,ensureCostsCatalog:ensureCostsCatalog,ensureSmBoxes:ensureSmBoxes,EXTRA_PK:EXTRA_PK,EXTRA_VAR:EXTRA_VAR};
+var CORE={bankState:bankState,applyBank:applyBank,BANK_DEF:BANK_DEF,BANKVAL_DEF:BANKVAL_DEF,DEF:DEF,calc:calc,calcX:calcX,calcMix:calcMix,calcCost:calcCost,calcDisc:calcDisc,discOf:discOf,discTotal:discTotal,applyDisc:applyDisc,discApplied:discApplied,discLabel:discLabel,coverState:coverState,coverTakes:coverTakes,coverPerTon:coverPerTon,applyCover:applyCover,coverUsedOf:coverUsedOf,COVER_DEF:COVER_DEF,COVER_OFF_NAMES:COVER_OFF_NAMES,migrateCosts:migrateCosts,netInfo:netInfo,withNet:withNet,nCof:nCof,PAL_DEF:PAL_DEF,FILL_CPP:FILL_CPP,mixList:mixList,defaultMix:defaultMix,palNetKg:palNetKg,packSlice:packSlice,smOf:smOf,smState:smState,SM_DEF:SM_DEF,_ld:_ld,f:f,parseNum:parseNum,RULES:RULES,checkVal:checkVal,toStore:toStore,ensureCostsCatalog:ensureCostsCatalog,ensureSmBoxes:ensureSmBoxes,EXTRA_PK:EXTRA_PK,EXTRA_VAR:EXTRA_VAR};
 if(typeof module!=='undefined')module.exports=CORE;

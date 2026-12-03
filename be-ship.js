@@ -61,8 +61,8 @@ function migrate(oldDec,safi,safiFresh,costs,SA){const its=oldDec&&Array.isArray
 function analyze(BE,C,items,n){const p=BE.planBE(C,items,n),share=p.T>0?p.shared/p.T:null;let own=0,okAll=p.T>0;
  const rows=p.rows.map((x,i)=>{const it=items[i],raw=num(it.raw!=null&&it.raw!==''?it.raw:C.costs.raw);const ok=x.ok&&p.T>0&&x.pal>0;
   const Rrow=x.ok&&share!=null?(x.a-share)/C.k:null,pt=ok?x.a-share-C.k*raw:null,ps=ok?pt*x.t:0;if(ok)own+=ps;
-  const cost=x.ok?raw*C.k-C.credit+x.pkg+(x.sup!=null?x.sup:C.sup)+(x.wash||0):null;
-  return {i,v:it.v,sz:it.sz,pk:it.pk,pal:x.pal,cpp:x.cpp,p:x.p,w:x.w,t:x.t,raw,Rrow,profitTon:pt,profit:ps,cost,rev:x.rev,ok}});
+  const cost=x.ok?raw*C.k-C.credit+x.pkg+(x.sup!=null?x.sup:C.sup)+(x.wash||0)+x.bank:null;
+  return {i,v:it.v,sz:it.sz,pk:it.pk,pal:x.pal,cpp:x.cpp,p:x.p,w:x.w,t:x.t,raw,Rrow,profitTon:pt,profit:ps,cost,rev:x.rev,bank:x.bank,ok}});
  const CC=typeof COSTS_CALC!=='undefined'?COSTS_CALC:(typeof require==='function'?(function(){try{return require('./costs-calc.js')}catch(e){return null}})():null);
  if(CC&&typeof CC.discApplied==='function'&&C&&C.costs){const bag={};
   rows.forEach(r=>{if(!r.ok||!(r.t>0))return;const it=items[r.i],name=it.rawVar||it.v;if(!bag[name])bag[name]={t:0,rows:[]};bag[name].t+=r.t;bag[name].rows.push(r)});
@@ -75,7 +75,7 @@ function Phi(x){const z=Math.abs(x)/Math.SQRT2,t=1/(1+0.5*z);const r=t*Math.exp(
 /* صنف (ممكن أكتر من سطر/عبوة): أعلى خام في الشحنة دي = متوسط تعادل سطوره مرجّح بالطن، واحتمال المكسب على خامه */
 function group(BE,A,keyFn,d){const G={},order=[];A.rows.forEach((r,i)=>{if(!r.ok)return;const k=keyFn(r);if(!G[k]){G[k]={k,v:r.v,rows:[],t:0};order.push(k)}G[k].rows.push(r);G[k].t+=r.t});
  return order.map(k=>{const g=G[k],C=A.C,raw=g.rows[0].raw;let tR=0,tP=0,tA=0,tB=0,sales=0,ctn=0;
-  g.rows.forEach(r=>{tR+=r.t*r.Rrow;tP+=r.profit;const x=A.plan.rows[r.i];const al=x.ok?(1-C.comm)*(1000/x.w)/C.u*C.E:0;tA+=r.t*al*r.p;tB+=r.t*(x.a-x.rev-A.share);sales+=r.pal*r.cpp*r.p;ctn+=r.pal*r.cpp});
+  g.rows.forEach(r=>{tR+=r.t*r.Rrow;tP+=r.profit;const x=A.plan.rows[r.i];const al=x.ok?((1-C.comm)-C.bank)*(1000/x.w)/C.u*C.E:0;tA+=r.t*al*r.p;tB+=r.t*(x.a-x.rev-A.share);sales+=r.pal*r.cpp*r.p;ctn+=r.pal*r.cpp});
   const R=g.t>0?tR/g.t:null,pm=ctn>0?sales/ctn:0;let prob=null,rConf=null;
   if(tA>0&&pm>0){const xs=(C.k*raw*g.t-tB)/tA;const dd=Math.min(Math.max(num(d),0),pm*0.95),sig=dd>0?Math.log((pm+dd)/(pm-dd))/(2*Z90):0;
    prob=sig>0?(xs<=0?1:1-Phi(Math.log(xs)/sig)):(xs<=1?1:0);g.sig=sig;g.xs=xs;
