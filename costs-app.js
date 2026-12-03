@@ -34,18 +34,24 @@ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}
 
 /* ---------- المدخلات ---------- */
 const FIELDS=[['sec','الأسعار'],['usd','سعر الدولار','ج'],['sar','سعر الدولار بالريال','ريال'],['raw','سعر الخام واصل المحطة','ج / كجم'],['cullP','سعر بيع الفرزة محلي','ج / كجم'],
- ['sec','الكمية والنسب'],['nC','عدد الحاويات','حاوية'],['bank','رسوم التحويل البنكي (% من قيمة البيع)','%'],['bankVal','قيمة بيع الحاوية للتقدير','$'],['loss','نسبة الهالك من الخام','%',1],['cull','نسبة الفرزة بعد الهالك','%',1],['pw','هالك العبوات','%',1]];
+ ['sec','الكمية والنسب'],['nC','عدد الحاويات','حاوية'],['bank','رسوم التحويل البنكي (% من التكلفة الأساسية)','%'],['loss','نسبة الهالك من الخام','%',1],['cull','نسبة الفرزة بعد الهالك','%',1],['pw','هالك العبوات','%',1]];
 const PCT={loss:1,cull:1,pw:1};
-function shown(k){const key='k:'+k;if(key in DR)return DR[key];if(k==='bank'||k==='bankVal'){const b=bankState(S);return k==='bank'?b.pct:b.val}return PCT[k]?+(S[k]*100).toFixed(4):S[k]}
+function shown(k){const key='k:'+k;if(key in DR)return DR[key];if(k==='bank')return bankState(S).pct;return PCT[k]?+(S[k]*100).toFixed(4):S[k]}
 /* v2.9.6 (أمير: رسوم التحويل البنكي): سطر الرسوم لكل طن وللحاوية (تقدير على قيمة بيع الحاوية) + الإجمالي شامل التحويل. التكلفة الأساسية r.ton ما اتغيرتش (الصوافي والقرار بيحسبوها على قيمة البيع الفعلية). */
-function bankLine(r){const b=r&&r.bank;return b?'رسوم التحويل البنكي '+f(b.pct,2)+'% من قيمة البيع ('+f(b.val,0)+'$ ← '+f(b.usd,2)+'$ = '+f(b.perCont)+' ج/حاوية · '+f(b.perTon)+' ج/طن)':''}
-function bankRep(r,u,T){const b=r&&r.bank;if(!b)return '';const row=(n,a,c,cls)=>'<tr'+(cls?' class="'+cls+'"':'')+'><td>'+n+'</td><td class="n">'+f(a)+'</td><td class="n">'+f(a/u)+'</td><td class="n">'+f(c)+'</td><td class="n">'+f(c/u)+'</td></tr>';
- return '<h3>رسوم التحويل البنكي</h3><table class="rt"><thead><tr><th>البند</th><th>ج / طن</th><th>$ / طن</th><th>ج / حاوية</th><th>$ / حاوية</th></tr></thead><tbody>'+row('تكلفة الطن الأساسية',r.ton,r.cont)+row('رسوم التحويل ('+f(b.pct,2)+'% × '+f(b.val,0)+'$)',b.perTon,b.perCont)+row('الإجمالي شامل رسوم التحويل',r.tonAll,r.contAll,'gt')+'</tbody></table><div class="note">الرسوم نسبة من قيمة البيع ('+f(b.pct,2)+'%'+(b.pct===0.4?' = 80$ على كل 20,000$':'')+')؛ هنا محسوبة على قيمة بيع الحاوية المكتوبة ('+f(b.val,0)+'$) للتقدير بس. في الصوافي والقرار بتتحسب على قيمة البيع الفعلية لكل صنف.</div>'}
+function bankLine(r){const b=r&&r.bank;if(!b)return '';const n=nCnt();return 'رسوم التحويل البنكي '+f(b.pct,2)+'% من التكلفة الأساسية قبل الرسوم = '+f(b.perTon)+' ج/طن · '+f(b.perCont)+' ج/حاوية'+(n>1?' · الشحنة ('+n+' حاوية) '+f(b.perShip)+' ج':'')+' · الإجمالي شامل التحويل '+f(r.tonAll)+' ج/طن'}
+function bankRep(r,u,T){const b=r&&r.bank;if(!b)return '';const n=nCnt();const row=(lab,a,c,cls)=>'<tr'+(cls?' class="'+cls+'"':'')+'><td>'+lab+'</td><td class="n">'+f(a)+'</td><td class="n">'+f(a/u)+'</td><td class="n">'+f(c)+'</td><td class="n">'+f(c/u)+'</td></tr>';
+ let body='';
+ if(b.rows&&b.rows.length){body+=b.rows.map(x=>row(esc(x.name)+' <small>'+f(x.net/1000,3)+' طن × '+f(x.ton)+' ج/طن × '+f(b.pct,2)+'%</small>',x.feeTon,x.feeCont)).join('')}
+ body+=row('رسوم التحويل (مجموع الخلطة · '+f(b.pct,2)+'% من التكلفة الأساسية قبل الرسوم)',b.perTon,b.perCont);
+ body+=row('تكلفة الطن الأساسية (قبل الرسوم)',r.ton,r.cont);
+ body+=row('الإجمالي شامل رسوم التحويل',r.tonAll,r.contAll,'gt');
+ if(n>1)body+=row('الشحنة ('+n+' حاوية)',r.tonAll,b.perShip+r.cont*n);
+ return '<h3>رسوم التحويل البنكي</h3><table class="rt"><thead><tr><th>البند</th><th>ج / طن</th><th>$ / طن</th><th>ج / حاوية</th><th>$ / حاوية</th></tr></thead><tbody>'+body+'</tbody></table><div class="note">الرسوم = '+f(b.pct,2)+'% من التكلفة الأساسية لكل عبوة قبل الرسوم (تكلفة طن العبوة × صافي طنها في الحاوية)، من غير ما تدخل الرسوم في الأساس (مش ÷ (1 − النسبة)). في الصوافي والقرار بتتحسب على قيمة البيع الفعلية لكل صنف، مش على التكلفة.</div>'}
 function renderInputs(){
  /* v2.9.4 (الشكل بس): خانات الخام والفرزة بالترتيب (سعر الخام، نسبة الفرزة، سعر الفرزة، الهالك) في #inputs2 فوق؛ الدولار والريال والصافي وهالك العبوات والتاريخ في #inputs تحت. نفس data-k ونفس الحفظ. */
- const fld=x=>'<div class="f f-'+x[0]+'"><label>'+x[1]+'</label><div class="in'+(ERR['k:'+x[0]]?' bad':'')+'"><input inputmode="decimal" data-k="'+x[0]+'" value="'+esc(shown(x[0]))+'"><span class="u">'+x[2]+'</span></div>'+(ERR['k:'+x[0]]?'<div class="emsg" data-for="k:'+x[0]+'">'+ERR['k:'+x[0]]+'</div>':'')+(x[0]=='raw'?'<div class="hint rawhint">سعر خام «'+esc(S.variety)+'» — كل صنف بيفتكر سعر خامه، والصوافي بتاخد تكلفة الطن منه تلقائي</div>':'')+'</div>';
+ const fld=x=>'<div class="f f-'+x[0]+'"><label>'+x[1]+'</label><div class="in'+(ERR['k:'+x[0]]?' bad':'')+'"><input inputmode="decimal" data-k="'+x[0]+'" value="'+esc(shown(x[0]))+'"><span class="u">'+x[2]+'</span></div>'+(ERR['k:'+x[0]]?'<div class="emsg" data-for="k:'+x[0]+'">'+ERR['k:'+x[0]]+'</div>':'')+(x[0]=='raw'?'<div class="hint rawhint">سعر خام «'+esc(S.variety)+'» — كل صنف بيفتكر سعر خامه، والصوافي بتاخد تكلفة الطن منه تلقائي</div>':x[0]=='bank'?'<div class="hint">من التكلفة الأساسية قبل الرسوم، لكل عبوة حسب صافيها في الحاوية × عدد الحاويات. في الصوافي والقرار على قيمة البيع الفعلية.</div>':'')+'</div>';
  const by={};FIELDS.forEach(x=>{if(x[0]!='sec')by[x[0]]=x});
- const CORE=['raw','cull','cullP','loss'],MORE=['usd','sar','nC','bank','bankVal','pw'];
+ const CORE=['raw','cull','cullP','loss'],MORE=['usd','sar','nC','bank','pw'];
  /* v2.9.5 (أمير t35u): «الصافي في الحاوية 24 طن» اتشال — صافي الحاوية تلقائي من العبوات (باليت × كرتون/باليت × كجم/كرتونة) وجنبه عدد الحاويات */
  const netH='<div class="f f-netc"><label>صافي الحاوية (تلقائي)</label><div class="in ro"><output id="netAuto" class="num">'+netAutoTxt()+'</output></div><div class="hint">= باليتات × كرتون/باليت × كجم/كرتونة لكل عبوة — بيتغير من خانات العبوة</div></div>';
  const dateH='<div class="f f-date"><label>تاريخ الحساب</label><div class="in'+(ERR.date?' bad':'')+'"><input data-date="1" dir="ltr" inputmode="numeric" autocomplete="off" placeholder="يوم/شهر/سنة" aria-label="تاريخ الحساب يوم/شهر/سنة" value="'+esc(dateShown())+'"></div>'+(ERR.date?'<div class="emsg" data-for="date">'+esc(ERR.date)+'</div>':'')+'<div class="hint">ميلادي — يوم/شهر/سنة</div></div>';
@@ -193,7 +199,7 @@ function renderLive(){syncNet();const E=errList(),bad=E.length>0;document.body.c
  else kpis+='<div class="kpi"><span>المتوسط المرجّح بالريال / طن</span><b class="num">'+f(r.ton/u*S.sar)+' ريال</b><em>حسب حصص الباليت</em></div>';
  let packRows='';
  if(mix)packRows='<div class="mixcosts"><div class="mixcosts-h">تكلفة كل عبوة في الخلطة <small>ج / طن صافي</small></div>'+mix.map(x=>'<div class="mixc"><b>'+esc(x.name)+'</b><span>'+f(x.pct,1)+'% · '+f(x.net/1000,2)+' طن'+(x.pal?' · '+f(x.pal,0)+' باليت':'')+'</span><strong class="num">'+f(x.ton)+' ج</strong><em class="num">$'+f(x.ton/u)+'</em></div>').join('')+'<div class="mixc tot"><b>الإجمالي المرجّح</b><span>للحاوية كلها</span><strong class="num">'+f(r.ton)+' ج</strong><em class="num">$'+f(r.ton/u)+'</em></div></div>';
- $('#sum').innerHTML='<div class="lbl">'+lbl+'</div><div class="big"><span class="egp num">'+f(r.ton)+'<i>ج</i></span><span class="usd num">$'+f(r.ton/u)+'</span></div>'+'<div class="bankline" id="bankLine">'+esc(bankLine(r))+' · الإجمالي شامل التحويل <b class="num">'+f(r.tonAll)+' ج/طن</b></div>'+(r.disc&&r.disc.on?'<div class="discbefore">قبل الخصم '+f(r.ton0)+' ج · الخصم '+f(r.disc.perTon)+' ج/طن · الحاوية −'+f(r.disc.perC)+' ج</div>':'')+
+ $('#sum').innerHTML='<div class="lbl">'+lbl+'</div><div class="big"><span class="egp num">'+f(r.ton)+'<i>ج</i></span><span class="usd num">$'+f(r.ton/u)+'</span></div>'+'<div class="bankline" id="bankLine">'+esc(bankLine(r))+'</div>'+(r.disc&&r.disc.on?'<div class="discbefore">قبل الخصم '+f(r.ton0)+' ج · الخصم '+f(r.disc.perTon)+' ج/طن · الحاوية −'+f(r.disc.perC)+' ج</div>':'')+
   '<div class="kpis">'+kpis+'</div>'+packRows;
  const G=groups(r);
  $('#mojmal').innerHTML='<h2>المجمل <small>ج / طن صافي</small></h2><div class="bar">'+G.map(g=>'<i style="width:'+((r.ton0||r.ton)?g[1]/(r.ton0||r.ton)*100:0)+'%"></i>').join('')+'</div><div class="bk"><table>'+
@@ -351,6 +357,7 @@ function inputsBox(r){const wash=(S.var||[]).find(v=>v[0]===S.variety),pk=S.pk&&
  add('سعر الفرزة',f(S.cullP)+' ج/كجم');
  add('صافي الحاوية (تلقائي)',f(S.net,0)+' كجم');
  add('عدد الحاويات',f(nCnt(),0));
+ add('رسوم التحويل البنكي',f(bankState(S).pct,2)+'% من التكلفة الأساسية قبل الرسوم');
  add('هالك العبوات',f(S.pw*100,1)+'%');
  if(mix&&mix.length){add('الخلطة','','row hd');mix.forEach(x=>add(x.name,f(x.pal,0)+' باليت ('+f(x.pct,0)+'%)','row sub'));}
  else{add('العبوة','','row hd');L.push('<div class="row pk sub"><span>'+esc(r.pkgName||'')+'</span><em class="w">'+(r.pkgW?f(r.pkgW,1)+' ك':'')+'</em><em class="p">'+(pk&&pk[1]!=null&&pk[1]!==''?f(pk[1])+' ج':'')+'</em></div>');}
