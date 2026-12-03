@@ -9,7 +9,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert');
   await db.exec("create role anon nologin; create role authenticated nologin; create role service_role nologin;");
   await db.exec(fs.readFileSync(path.join(__dirname,'../supabase/migrations/20261203000000_sawafi_reports_sync.sql'),'utf8'));
   const T1='a'.repeat(64),T2='b'.repeat(64);
-  const rep=(id,u,x={})=>Object.assign({id,name:'n'+id,note:'',t:1,u,ver:'2.9.7',data:{k:'v'},sum:{variety:'x',profit:5}},x);
+  const rep=(id,u,x={})=>Object.assign({id,name:'n'+id,note:'',t:1,u,ver:'2.9.8',data:{k:'v'},sum:{variety:'x',profit:5}},x);
   const call=async(role,sql,p)=>{await db.exec('set role '+role);try{return (await db.query(sql,p)).rows[0];}finally{await db.exec('reset role');}};
   let n=0;const ok=m=>{n++;console.log('  ok',m);};
   // 1 رمز غلط

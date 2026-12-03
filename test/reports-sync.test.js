@@ -2,7 +2,7 @@
 const assert=require('assert'),S=require('../reports-sync.js'),mock=require('./helpers/mock-supabase.js');
 const mkLs=()=>{const m={};return {get:k=>k in m?m[k]:null,set:(k,v)=>{m[k]=String(v);return true},del:k=>{delete m[k]},m}};
 const mkLocal=()=>{const m={};return {m,get:async id=>m[id],put:async r=>{m[r.id]=JSON.parse(JSON.stringify(r))},del:async id=>{delete m[id]},all:async()=>Object.values(m)}};
-const rep=(id,u,x)=>Object.assign({id,name:'n'+id,note:'',t:u,u,ver:'2.9.7',data:{k:id},sum:{variety:'v'}},x||{});
+const rep=(id,u,x)=>Object.assign({id,name:'n'+id,note:'',t:u,u,ver:'2.9.8',data:{k:id},sum:{variety:'v'}},x||{});
 (async()=>{
  const M=await mock(0);let n=0;const ok=m=>{n++;console.log('  ok',m)};
  const dev=(o)=>{o=o||{};const ls=o.ls||mkLs(),local=mkLocal(),st=[];let online=true;

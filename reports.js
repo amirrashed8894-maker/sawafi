@@ -4,7 +4,7 @@
    الصفحة دي مش بتحمّل كود الأقسام (app.js / costs-app.js / decision.js) فمفيش حاجة بتكتب فوق البيانات وإنت بتسترجع.
    «افتح» = نسخة احتياطية من الحالي (reports.backup) ← نكتب بيانات التقرير ← نروح للقسم. الملخص محسوب بنفس كود القرار والتكاليف. */
 (function(){'use strict';
-const VER='2.9.7';
+const VER='2.9.8';
 const KEYS=['citrusCosts.v2','safiNetback.v2','decision.v1','decision.ext.v1','fx.v1'];
 const MIRROR={'safiNetback.v2':'safiNetback.v2.mirror','decision.v1':'decision.v1.mirror'};
 const PENDING=['citrusCosts.v2.pending','safiNetback.v2.pending'];
@@ -63,7 +63,7 @@ function putRaw(r0){let r;try{r=plain(r0)}catch(e){return Promise.reject(e)}
  return idbTx('readwrite',o=>o.put(r)).then(()=>{MODE='idb';lsDel(LSP+r.id);return 'idb'},e=>{idbFail(e);const le=lsPutR(r);
   if(le){const x=new Error('IndexedDB: '+IDB_WHY+' · localStorage: '+why(le));x.name='StoreError';throw x}return 'ls'})}
 function delRaw(id){lsDel(LSP+id);return idbTx('readwrite',o=>o.delete(id)).catch(e=>{idbFail(e);return true})}
-/* v2.9.7: أي حفظ/حذف محلي بينزل في طابور المزامنة (المزامنة نفسها بتكتب بـ putRaw/delRaw عشان ما تتكررش) */
+/* v2.9.8: أي حفظ/حذف محلي بينزل في طابور المزامنة (المزامنة نفسها بتكتب بـ putRaw/delRaw عشان ما تتكررش) */
 function put(r0){return putRaw(r0).then(w=>{if(r0&&r0.id)SY.enqueue(r0.id,'put');return w})}
 function del(id){return delRaw(id).then(w=>{SY.enqueue(id,'del');return w})}
 function storeNote(){const n=$('#store');if(!n)return;n.innerHTML=MODE==='ls'?'⚠ التخزين الأساسي (IndexedDB) مش شغال على المتصفح ده دلوقتي — <b>'+esc(IDB_WHY)+'</b>. التقارير بتتحفظ في تخزين المتصفح البديل (localStorage) على نفس الجهاز، ولما الأساسي يرجع بتتنقل له لوحدها. خد «تصدير» نسخة احتياطية.':'';n.hidden=MODE!=='ls'}
@@ -149,7 +149,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
 $('#fImp').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)importFile(f);e.target.value=''});
 $('#q').addEventListener('input',render);
 $('#ver').textContent='· v'+VER;
-/* ---------- المزامنة (v2.9.7) ---------- */
+/* ---------- المزامنة (v2.9.8) ---------- */
 const SY=RSYNC.create({cfg:window.SAWAFI_SYNC||{},fetch:(u,o)=>fetch(u,o),online:()=>navigator.onLine!==false,crypto:window.crypto,
  ls:{get:ls,set:lsSet,del:lsDel},local:{get:id=>get(id),put:r=>putRaw(r),del:id=>delRaw(id),all:()=>all()},
  onStatus:syUi,onChanged:()=>{load()}});

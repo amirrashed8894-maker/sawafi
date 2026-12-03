@@ -1,4 +1,4 @@
-/* v2.9.7 — مزامنة التقارير المحفوظة (Supabase مزيّف): الحفظ/الاسم/النسخة/الحذف بالواجهة الحقيقية بتوصل للسيرفر، أوفلاين بيتطابّر وبيتبعت لما النت يرجع،
+/* v2.9.8 — مزامنة التقارير المحفوظة (Supabase مزيّف): الحفظ/الاسم/النسخة/الحذف بالواجهة الحقيقية بتوصل للسيرفر، أوفلاين بيتطابّر وبيتبعت لما النت يرجع،
    جهاز تاني بيربط بالرمز ويشوف التقارير، خطأ السيرفر ظاهر بنصه، من غير إعداد = الشريط مخفي والصفحة شغالة. Chromium + WebKit، 390.
    شغّل: URL=… PW=… node test/reports-sync.e2e.js (SHOTS=فولدر) */
 const {chromium,webkit}=require(process.env.PW||'playwright');const assert=require('assert');
@@ -11,7 +11,7 @@ async function seed(pg){await pg.goto(URL+'icon-192.png');await pg.evaluate(C=>{
 const st=pg=>pg.evaluate(()=>document.querySelector('#sync').className);
 const stateIs=(pg,re,t)=>pg.waitForFunction(r=>new RegExp(r).test(document.querySelector('#sync').className),re.source,{timeout:t||15000});
 async function ctxOf(b,M,cfg){const c=await b.newContext(Object.assign({acceptDownloads:true},IPH));
- await c.addInitScript(x=>{if(x)window.SAWAFI_SYNC=x},cfg===null?null:{url:M.url,key:cfg||M.st.key});return c}
+ await c.addInitScript(x=>{window.SAWAFI_SYNC=x},cfg===null?{url:'',key:''}:{url:M.url,key:cfg||M.st.key});return c}
 async function run(bt){const name=bt.name();const M=await mock(0);const b=await launch(bt);let n=0;const ok=m=>{n++;console.log('  ok',name,m)};
  const errs=[];const open=async(c,seedIt)=>{const pg=await c.newPage();pg.on('pageerror',e=>errs.push(e.message));pg.on('dialog',d=>d.accept());if(seedIt)await seed(pg);await pg.goto(URL+'reports.html');await pg.waitForSelector('#cur b');return pg};
  /* A: حفظ بالواجهة */

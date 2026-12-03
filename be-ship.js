@@ -6,7 +6,7 @@
    دوال بحتة من غير DOM (test/be-ship.test.js). */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;root.BESHIP=api})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
-const VER='2.9.7';
+const VER='2.9.8';
 const num=x=>{const v=+x;return isFinite(v)?v:0};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const isSet=x=>x!==''&&x!=null&&isFinite(+x);

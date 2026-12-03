@@ -24,7 +24,7 @@ const fill=async(pg,sel,v)=>{await pg.fill(sel,String(v));await pg.locator(sel).
  const b=await launch(bt);const ctx=await b.newContext(DEV[dn]);const errs=[];
  const pg=await ctx.newPage();pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error'&&!/webmanifest|404|favicon/i.test(m.text()))errs.push(m.text())});pg.on('dialog',d=>d.accept());
  await seed(pg);await pg.goto(URL+'costs.html');await pg.waitForSelector('#sum .egp');
- assert.match(await pg.textContent('#ver'),/v2\.9\.7/);
+ assert.match(await pg.textContent('#ver'),/v2\.9\.8/);
  /* 1) الأرقام زي ما هي: خلطة أبوسرة تلوين (مقفول 7 + أوبن توب 7) */
  /* v2.9.5: 11 مقفول (12.705 طن) + 10 أوبن توب (10.5 طن) = 23,205 كجم محسوب — كانت 23,363.44 على 12+12 طن ثابت */
  assert.strictEqual(num(await pg.textContent('#sum .egp')),23302.62,'الطن');assert.match(await pg.textContent('#netAuto'),/23,205 كجم · 21 باليت/);
