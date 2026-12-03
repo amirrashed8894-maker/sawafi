@@ -401,29 +401,31 @@ function pkBox(){const L=(S.pk||[]).map(p=>'<tr><td>'+esc(p[0])+'</td><td class=
  return '<table class="rt in-pk" aria-label="تكلفة الكرتون والصندوق"><thead><tr><th colspan="3">تكلفة الكرتون والصندوق</th></tr><tr><th>العبوة</th><th>الوزن</th><th>السعر</th></tr></thead><tbody>'+L.join('')+'</tbody></table>'}
 function inputBoxes(r){const disc=r&&r.disc&&r.disc.on?discBox(r):'';return '<div class="inBoxes inSheet'+(disc?' has-disc':'')+'">'+inputsBox(r)+supBox(r)+pkBox()+disc+'</div>'}
 function decSumBox(r){const u=+S.usd,n=nCnt(),T=(r.net||S.net)/1000,mix=r.mix&&r.mix.rows;
- const packs=mix&&mix.length?mix:[{name:r.pkgName,ton:r.ton}];
- const bits=['عند شراء خام «'+esc(S.variety)+'» بسعر <span class="ltr">'+f(S.raw)+'</span> ج/كجم',
-  'فرزة <span class="ltr">'+f(S.cull*100,1)+'</span>% (سعرها <span class="ltr">'+f(S.cullP)+'</span> ج/كجم)',
-  'هالك <span class="ltr">'+f(S.loss*100,1)+'</span>%',
-  'سعر الدولار <span class="ltr">'+f(S.usd)+'</span> ج'];
- if(r.bank)bits.push('رسوم التحويل <span class="ltr">'+f(r.bank.pct,2)+'</span>%');
- bits.push('عدد الحاويات <span class="ltr">'+f(n,0)+'</span>');
- if(mix&&mix.length)bits.push('خلطة التعبية: '+mix.map(x=>'<span class="ltr">'+f(x.pal,0)+'</span> باليت '+esc(x.name)).join(' + '));
- else bits.push('التعبية: '+esc(r.pkgName||''));
- if(r.disc&&r.disc.on){const lab=typeof discLabel==='function'?discLabel(r.disc,S.raw):'خصم خام';bits.push('خصم الخام '+esc(lab)+' (أثره −<span class="ltr">'+f(r.disc.perTon)+'</span> ج/طن)')}
- const pks=packs.map(x=>'<div class="decPk"><span class="decPkN">'+esc(x.name)+'</span><b class="ltr">'+f(x.ton)+' <small>ج/طن</small></b><em class="ltr">$'+f(x.ton/u)+'/طن</em></div>').join('');
- const totLab=mix&&mix.length?'تكلفة الطن المرجّحة للخلطة':'تكلفة الطن عند التعبية دي';
- const card=(lab,main,sub,cls)=>'<div class="'+(cls||'')+'"><span>'+lab+'</span><b class="ltr">'+main+'</b>'+(sub?'<em class="ltr">'+sub+'</em>':'')+'</div>';
- let tot='<div class="decTot">';
- tot+=card(totLab,f(r.ton)+' <small>ج/طن</small>','$'+f(r.ton/u)+'/طن','decMain');
- tot+=card('تكلفة الحاوية',f(r.cont)+' <small>ج</small>','$'+f(r.cont/u),'');
- tot+=card('تكلفة الكيلو',f(r.kg)+' <small>ج</small>','$'+f(r.kg/u,3),'');
- tot+=card('صافي الحاوية','<span class="ltr">'+f(T,2)+'</span> <small>طن</small>','','decNet');
- if(n>1)tot+=card('تكلفة الشحنة ('+n+' حاوية)',f(r.cont*n)+' <small>ج</small>','$'+f(r.cont*n/u),'');
- if(!(mix&&mix.length))tot+=card('تكلفة العبوة المعبأة (<span class="ltr">'+f(r.pkgW,1)+'</span> ك)',f(r.perPkg)+' <small>ج</small>','$'+f(r.perPkg/u)+' · '+f(r.perPkg/u*S.sar)+' ريال','');
- if(r.bank&&r.tonAll!=null)tot+=card('شامل رسوم التحويل',f(r.tonAll)+' <small>ج/طن</small>','$'+f(r.tonAll/u)+'/طن · الحاوية '+f(r.contAll)+' ج','decBank');
- tot+='</div>';
- return '<section class="decBox" id="decSum"><h2 class="decH">ملخص اتخاذ القرار</h2><div class="decBody"><p class="decGiven">'+bits.join('، ')+'.</p><div class="decPks">'+pks+'</div>'+tot+'</div></section>'}
+ const packs=mix&&mix.length?mix:[{name:r.pkgName,ton:r.ton,pal:null}];
+ const ru=(s,tight)=>'<span class="decUnit'+(tight?' decTight':'')+'">'+s+'</span>';
+ const L=s=>'<span class="ltr">'+s+'</span>';
+ const amt=(x,unit,d)=>'<span class="decAmt"><b class="ltr">'+f(x,d)+'</b>'+ru(unit)+'</span>';
+ const usdt=(x,d)=>'<span class="decAmt"><b class="ltr">$'+f(x,d)+'</b>'+ru('/طن',1)+'</span>';
+ const fact=(k,v,span)=>'<div'+(span?' class="decSpan"':'')+'><span>'+k+'</span>'+v+'</div>';
+ let facts=fact('الصنف','<b>'+esc(S.variety||'')+'</b>')+
+  fact('سعر الخام',amt(S.raw,'ج/كجم'))+
+  fact('نسبة الفرزة',L(f(S.cull*100,1)+'%'))+
+  fact('سعر الفرزة',amt(S.cullP,'ج/كجم'))+
+  fact('الهالك',L(f(S.loss*100,1)+'%'))+
+  fact('سعر الدولار',amt(S.usd,'ج'));
+ if(r.disc&&r.disc.on){const D=r.disc;const dv=D.typ==='pct'?L(f(D.val,1)+'%'):D.typ==='tot'?amt(D.tot,'ج')+(D.n>1?' على '+D.n+' حاوية':''):amt(D.val,'ج/كجم');facts+=fact('الخصم',dv)}
+ if(r.bank)facts+=fact('رسوم التحويل',L(f(r.bank.pct,2)+'%'));
+ const packLab=mix&&mix.length?mix.map(x=>L(f(x.pal,0))+' باليت '+esc(x.name)).join(' + '):esc(r.pkgName||'');
+ facts+=fact('التعبيات المختارة','<b>'+packLab+'</b>',true)+
+  fact('عدد الحاويات',L(f(n,0)))+
+  fact('صافي الحاوية',amt(T,'طن',2));
+ const rows=packs.map(x=>'<tr><td>'+esc(x.name)+'</td><td class="n">'+f(x.ton)+'</td><td class="n">$'+f(x.ton/u)+'</td></tr>').join('');
+ const tab='<table class="rt decPkTab"><thead><tr><th>التعبئة</th><th>ج/طن</th><th>$/طن</th></tr></thead><tbody>'+rows+'</tbody></table>';
+ let all='';
+ if(r.bank&&r.tonAll!=null)all='<p class="decAllin">شامل رسوم التحويل: '+amt(r.tonAll,'ج/طن')+' <span class="decEq">=</span> '+usdt(r.tonAll/u)+'</p>';
+ const cont='<p class="decCont">تكلفة الحاوية: '+amt(r.cont,'ج')+' <span class="decEq">=</span> <span class="decAmt"><b class="ltr">$'+f(r.cont/u)+'</b></span>'+(n>1?' · الشحنة ('+n+' حاوية): '+amt(r.cont*n,'ج')+' <span class="decEq">=</span> <span class="decAmt"><b class="ltr">$'+f(r.cont*n/u)+'</b></span>':'')+'</p>';
+ const line='<p class="decLine"><span>تكلفة الأصناف المختارة</span> <span class="decEq">=</span> '+amt(r.ton,'ج/طن')+' <span class="decEq">=</span> '+usdt(r.ton/u)+'</p>';
+ return '<section class="decBox" id="decSum"><h2 class="decH">ملخص القرار</h2><div class="decBody"><h3 class="decSub">المعطيات</h3><div class="decFacts">'+facts+'</div><h3 class="decSub">النتيجة</h3><div class="decResult">'+line+all+tab+cont+'</div></div></section>'}
 function reportHtml(){const r=CALC(S),u=S.usd,T=S.net/1000,G=groups(r),pages=1;
  const mix=r.mix&&r.mix.rows, packLbl=mix?('خلطة: '+mix.map(x=>x.name+' ('+f(x.pct,0)+'%)').join(' + ')):r.pkgName;
  const head=t=>'<div class="ph"><div><h1>'+t+'</h1><div class="meta">تاريخ الحساب <span class="ltr">'+esc(D(S.date))+'</span> — '+esc(S.variety)+' — '+esc(packLbl)+' — الحاوية <span class="ltr">'+f(T,2)+'</span> طن صافي (تلقائي)'+(nCnt()>1?' × <span class="ltr">'+nCnt()+'</span> حاوية':'')+' — الدولار <span class="ltr">'+f(S.usd)+'</span> ج — <span class="ltr">'+f(S.sar)+'</span> ريال</div></div><span class="tag">تكاليف الموالح</span></div>';

@@ -1,4 +1,4 @@
-/* v2.9.9 — ملخص اتخاذ القرار أعلى تقرير التكاليف، أرقامه من المحرّك، التقرير صفحة واحدة.
+/* v2.9.9 — ملخص القرار (معطيات ثم نتيجة) أعلى تقرير التكاليف، أرقامه من المحرّك، التقرير صفحة واحدة.
    شغّل: python3 -m http.server 8765 ثم node test/costs-dec-sum.e2e.js (URL=… PW=…) */
 const {chromium,webkit}=require('./helpers/pw');const assert=require('assert');
 const URL=(process.env.URL||'http://localhost:8765/').replace(/\/$/,'')+'/';
@@ -32,11 +32,14 @@ async function seed(pg,S){await pg.goto(URL+'manifest.webmanifest');await pg.eva
    orderOk:boxTop>top&&midTop>boxTop,u:S.usd};
  });
  assert.strictEqual(st.pages,1,'dom pages '+st.pages);
- assert.ok(st.txt.includes('ملخص اتخاذ القرار'),st.txt.slice(0,80));
+ assert.ok(st.txt.includes('ملخص القرار'),st.txt.slice(0,80));
+ assert.ok(st.txt.includes('المعطيات')&&st.txt.includes('النتيجة'),'parts');
+ assert.ok(st.txt.includes('تكلفة الأصناف المختارة'),'result line');
  assert.ok(!/\binBox\b/.test(st.cls),'decBox must not use inBox');
  assert.strictEqual(st.inBoxInDec,0,'no inBox inside decSum');
  assert.ok(st.inSheets,'compact input tables still present');
- assert.ok(st.txt.includes('تكلفة الحاوية')&&st.txt.includes('تكلفة الكيلو')&&st.txt.includes('صافي الحاوية'),'summary card labels');
+ assert.ok(st.txt.includes('صافي الحاوية')&&st.txt.includes('سعر الخام')&&st.txt.includes('نسبة الفرزة'),'facts');
+ assert.ok(st.txt.includes('التعبئة')||st.txt.includes('ج/طن'),'pack table');
  assert.ok(st.orderOk,'summary is under the header and above details');
  assert.ok(st.hasDet&&st.hasHow&&st.hasMoj,'full report keeps details/method/totals');
  const r=st.r,u=st.u,t=st.txt;
