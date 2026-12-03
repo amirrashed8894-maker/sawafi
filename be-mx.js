@@ -27,7 +27,7 @@ function invPhi(p){if(!(p>0&&p<1))return p<=0?-Infinity:Infinity;
  const e=Phi(x)-p,u=e*Math.sqrt(2*Math.PI)*Math.exp(x*x/2);return x-u/(1+x*u/2)}
 /* الشكل الخطّي للربح/طن لصنف مالي وسيلة النقل (C = BE.ctx). null لو الوزن أو الكراتين/باليت ناقصين */
 function lin(BE,C,it){const x=BE.item(C,Object.assign({},it,{p:0}));if(!x.ok||!(C.cap>0)||!(C.k>0))return null;
- const T=C.cap*x.tPal,alpha=(1-C.comm)*(1000/x.w)/C.u*C.E,share=C.sharedE/T,b=x.a-C.pAdd*alpha-share;   // x.a فيه pAdd لو موجود — بنشيله، الـ p نفسه بيتحط برّه
+ const T=C.cap*x.tPal,alpha=((1-C.comm)-C.bank)*(1000/x.w)/C.u*C.E,share=C.sharedE/T,b=x.a-C.pAdd*alpha-share;   // x.a فيه pAdd لو موجود — بنشيله، الـ p نفسه بيتحط برّه
  return {alpha,b,k:C.k,T,share,w:x.w,cpp:x.cpp,pkg:x.pkg,sup:x.sup,wash:x.wash||0,credit:x.credit,cartons:C.cap*x.cpp,missPk:x.missPk,missWash:x.missWash}}
 /* الربح المستهدف ج/طن صافي: tgt={k:'ton',v} ج/طن أو {k:'pct',v} % من صافي المبيعات (بعد العمولة) */
 function piOf(L,p,tgt){if(!tgt||!tgt.k)return 0;if(tgt.k==='ton')return num(tgt.v);if(tgt.k==='pct')return L.alpha*p*num(tgt.v)/100;return 0}
