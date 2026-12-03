@@ -8,7 +8,7 @@ const launch=bt=>bt.launch(bt===chromium?{executablePath:'/usr/bin/google-chrome
 const num=s=>parseFloat(String(s).replace(/[^\d.\-]/g,''));
 async function seed(pg){await pg.goto(URL+'icon-192.png');await pg.evaluate(C=>{localStorage.clear();
  const S=JSON.parse(JSON.stringify(C));S.usd=53.5;S.variety='برتقال أبوسرة تلوين';S.raw=11.1;S.cull=0.49;S.loss=0.035;S.cullP=8;S.sm=Object.assign(S.sm||{},{p:0.055});S.rawBy={'برتقال أبوسرة تلوين':11.1};
- S.mix=[{i:1,pal:10},{i:0,pal:11}];S.pkg=1;S.discBy={'برتقال أبوسرة تلوين':{typ:'tot',val:60000,qty:'',n:1}};S.date='2026-12-02';
+ S.bank=0;/* رسوم التحويل مختبرة في bank-fee.e2e — هنا صفر عشان أرقام المثال (110,414.85 / 13.34) */S.mix=[{i:1,pal:10},{i:0,pal:11}];S.pkg=1;S.discBy={'برتقال أبوسرة تلوين':{typ:'tot',val:60000,qty:'',n:1}};S.date='2026-12-02';
  localStorage.setItem('citrusCosts.v2',JSON.stringify({ver:2,t:Date.now(),S}))},CDEF)}
 const kpiR=async pg=>num(await pg.textContent('#be .be-main b'));
 const decProfit=pg=>pg.evaluate(()=>{const st=DECAPP.state();const A=BESHIP.analyze(BE,BE.ctx(st.safi,st.costs,st.dec,st.dec.base),st.dec.items,st.dec.items.map(x=>x.pal));return A.own});

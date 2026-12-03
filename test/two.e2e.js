@@ -21,7 +21,7 @@ async function scenCheck(pg,host,cmp){assert.strictEqual(await pg.$$eval(host+' 
  assert.ok(await fits(pg,host),'fits after toggle');await pg.click(host+' [data-sc-i="0"]')}
 async function run(bt,name,opts){const b=await launch(bt);const ctx=await b.newContext(opts);const pg=await ctx.newPage();const errs=[];
  pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push(m.text())});pg.on('dialog',d=>d.accept());
- await pg.goto(URL);await pg.waitForSelector('#twoBody #twoSell');
+ await pg.goto((URL.endsWith('/')?URL:URL+'/')+'icon-192.png');await pg.evaluate(()=>{const k='citrusCosts.v2';let S={};try{const p=JSON.parse(localStorage.getItem(k)||'null');S=(p&&p.S)||p||{}}catch(e){}S.bank=0;localStorage.setItem(k,JSON.stringify({ver:2,t:Date.now(),S}))});await pg.goto(URL);await pg.waitForSelector('#twoBody #twoSell');
  /* v2.9.5: خطة 10+11 = 21 باليت = حاوية واحدة؛ الحاوية بس (البراد مخفي) */
  assert.deepStrictEqual(await cells(pg,'#twoBody'),[['16.97'],['15.62']],'home ①');assert.deepStrictEqual(await bigs(pg,'#twoBody'),['15.61'],'home ②');assert.match(await pg.textContent('#twoBody'),/النولون 2,800\$ × 1 حاوية/,'home ×1');
  assert.doesNotMatch(await pg.textContent('#twoBody'),/البراد/);assert.match(await pg.textContent('#be .be-modes'),/الحاوية/);

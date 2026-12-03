@@ -12,7 +12,7 @@ async function seed(pg){await pg.goto(URL+'manifest.webmanifest');await pg.evalu
   exp:[['مصروفات البراد في السعودية (إجمالي)',6500,0],['تخليص ونقل من الميناء',0,6500],['دخولية',0,2000],['مصاريف أخرى',0,0]],expV:2,
   lines:[['يوسفي','صندوق بلاستيك 5 ك ملوّن',3400,15,17,200,null,{v:'يوسفي',s:''},{a:1}],['برتقال ابوسرة تلوين','كرتون مقفول 7 ك',1694,18,11,154,null,null,{a:1}]]};
  localStorage.setItem('safiNetback.v2',JSON.stringify({ver:2,t:Date.now(),S}));
- const C=JSON.parse(JSON.stringify(CDEF));C.usd=53.5;C.raw=11.75;C.variety='برتقال أبوسرة تلوين';C.rawBy={'برتقال أبوسرة تلوين':11.75,'يوسفي':9};C.cull=0.25;C.cullP=5;C.loss=0.005;C.migCull8=1;C.date='2026-11-27';
+ const C=JSON.parse(JSON.stringify(CDEF));C.bank=0;/* رسوم التحويل مختبرة في bank-fee.e2e — هنا صفر عشان أرقام المثال */C.usd=53.5;C.raw=11.75;C.variety='برتقال أبوسرة تلوين';C.rawBy={'برتقال أبوسرة تلوين':11.75,'يوسفي':9};C.cull=0.25;C.cullP=5;C.loss=0.005;C.migCull8=1;C.date='2026-11-27';
  localStorage.setItem('citrusCosts.v2',JSON.stringify({ver:2,t:Date.now(),S:C}));localStorage.setItem('fx.v1',JSON.stringify({v:53.5,safi:53.5,costs:53.5,t:Date.now()}));localStorage.setItem('decision.migr.fc2800','1');
  /* القرار القديم زي لقطة أمير (v2.3.1 على الموقع): فريمونت / 5 ك ملوّن / 15 ريال / 140 كرتونة / 17 باليت + حد أقصى */
  localStorage.setItem('decision.v1',JSON.stringify({ver:1,t:Date.now(),S:{v:1,base:'حاوية',cap:{'حاوية':21,'براد':23},rawToday:null,items:[{v:'فريمونت',sz:'',pk:'صندوق بلاستيك 5 ك ملوّن',cpp:140,p:15,pal:17,max:20,share:''},{v:'أبو سرة',sz:'',pk:'كرتون أوبن توب 7 ك',cpp:140,p:22,pal:11,max:'',share:''}]}}))},CDEF)}
