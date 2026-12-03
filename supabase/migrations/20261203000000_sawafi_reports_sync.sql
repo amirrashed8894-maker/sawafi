@@ -1,5 +1,5 @@
 -- الصوافي — مزامنة التقارير المحفوظة + التقرير الأسبوعي (v2.9.7)
--- لسه ما اتطبّقش على أي مشروع. هيتطبّق بس بعد موافقة أمير على المشروع (انظر supabase/README.md).
+-- اتطبّق 2026-12-03 على strawberry-erp (tbajxvopdpprnwlsilkh) في schema sawafi فقط. Edge Function والـ cron لسه مستنيين Resend.
 -- الأمان: الجداول في schema خاص (sawafi) من غير أي policy للـ anon/authenticated = ممنوع قراءة/كتابة مباشرة.
 -- الوصول الوحيد من التطبيق = دوال RPC بتاخد «رمز المزامنة» (256 بت عشوائي، بيتخزّن في الجهاز) وبتخزّن/تقارن hash منه بس.
 
@@ -106,7 +106,10 @@ returns void language sql security definer set search_path = '' as $$
   delete from sawafi.mail_log where week = p_week and sent_at is null
 $$;
 
+-- REVOKE من public و anon و authenticated: في Supabase في default privileges بتعطي EXECUTE للدوال الجديدة في public للأدوار دي،
+-- فـ REVOKE FROM public لوحده ما بيشيلش المنح الصريحة. دوال الأسبوع/الإيميل تفضل service_role بس.
 revoke all on function public.sawafi_put(text,jsonb), public.sawafi_list(text,timestamptz,text,int), public.sawafi_purge(text),
-  public.sawafi_weekly(bigint), public.sawafi_mail_claim(text), public.sawafi_mail_done(text,int,text,text), public.sawafi_mail_release(text) from public;
+  public.sawafi_weekly(bigint), public.sawafi_mail_claim(text), public.sawafi_mail_done(text,int,text,text), public.sawafi_mail_release(text)
+  from public, anon, authenticated;
 grant execute on function public.sawafi_put(text,jsonb), public.sawafi_list(text,timestamptz,text,int), public.sawafi_purge(text) to anon, authenticated;
 grant execute on function public.sawafi_weekly(bigint), public.sawafi_mail_claim(text), public.sawafi_mail_done(text,int,text,text), public.sawafi_mail_release(text) to service_role;
