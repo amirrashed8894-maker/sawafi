@@ -3,7 +3,7 @@
    الربح للطن الصافي لصنف مالي الشحنة خطّي في سعر البيع p وسعر الخام r:
      ربح/طن = α·p + b − k·r
      α = (1−العمولة) × (1000 ÷ وزن الكرتونة) ÷ ريال/$ × ج/$        (جنيه لكل ريال في سعر الكرتونة)
-     b = − العبوات − المستلزمات − الغسيل + الفرزة المباعة − نصيب الطن من مصروفات السعودية والنولون
+     b = − العبوات − المستلزمات − الغسيل + الفرزة المباعة + خصم الخام (لو متحدد في التكاليف) − نصيب الطن من مصروفات السعودية والنولون
      k = كجم خام لكل طن صافي = 1000 ÷ ((1−هالك)×(1−فرزة−سوبرماركت))
    ← أعلى خام = (α·p + b − الربح المستهدف) ÷ k ،  أقل سعر بيع = (k·r − b + الربح المستهدف) ÷ α  (قفل رياضي، مش تقريب).
    الاحتمالات: سعر البيع في السعودية مش مضمون → لوغاريتمي طبيعي (lognormal): الوسيط = السعر المتوقع، و90% من المرات بين (السعر − التذبذب) و(السعر + التذبذب).
@@ -27,8 +27,8 @@ function invPhi(p){if(!(p>0&&p<1))return p<=0?-Infinity:Infinity;
  const e=Phi(x)-p,u=e*Math.sqrt(2*Math.PI)*Math.exp(x*x/2);return x-u/(1+x*u/2)}
 /* الشكل الخطّي للربح/طن لصنف مالي وسيلة النقل (C = BE.ctx). null لو الوزن أو الكراتين/باليت ناقصين */
 function lin(BE,C,it){const x=BE.item(C,Object.assign({},it,{p:0}));if(!x.ok||!(C.cap>0)||!(C.k>0))return null;
- const T=C.cap*x.tPal,alpha=((1-C.comm)-C.bank)*(1000/x.w)/C.u*C.E,share=C.sharedE/T,b=x.a-C.pAdd*alpha-share;   // x.a فيه pAdd لو موجود — بنشيله، الـ p نفسه بيتحط برّه
- return {alpha,b,k:C.k,T,share,w:x.w,cpp:x.cpp,pkg:x.pkg,sup:x.sup,wash:x.wash||0,credit:x.credit,cartons:C.cap*x.cpp,missPk:x.missPk,missWash:x.missWash}}
+ const T=C.cap*x.tPal,alpha=((1-C.comm)-C.bank)*(1000/x.w)/C.u*C.E,share=C.sharedE/T,dsc=typeof BE.discTon==='function'?BE.discTon(it,T):0,b=x.a-C.pAdd*alpha-share+dsc;   // x.a فيه pAdd لو موجود — بنشيله، الـ p نفسه بيتحط برّه
+ return {alpha,b,disc:dsc,k:C.k,T,share,w:x.w,cpp:x.cpp,pkg:x.pkg,sup:x.sup,wash:x.wash||0,credit:x.credit,cartons:C.cap*x.cpp,missPk:x.missPk,missWash:x.missWash}}
 /* الربح المستهدف ج/طن صافي: tgt={k:'ton',v} ج/طن أو {k:'pct',v} % من صافي المبيعات (بعد العمولة) */
 function piOf(L,p,tgt){if(!tgt||!tgt.k)return 0;if(tgt.k==='ton')return num(tgt.v);if(tgt.k==='pct')return L.alpha*p*num(tgt.v)/100;return 0}
 function profitTon(L,p,r){return L.alpha*p+L.b-L.k*r}
