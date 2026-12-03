@@ -1,10 +1,10 @@
-/* v2.9.5 — صفحة «التقارير المحفوظة» (أمير t35u: «اعمل صفحة فيها تقارير محفوظة احفظ فيها عدد لا نهائي من التقارير واسترجعها في اي وقت واعدل عليها واخد عليها قرار»).
+/* v2.9.5 (+ v2.9.6 تخزين أمتن) — صفحة «التقارير المحفوظة» (أمير t35u: «اعمل صفحة فيها تقارير محفوظة احفظ فيها عدد لا نهائي من التقارير واسترجعها في اي وقت واعدل عليها واخد عليها قرار»).
    التقرير = نسخة كاملة من بيانات الأقسام التلاتة (التكاليف + الصوافي + القرار + الدولار) زي ما هي على الجهاز + ملخص الأرقام وقت الحفظ.
    التخزين: IndexedDB «sawafi-reports» على الجهاز ده (مفيش سيرفر). نقل لجهاز تاني = تصدير/استيراد ملف JSON.
    الصفحة دي مش بتحمّل كود الأقسام (app.js / costs-app.js / decision.js) فمفيش حاجة بتكتب فوق البيانات وإنت بتسترجع.
    «افتح» = نسخة احتياطية من الحالي (reports.backup) ← نكتب بيانات التقرير ← نروح للقسم. الملخص محسوب بنفس كود القرار والتكاليف. */
 (function(){'use strict';
-const VER='2.9.5';
+const VER='2.9.6';
 const KEYS=['citrusCosts.v2','safiNetback.v2','decision.v1','decision.ext.v1','fx.v1'];
 const MIRROR={'safiNetback.v2':'safiNetback.v2.mirror','decision.v1':'decision.v1.mirror'};
 const PENDING=['citrusCosts.v2.pending','safiNetback.v2.pending'];
@@ -17,14 +17,53 @@ function lsSet(k,v){try{localStorage.setItem(k,v);return true}catch(e){return fa
 function lsDel(k){try{localStorage.removeItem(k)}catch(e){}}
 function unwrap(raw){try{if(!raw)return null;const p=JSON.parse(raw);return p&&p.S?{S:p.S,t:p.t||0}:{S:p,t:0}}catch(e){return null}}
 function cairo(t){try{return new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(t))}catch(e){return new Date(t).toLocaleString()}}
-/* ---------- IndexedDB ---------- */
-let dbP=null;
-function db(){if(dbP)return dbP;dbP=new Promise(res=>{try{const op=indexedDB.open('sawafi-reports',1);op.onupgradeneeded=()=>{const d=op.result;if(!d.objectStoreNames.contains('r'))d.createObjectStore('r',{keyPath:'id'})};op.onsuccess=()=>{const d=op.result;d.onversionchange=()=>{try{d.close()}catch(e){}dbP=null};res(d)};op.onerror=op.onblocked=()=>{dbP=null;res(null)}}catch(e){dbP=null;res(null)}});return dbP}
-function tx(mode,fn){return db().then(d=>new Promise((res,rej)=>{if(!d)return rej(new Error('idb'));let out;try{const t=d.transaction('r',mode);out=fn(t.objectStore('r'));t.oncomplete=()=>res(out&&out.result!==undefined?out.result:true);t.onerror=t.onabort=()=>rej(t.error||new Error('tx'))}catch(e){rej(e)}}))}
-const all=()=>tx('readonly',o=>o.getAll()).then(a=>(a||[]).sort((x,y)=>(y.u||0)-(x.u||0)));
-const get=id=>tx('readonly',o=>o.get(id));
-const put=r=>tx('readwrite',o=>o.put(r));
-const del=id=>tx('readwrite',o=>o.delete(id));
+/* ---------- التخزين (v2.9.6) ----------
+   أمير (آيفون، جوجل كروم، مش تصفح خاص) داس «احفظ» وطلعله رسالة إن التخزين ممنوع والقايمة فاضية.
+   السبب: أي فشل في IndexedDB (فتح القاعدة، أو المعاملة) كان بيتحوّل لرسالة واحدة ثابتة ومفيش بديل ولا إعادة محاولة.
+   على iOS (WebKit — كروم الآيفون نفس محرك سفاري) IndexedDB ساعات بيفشل مؤقتًا: «Connection to Indexed Database server lost»
+   بعد ما التطبيق يروح الخلفية، أو فتح القاعدة ما يردّش خالص (عيب سفاري 14+)، أو المساحة مليانة.
+   دلوقتي: (1) مهلة للفتح + «تنبيه» السيرفر (indexedDB.databases) + إعادة فتح ومحاولة تانية لو الاتصال وقع،
+   (2) لو IndexedDB مش شغال فعلاً → نحفظ في localStorage (مفتاح لكل تقرير، JSON) ونقول السبب الحقيقي،
+   (3) التقرير بيتنسخ JSON نظيف قبل الحفظ، (4) لما IndexedDB يرجع يشتغل التقارير اللي في localStorage بتتنقل له. */
+const LSP='sawafiReports.r.';
+let dbP=null,IDB_WHY='',MODE='idb',IDB_DEAD=null;
+function why(e){if(!e)return 'غير معروف';const n=e.name&&e.name!=='Error'?e.name:'';const m=e.message||String(e);return (n?n+': ':'')+m}
+function idbOpen(){return new Promise((res,rej)=>{let done=false;const fin=(f,v)=>{if(done)return false;done=true;clearTimeout(to);f(v);return true};
+ const to=setTimeout(()=>{const x=new Error('IndexedDB ما ردّش في 4 ثواني');x.name='TimeoutError';fin(rej,x)},4000);
+ try{if(!window.indexedDB)throw new Error('IndexedDB مش موجود في المتصفح ده');
+  try{indexedDB.databases&&indexedDB.databases().catch(()=>{})}catch(e){}/* عيب سفاري: الفتح بيعلّق لحد ما السيرفر يتنبّه */
+  const op=indexedDB.open('sawafi-reports',1);
+  op.onupgradeneeded=()=>{const d=op.result;if(!d.objectStoreNames.contains('r'))d.createObjectStore('r',{keyPath:'id'})};
+  op.onsuccess=()=>{const d=op.result;if(!fin(res,d)){try{d.close()}catch(e){}return}d.onversionchange=()=>{try{d.close()}catch(e){}dbP=null};d.onclose=()=>{dbP=null}};
+  op.onerror=e=>{if(e&&e.preventDefault)e.preventDefault();fin(rej,op.error||new Error('فتح القاعدة فشل'))};
+  op.onblocked=()=>{/* تبويب تاني ماسك نسخة أقدم — نستنى المهلة */};
+ }catch(e){fin(rej,e)}})}
+function db(){if(!dbP){dbP=idbOpen();dbP.catch(()=>{dbP=null})}return dbP}
+function txOnce(mode,fn){return db().then(d=>new Promise((res,rej)=>{const t=d.transaction('r',mode);const out=fn(t.objectStore('r'));
+ t.oncomplete=()=>res(out&&out.result!==undefined?out.result:true);
+ t.onerror=e=>{if(e&&e.preventDefault)e.preventDefault()};
+ t.onabort=()=>rej(t.error||(out&&out.error)||new Error('المعاملة اتلغت (AbortError)'))}))}
+/* محاولة تانية بقاعدة مفتوحة من جديد (الاتصال بيقع على iOS بعد الخلفية) */
+function idbTx(mode,fn){if(IDB_DEAD)return Promise.reject(IDB_DEAD);return txOnce(mode,fn).catch(e=>{if(e&&(e.name==='DataCloneError'||e.name==='QuotaExceededError'))throw e;if(e&&e.name==='TimeoutError'){IDB_DEAD=e;throw e}/* معلّق: ما نستناش تاني في نفس الصفحة */
+ const old=dbP;dbP=null;if(old)old.then(d=>{try{d.close()}catch(x){}},()=>{});return new Promise(r=>setTimeout(r,250)).then(()=>txOnce(mode,fn))})}
+const plain=r=>JSON.parse(JSON.stringify(r));
+function lsAll(){const a=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf(LSP)===0){try{const r=JSON.parse(localStorage.getItem(k));if(r&&r.id)a.push(r)}catch(e){}}}}catch(e){}return a}
+function lsPutR(r){try{localStorage.setItem(LSP+r.id,JSON.stringify(r));return null}catch(e){return e}}
+const byU=a=>a.sort((x,y)=>(y.u||0)-(x.u||0));
+function idbFail(e){IDB_WHY=why(e);MODE='ls';try{console.warn('sawafi-reports IndexedDB:',IDB_WHY)}catch(x){}}
+function all(){const L=lsAll();return idbTx('readonly',o=>o.getAll()).then(a=>{MODE='idb';IDB_WHY='';a=a||[];
+  if(!L.length)return byU(a);
+  /* تقارير اتحفظت في البديل وقت ما IndexedDB كان واقع: نضمّها (الأحدث يكسب) وننقلها */
+  const by={};a.forEach(r=>by[r.id]=r);const mv=L.filter(r=>!by[r.id]||(r.u||0)>(by[r.id].u||0));
+  return mv.reduce((pr,r)=>pr.then(()=>idbTx('readwrite',o=>o.put(r)).then(()=>{by[r.id]=r})),Promise.resolve())
+   .then(()=>{L.forEach(r=>{if(by[r.id]&&(by[r.id].u||0)>=(r.u||0))lsDel(LSP+r.id)});return byU(Object.keys(by).map(k=>by[k]))},()=>{L.forEach(r=>{if(!by[r.id]||(r.u||0)>(by[r.id].u||0))by[r.id]=r});return byU(Object.keys(by).map(k=>by[k]))})})
+ .catch(e=>{idbFail(e);return byU(L)})}
+function get(id){return idbTx('readonly',o=>o.get(id)).then(r=>{if(r)return r;const s=ls(LSP+id);return s?JSON.parse(s):r},e=>{idbFail(e);const s=ls(LSP+id);return s?JSON.parse(s):undefined})}
+function put(r0){let r;try{r=plain(r0)}catch(e){return Promise.reject(e)}
+ return idbTx('readwrite',o=>o.put(r)).then(()=>{MODE='idb';lsDel(LSP+r.id);return 'idb'},e=>{idbFail(e);const le=lsPutR(r);
+  if(le){const x=new Error('IndexedDB: '+IDB_WHY+' · localStorage: '+why(le));x.name='StoreError';throw x}return 'ls'})}
+function del(id){lsDel(LSP+id);return idbTx('readwrite',o=>o.delete(id)).catch(e=>{idbFail(e);return true})}
+function storeNote(){const n=$('#store');if(!n)return;n.innerHTML=MODE==='ls'?'⚠ التخزين الأساسي (IndexedDB) مش شغال على المتصفح ده دلوقتي — <b>'+esc(IDB_WHY)+'</b>. التقارير بتتحفظ في تخزين المتصفح البديل (localStorage) على نفس الجهاز، ولما الأساسي يرجع بتتنقل له لوحدها. خد «تصدير» نسخة احتياطية.':'';n.hidden=MODE!=='ls'}
 const newId=()=>'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 /* ---------- اللقطة والملخص ---------- */
 function snapNow(){const d={};KEYS.forEach(k=>{let v=ls(k);if(v==null&&MIRROR[k])v=ls(MIRROR[k]);if(v!=null)d[k]=v});return d}
@@ -68,7 +107,7 @@ function render(){const q=($('#q').value||'').trim().toLowerCase(),act=ls(ACT);
   (OPEN[r.id]?detail(r.sum):'')+
   '<div class="rp-b" style="margin-top:8px"><button class="btn pri" data-a="dec">خد قرار ←</button><button class="btn" data-a="costs">عدّل في التكاليف</button><button class="btn" data-a="safi">عدّل في الصوافي</button><button class="btn ghost" data-a="show">'+(OPEN[r.id]?'اقفل التفاصيل':'التفاصيل')+'</button><button class="btn ghost" data-a="ren">إعادة تسمية</button><button class="btn ghost" data-a="dup">نسخة</button><button class="btn ghost" data-a="del">حذف</button></div></div>').join(''):'<div class="rp-empty">'+(LIST.length?'مفيش نتايج للبحث ده.':'لسه مفيش تقارير محفوظة — اكتب اسم واضغط «احفظ كتقرير جديد».')+'</div>'}
 function curBox(){const s=summarize(snapNow());$('#cur').innerHTML='الحالي على الجهاز: <b>'+esc(s.variety||'—')+'</b> · خام <b>'+nf(s.raw)+'</b> · '+nf(s.pal,0)+' باليت · اشتري لحد <b>'+nf(s.R)+'</b> ج/كجم · تكلفة الطن <b>'+nf(s.costTon,0)+'</b>'+(s.err?' <small>('+esc(s.err)+')</small>':'');return s}
-function load(){return all().then(a=>{LIST=a;render()}).catch(()=>{msg('المتصفح مانع التخزين (IndexedDB) — التقارير مش هتتحفظ. جرّب من غير التصفح الخاص.',true)})}
+function load(){return all().then(a=>{LIST=a;render();storeNote()}).catch(e=>{LIST=[];render();msg('مش قادر أقرا التقارير — '+esc(why(e)),true)})}
 function restore(r,to){const cur=snapNow();lsSet(BK,JSON.stringify({t:Date.now(),d:cur}));const now=Date.now();
  KEYS.forEach(k=>{const v=r.data[k];if(v==null)return;let out=v;try{const p=JSON.parse(v);if(p&&p.S&&typeof p.S==='object'){p.t=now;out=JSON.stringify(p)}}catch(e){}
   lsSet(k,out);if(MIRROR[k])lsSet(MIRROR[k],out)});
@@ -76,15 +115,17 @@ function restore(r,to){const cur=snapNow();lsSet(BK,JSON.stringify({t:Date.now()
  PENDING.forEach(lsDel);
  /* نفس النسخة في IndexedDB بتاع الصوافي/القرار (sawafi-store) علشان الاسترجاع من هناك ما يرجّعش القديم */
  const idbKv={S:'safiNetback.v2',dec:'decision.v1',ext:'decision.ext.v1'};
- const done=()=>{lsSet(ACT,r.id);location.href=to};
+ let gone=false;const done=()=>{if(gone)return;gone=true;lsSet(ACT,r.id);location.href=to};
+ setTimeout(done,1500);/* v2.9.6: لو IndexedDB معلّق (iOS) ما نقفش هنا — localStorage اتكتب خلاص */
+ if(IDB_DEAD||!window.indexedDB)return done();
  try{const op=indexedDB.open('sawafi-store',1);op.onupgradeneeded=()=>{if(!op.result.objectStoreNames.contains('kv'))op.result.createObjectStore('kv')};
   op.onsuccess=()=>{try{const t=op.result.transaction('kv','readwrite'),o=t.objectStore('kv');Object.keys(idbKv).forEach(k=>{const v=ls(idbKv[k]);if(v!=null&&r.data[idbKv[k]]!=null)o.put(v,k)});t.oncomplete=t.onerror=t.onabort=()=>{try{op.result.close()}catch(e){}done()}}catch(e){done()}};op.onerror=op.onblocked=done}catch(e){done()}}
 function save(asNew){const name=($('#nm').value||'').trim(),note=($('#nt').value||'').trim();const data=snapNow();
  if(!Object.keys(data).length){msg('مفيش بيانات محفوظة على الجهاز لسه — افتح التكاليف أو الصوافي الأول.',true);return}
  const sum=summarize(data),now=Date.now();
  if(asNew){if(!name){msg('اكتب اسم للتقرير',true);$('#nm').focus();return}
-  const r={id:newId(),name,note,t:now,u:now,ver:VER,data,sum};put(r).then(()=>{lsSet(ACT,r.id);$('#nm').value='';$('#nt').value='';msg('اتحفظ «'+esc(name)+'» ✓');load()}).catch(()=>msg('ما اتحفظش — المتصفح مانع التخزين',true));return}
- const id=ls(ACT);get(id).then(r=>{if(!r){msg('التقرير المفتوح مش موجود',true);return}if(!confirm('تكتب الحالة الحالية فوق «'+r.name+'»؟'))return;r.data=data;r.sum=sum;r.u=now;r.ver=VER;if(name)r.name=name;if(note)r.note=note;return put(r).then(()=>{msg('اتحدّث «'+esc(r.name)+'» ✓');load()})}).catch(()=>msg('ما اتحدّثش',true))}
+  const r={id:newId(),name,note,t:now,u:now,ver:VER,data,sum};put(r).then(w=>{lsSet(ACT,r.id);$('#nm').value='';$('#nt').value='';msg('اتحفظ «'+esc(name)+'» ✓'+(w==='ls'?' <small>(في التخزين البديل — IndexedDB: '+esc(IDB_WHY)+')</small>':''));load()}).catch(e=>msg('ما اتحفظش — '+esc(why(e)),true));return}
+ const id=ls(ACT);get(id).then(r=>{if(!r){msg('التقرير المفتوح مش موجود',true);return}if(!confirm('تكتب الحالة الحالية فوق «'+r.name+'»؟'))return;r.data=data;r.sum=sum;r.u=now;r.ver=VER;if(name)r.name=name;if(note)r.note=note;return put(r).then(()=>{msg('اتحدّث «'+esc(r.name)+'» ✓');load()})}).catch(e=>msg('ما اتحدّثش — '+esc(why(e)),true))}
 function exportAll(){all().then(a=>{const j=JSON.stringify({app:'sawafi-reports',ver:VER,t:Date.now(),reports:a},null,1);const b=new Blob([j],{type:'application/json'});const u=URL.createObjectURL(b);const x=document.createElement('a');x.href=u;x.download='sawafi-reports-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(x);x.click();setTimeout(()=>{URL.revokeObjectURL(u);x.remove()},500);msg('اتصدّر '+a.length+' تقرير ✓')})}
 function importFile(file){const rd=new FileReader();rd.onload=()=>{let o;try{o=JSON.parse(rd.result)}catch(e){msg('الملف مش JSON صحيح',true);return}
  const arr=o&&Array.isArray(o.reports)?o.reports:Array.isArray(o)?o:null;if(!arr){msg('الملف مش ملف تقارير',true);return}
@@ -99,8 +140,8 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
  if(a==='show'){OPEN[id]=!OPEN[id];return render()}
  if(a==='ren'){EDIT=id;render();const n=document.querySelector('.rp-item[data-id="'+CSS.escape(id)+'"] [data-ed="name"]');if(n)n.focus();return}
  if(a==='edx'){EDIT=null;return render()}
- if(a==='edok'){const n=it.querySelector('[data-ed="name"]').value.trim(),t=it.querySelector('[data-ed="note"]').value.trim();if(!n){msg('الاسم فاضي',true);return}r.name=n;r.note=t;r.u=Date.now();EDIT=null;put(r).then(load);return}
- if(a==='dup'){const c=JSON.parse(JSON.stringify(r));c.id=newId();c.name=r.name+' (نسخة)';c.t=c.u=Date.now();put(c).then(()=>{msg('اتعملت نسخة ✓');load()});return}
+ if(a==='edok'){const n=it.querySelector('[data-ed="name"]').value.trim(),t=it.querySelector('[data-ed="note"]').value.trim();if(!n){msg('الاسم فاضي',true);return}r.name=n;r.note=t;r.u=Date.now();EDIT=null;put(r).then(load,e=>msg('ما اتحفظش — '+esc(why(e)),true));return}
+ if(a==='dup'){const c=JSON.parse(JSON.stringify(r));c.id=newId();c.name=r.name+' (نسخة)';c.t=c.u=Date.now();put(c).then(()=>{msg('اتعملت نسخة ✓');load()},e=>msg('ما اتعملتش نسخة — '+esc(why(e)),true));return}
  if(a==='del'){if(!confirm('تحذف التقرير «'+r.name+'»؟ مش هينفع ترجّعه (إلا لو مصدّره في ملف).'))return;del(id).then(()=>{if(ls(ACT)===id)lsDel(ACT);delete OPEN[id];msg('اتحذف «'+esc(r.name)+'»');load()});return}});
 $('#fImp').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)importFile(f);e.target.value=''});
 $('#q').addEventListener('input',render);

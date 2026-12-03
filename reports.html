@@ -282,6 +282,7 @@ input.ro{background:var(--soft);color:var(--ink2)}
 <style>
 .rp-save{display:grid;grid-template-columns:1fr;gap:8px}.rp-save input,.rp-q{font:inherit;font-size:16px;border:1.5px solid #cfcfcf;border-radius:12px;padding:10px 12px;width:100%;box-sizing:border-box}
 .rp-save .row{display:flex;gap:8px}.rp-save .row .btn{flex:1}
+#cnt:empty{display:none}
 .rp-cur{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:14px;color:var(--ink2)}
 .rp-cur b{color:var(--ink)}
 .rp-item{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:#fff}
@@ -305,6 +306,7 @@ input.ro{background:var(--soft);color:var(--ink2)}
   <div class="tr"><span id="cnt" class="net"></span></div>
  </header>
  <div id="msg"></div>
+ <div id="store" class="rp-msg err" hidden></div>
  <section class="card">
   <h2>احفظ الحسبة الحالية <small>التكاليف + الصوافي + القرار مع بعض</small></h2>
   <div class="rp-cur" id="cur"></div>
@@ -323,22 +325,22 @@ input.ro{background:var(--soft);color:var(--ink2)}
   <h2>نقل التقارير <small>ملف JSON</small></h2>
   <div class="rp-io"><button class="btn" id="bExp" type="button">⬇ تصدير كل التقارير</button><button class="btn" id="bImp" type="button">⬆ استيراد ملف</button></div>
   <input type="file" id="fImp" accept=".json,application/json" hidden>
-  <div class="hint rp-note" style="margin-top:8px">التقارير متخزّنة على الجهاز ده بس (المتصفح ده). علشان تنقلها لجهاز تاني أو تاخد نسخة احتياطية: «تصدير» وبعدين «استيراد» على الجهاز التاني. مسح بيانات المتصفح بيمسحها.</div>
+  <div class="hint rp-note" style="margin-top:8px">التقارير متخزّنة على الجهاز ده بس (المتصفح ده، في IndexedDB — ولو مش متاح، في تخزين المتصفح البديل). علشان تنقلها لجهاز تاني أو تاخد نسخة احتياطية: «تصدير» وبعدين «استيراد» على الجهاز التاني. مسح بيانات المتصفح بيمسحها.</div>
  </section>
  <p class="foot rp-note">التقارير المحفوظة <span id="ver"></span></p>
 </div>
-<script src="nav.js?v=295"></script>
-<script src="safi-fresh.js?v=295"></script>
+<script src="nav.js?v=296"></script>
+<script src="safi-fresh.js?v=296"></script>
 <script src="exp-migrate.js?v=201"></script>
 <script src="ship-cont.js?v=280"></script>
-<script src="be-core.js?v=295"></script>
-<script src="be-two.js?v=295"></script>
-<script src="costs-calc.js?v=295"></script>
-<script src="safi-autocost.js?v=295"></script>
-<script src="be-ship.js?v=295"></script>
-<script src="reports.js?v=295"></script>
+<script src="be-core.js?v=296"></script>
+<script src="be-two.js?v=296"></script>
+<script src="costs-calc.js?v=296"></script>
+<script src="safi-autocost.js?v=296"></script>
+<script src="be-ship.js?v=296"></script>
+<script src="reports.js?v=296"></script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=295').then(function(r){r.update&&r.update().catch(function(){})}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=296').then(function(r){r.update&&r.update().catch(function(){})}).catch(function(){})})}
 </script>
 </body>
 </html>

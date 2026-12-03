@@ -6,7 +6,7 @@ const E=require('../costs-core.js');const CDEF=(()=>{const d=JSON.parse(JSON.str
 const IPH={viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2};
 const launch=bt=>bt.launch(bt===chromium?{executablePath:'/usr/bin/google-chrome',args:['--no-sandbox']}:{});
 const num=s=>parseFloat(String(s).replace(/[^\d.\-]/g,''));
-async function seed(pg){await pg.goto(URL+'manifest.webmanifest');await pg.evaluate(C=>{localStorage.clear();
+async function seed(pg){await pg.goto(URL+'icon-192.png');await pg.evaluate(C=>{localStorage.clear();
  const S=JSON.parse(JSON.stringify(C));S.usd=53.5;S.variety='برتقال أبوسرة تلوين';S.raw=11.1;S.cull=0.49;S.loss=0.035;S.cullP=8;S.sm=Object.assign(S.sm||{},{p:0.055});S.rawBy={'برتقال أبوسرة تلوين':11.1};
  S.mix=[{i:1,pal:10},{i:0,pal:11}];S.pkg=1;S.discBy={'برتقال أبوسرة تلوين':{typ:'tot',val:60000,qty:'',n:1}};S.date='2026-12-02';
  localStorage.setItem('citrusCosts.v2',JSON.stringify({ver:2,t:Date.now(),S}))},CDEF)}

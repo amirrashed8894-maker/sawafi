@@ -60,4 +60,4 @@ function applyAuto(lines,C,CC){if(!C||!CC)return false;const cache={};
  return apply(lines,get)}
 function setManual(l){l[8]={a:1}}   // v2.9.5: مفيش يدوي
 function setAuto(l){l[8]={a:1}}
-return {VER:'2.9.5',norm,loadCosts,varRow,pkIdx,rawOf,costFor,lineVar,lineKey,apply,tShipOf,applyAuto,setManual,setAuto,isAuto}});
+return {VER:'2.9.6',norm,loadCosts,varRow,pkIdx,rawOf,costFor,lineVar,lineKey,apply,tShipOf,applyAuto,setManual,setAuto,isAuto}});
