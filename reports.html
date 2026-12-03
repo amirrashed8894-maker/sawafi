@@ -278,6 +278,29 @@ body.invalid #bReport,body.invalid #bShare,body.invalid #bPrint{opacity:.45}
 .wro.miss{direction:rtl;justify-content:center;color:#b45309;font-size:13px;text-decoration:none;font-weight:700}
 input.ro{background:var(--soft);color:var(--ink2)}
 .acb .lnk{font-weight:700}
+
+/* v2.9.7 — قايمة مصدر التكلفة في الصوافي */
+.costsrc{padding:14px 16px}
+.costsrc h2{margin-bottom:8px}
+.costsrc h2 small{display:block;margin:4px 0 0;margin-inline-start:0;line-height:1.45}
+.cs-active{background:#111;color:#fff;border-radius:12px;padding:10px 12px;font-weight:800;font-size:14.5px;margin-bottom:10px;line-height:1.45}
+.cs-active small{display:block;font-weight:600;color:#ccc;font-size:12px;margin-top:3px}
+.cs-note{background:#f0f0ef;border:1.5px solid #888;border-radius:12px;padding:8px 12px;font-size:13.5px;margin-bottom:10px;font-weight:700}
+.cs-btn{width:100%;text-align:right;font:inherit;font-weight:700;font-size:15px;padding:11px 14px;border:1.5px solid #cfcfcf;border-radius:12px;background:#fff;color:var(--ink);cursor:pointer;line-height:1.4}
+.cs-btn[aria-expanded="true"]{border-color:#111}
+.cs-drop{margin-top:8px;border:1.5px solid #111;border-radius:14px;background:#fff;overflow:hidden}
+.cs-drop input[type="search"]{width:100%;border:0;border-bottom:1px solid var(--line);padding:10px 12px;font:inherit;font-size:15px;outline:0;background:#fff;color:var(--ink);border-radius:0}
+.cs-list{max-height:min(50vh,380px);overflow:auto;-webkit-overflow-scrolling:touch}
+.cs-opt{display:block;width:100%;text-align:right;font:inherit;font-size:14.5px;padding:10px 12px;border:0;background:#fff;color:var(--ink);cursor:pointer;border-bottom:1px solid var(--line);line-height:1.35}
+.cs-opt:last-child{border-bottom:0}
+.cs-opt b{font-weight:800}
+.cs-opt small{display:block;font-size:12px;font-weight:600;color:var(--mut);margin-top:2px}
+.cs-opt.on{background:#111;color:#fff}
+.cs-opt.on small{color:#ccc}
+.cs-g{padding:6px 12px;font-size:12px;font-weight:800;color:var(--mut);background:var(--soft);position:sticky;top:0}
+.cs-empty{padding:12px;color:var(--mut);font-size:14px}
+.cs-empty .lnk{font-weight:700;color:var(--ink)}
+@media print{.costsrc{display:none!important}}
 </style>
 <style>
 .rp-save{display:grid;grid-template-columns:1fr;gap:8px}.rp-save input,.rp-q{font:inherit;font-size:16px;border:1.5px solid #cfcfcf;border-radius:12px;padding:10px 12px;width:100%;box-sizing:border-box}
@@ -340,7 +363,7 @@ input.ro{background:var(--soft);color:var(--ink2)}
 <script src="be-ship.js?v=296"></script>
 <script src="reports.js?v=296"></script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=296').then(function(r){r.update&&r.update().catch(function(){})}).catch(function(){})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=297').then(function(r){r.update&&r.update().catch(function(){})}).catch(function(){})})}
 </script>
 </body>
 </html>
