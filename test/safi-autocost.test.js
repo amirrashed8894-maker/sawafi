@@ -99,4 +99,25 @@ t('v2.9.9: خصم إجمالي على شحنة مخلطة — توزيع الص�
   close(profit1-profit0,discVal,1e-4,'زيادة ربح الشحنة = مبلغ الخصم 60,000 (قبل '+profit0.toFixed(2)+' بعد '+profit1.toFixed(2)+')');
 });
 
+t('v2.9.9 (مراجعة 10:40): صوافي = قرار لكل أنواع الخصم على خلطة (400 حالة، شحنات أصغر/أكبر من الحد، حاويات 1–3) — أثر الطن واحد وخصم الشحنة مرة واحدة',()=>{
+ const SH=require('../be-ship.js');let cnt=0;
+ for(let k=0;k<400;k++){const S=J(base);Object.assign(S,{usd:50+R()*8,variety:'برتقال أبوسرة تلوين',raw:+(8+R()*6).toFixed(2),cull:+(R()*0.3).toFixed(3),loss:0.035,cullP:8,pkg:1,nC:1,bank:0});
+  S.rawBy={'برتقال أبوسرة تلوين':S.raw};S.cover={on:k%2===0};
+  const a=1,b=pick([0,4,5]);S.mix=[{i:a,pal:3+Math.floor(R()*15)},{i:b,pal:3+Math.floor(R()*15)}];if(!E.netInfo(S).ok)continue;
+  const typ=pick(['kg','pct','tot']),n=1+Math.floor(R()*3);
+  S.discBy={[S.variety]:{typ,val:typ==='kg'?+(0.1+R()*0.6).toFixed(2):typ==='pct'?+(1+R()*8).toFixed(1):Math.round(20000+R()*60000),qty:typ==='tot'&&k%3?0:+(10+R()*60).toFixed(1),n}};
+  const C=A.loadCosts(wrap(S),null,CC),Tp=E.withNet(S).net/1000,tShip=Tp*pick([0.5,1,1.5,n,n+1]);
+  const D=E.discApplied(S,S.variety,tShip);if(!D.on)continue;cnt++;
+  const S0=J(S);delete S0.discBy;const C0=A.loadCosts(wrap(S0),null,CC);
+  const names=[S.pk[a][0],S.pk[b][0],S.pk[0][0],S.pk[5][0]];
+  const hook=SH.discHook(C,CC,A)(names.map(pk=>({v:S.variety,pk})),names.map(()=>tShip/names.length));
+  names.forEach((pk,i)=>{const on=A.costFor(C,S.variety,pk,CC,{tShip}),off=A.costFor(C0,S.variety,pk,CC,{tShip});
+   assert.ok(Math.abs(on.disc.perTonUsed-D.perTonUsed)<=1e-6*Math.max(1,D.perTonUsed),'k'+k+' '+typ+' perTonUsed صوافي '+on.disc.perTonUsed+' قرار '+D.perTonUsed);
+   assert.ok(Math.abs(off.exact-on.exact-D.perTonUsed)<=1e-6*Math.max(1,D.perTonUsed),'k'+k+' انخفاض التكلفة');
+   assert.ok(Math.abs(hook.per[i]-D.perTonUsed)<=1e-6*Math.max(1,D.perTonUsed),'k'+k+' hook');
+   assert.ok(Math.abs(on.disc.T-Tp)<1e-9,'T = صافي صفحة التكاليف')});
+  /* الإجمالي مرة واحدة: applied ≤ إجمالي الخصم، وأثر الشحنة = applied */
+  assert.ok(D.applied<=D.tot+1e-6&&D.applied>=0,'k'+k+' applied ≤ tot')}
+ assert.ok(cnt>200,'حالات صالحة '+cnt)});
+
 console.log(n+' اختبار عدّوا');
