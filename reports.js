@@ -4,7 +4,7 @@
    الصفحة دي مش بتحمّل كود الأقسام (app.js / costs-app.js / decision.js) فمفيش حاجة بتكتب فوق البيانات وإنت بتسترجع.
    «افتح» = نسخة احتياطية من الحالي (reports.backup) ← نكتب بيانات التقرير ← نروح للقسم. الملخص محسوب بنفس كود القرار والتكاليف. */
 (function(){'use strict';
-const VER='2.9.10';
+const VER='2.9.11';
 const KEYS=['citrusCosts.v2','safiNetback.v2','decision.v1','decision.ext.v1','fx.v1'];
 const MIRROR={'safiNetback.v2':'safiNetback.v2.mirror','decision.v1':'decision.v1.mirror'};
 const PENDING=['citrusCosts.v2.pending','safiNetback.v2.pending'];

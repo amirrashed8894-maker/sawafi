@@ -1,5 +1,5 @@
 /* الصوافي — الواجهة والتقرير (v1.2.0). الحساب كله من calc() الأصلية في core.js */
-const VER='2.9.10';
+const VER='2.9.11';
 /* تحميل البيانات المحفوظة — نفس مفتاح وشكل وتحويل البرنامج الأصلي */
 const SK='safiNetback.v2';
 /* التخزين: localStorage، ولو مش متاح (تصفح خاص/قيود الجهاز) نشتغل في الذاكرة ونظهر تنبيه.
@@ -62,10 +62,14 @@ function costsData(){if(!AUTO_ON)return null;if(HAS_SRC&&SRC.kind==='report'&&SR
 function srcLabel(){if(SRC.kind==='report'&&SRC.item)return SRC.item.name;return 'التكلفة الحالية'}
 function srcActiveHtml(){if(SRC.kind==='report'&&SRC.item){const it=SRC.item;return 'بتتحسب دلوقتي من تقرير محفوظ: «'+esc(it.name)+'» <small>'+esc([it.date,it.variety,it.packStr].filter(Boolean).join(' · '))+' — من غير ما تتغير إعدادات صفحة التكاليف</small>'}
  return 'بتتحسب دلوقتي من التكلفة الحالية في صفحة التكاليف <small>آخر أرقام متسجلة هناك، وبتتحدث لو غيّرتها</small>'}
-function applyResolved(res){SRC_NOTE='';
- if(!res||res.kind==='current'){SRC={kind:'current',id:'current'};if(HAS_SRC)SafiCostSrc.saveSel(SafiCostSrc.CUR);return 'current'}
- if(res.kind==='report'){const C=SafiAuto.loadCosts(res.item.costsRaw,null,COSTS_CALC);SRC={kind:'report',id:res.item.id,item:res.item,C};if(HAS_SRC)SafiCostSrc.saveSel(res.item.id);return 'report'}
- SRC={kind:'current',id:'current'};SRC_NOTE=res.message||'';if(HAS_SRC)SafiCostSrc.saveSel(SafiCostSrc.CUR);return res.kind}
+/* v2.9.11 (أمير t61u): تقرير محفوظ مختار والتكاليف اتغيرت بعده = رجوع تلقائي للتكلفة الحالية (هنا وفي القرار) */
+const STALE_NOTE='التكاليف اتغيرت بعد ما اخترت التقرير المحفوظ — رجعت للتكلفة الحالية من صفحة التكاليف';
+function staleNow(){return HAS_SRC&&typeof SafiCostSrc.snapStale==='function'&&SRC.kind==='report'&&SafiCostSrc.snapStale(SRC.id)}
+function applyResolved(res,userPick){SRC_NOTE='';
+ if(res&&res.kind==='report'&&!userPick&&typeof SafiCostSrc.snapStale==='function'&&SafiCostSrc.snapStale(res.item.id))res={kind:'stale',message:STALE_NOTE};
+ if(!res||res.kind==='current'){SRC={kind:'current',id:'current'};if(HAS_SRC){SafiCostSrc.saveSel(SafiCostSrc.CUR);if(userPick&&SafiCostSrc.markSnap)SafiCostSrc.markSnap(SafiCostSrc.CUR)}return 'current'}
+ if(res.kind==='report'){const C=SafiAuto.loadCosts(res.item.costsRaw,null,COSTS_CALC);SRC={kind:'report',id:res.item.id,item:res.item,C};if(HAS_SRC){SafiCostSrc.saveSel(res.item.id);if(userPick&&SafiCostSrc.markSnap)SafiCostSrc.markSnap(res.item.id,res.item.costsRaw);else if(SafiCostSrc.snapCosts&&!SafiCostSrc.snapCosts(res.item.id)){try{localStorage.setItem(SafiCostSrc.SNK,JSON.stringify({id:res.item.id,raw:res.item.costsRaw}))}catch(e){}}}return 'report'}
+ SRC={kind:'current',id:'current'};SRC_NOTE=res.message||'';if(HAS_SRC){SafiCostSrc.saveSel(SafiCostSrc.CUR);if(SafiCostSrc.markSnap)SafiCostSrc.markSnap(SafiCostSrc.CUR)}return res.kind}
 function renderCostSrc(){const host=$('#costSrc');if(!host||!HAS_SRC)return;host.hidden=false;
  const n=SRC_ITEMS.length,showQ=n>=8||!!SRC_Q,list=SafiCostSrc.filterItems(SRC_ITEMS,SRC_Q),G=SafiCostSrc.groups(list);
  const btnTxt=SRC.kind==='report'&&SRC.item?esc(SRC.item.label):'التكلفة الحالية — من صفحة التكاليف دلوقتي';
@@ -83,7 +87,7 @@ function renderCostSrc(){const host=$('#costSrc');if(!host||!HAS_SRC)return;host
  if(SRC_OPEN&&showQ){const q=$('#csQ');if(q&&document.activeElement!==q){try{const v=q.value,p=v.length;q.focus();q.setSelectionRange(p,p)}catch(e){}}}
 }
 function setCostSrc(id){if(!HAS_SRC||!AUTO_ON)return Promise.resolve();
- const go=res=>{const k=applyResolved(res);SRC_OPEN=false;SRC_Q='';if(applyAuto())save();renderCostSrc();renderTables();renderLive();return k};
+ const go=res=>{const k=applyResolved(res,true);SRC_OPEN=false;SRC_Q='';if(applyAuto())save();renderCostSrc();renderTables();renderLive();return k};
  if(!id||id===SafiCostSrc.CUR||id==='current')return Promise.resolve(go({kind:'current'}));
  const hit=SRC_ITEMS.find(x=>x.id===id);
  if(hit)return Promise.resolve(go(SafiCostSrc.resolve(id,SRC_ITEMS)));
@@ -216,10 +220,15 @@ const prodPk=n=>PRODPK.find(p=>p.n===n);
 function lineMeta(l){const m=l&&l[7];return m&&typeof m==='object'?m:null}
 function nameOf(v,sz){v=String(v||'').trim();sz=String(sz||'').trim();return v+(v&&sz?' مقاس '+sz:'')}
 function sizesOf(l){const m=lineMeta(l);if(!m||!m.v||!ALSX.groupOf)return [];const g=ALSX.groupOf(m.v);if(!g)return [];const pk=ALSX.packOf(g,l[1]);const r=ALSX.sizesFor(g,pk);return r===null?null:r}
+/* v2.9.11: أصناف جدول الغسيل في التكاليف اللي مش موجودة في قايمة الصوافي (ولا مرادف ليها زي «صيفي» = «برتقال صيفي») */
+function costsOnlyVars(known){try{if(!AUTO_ON)return [];const C=costsData();if(!C||!Array.isArray(C.var))return [];const N=SafiAuto.norm,ks=(known||[]).filter(Boolean),mapped=new Set(ks.map(k=>{const r=SafiAuto.varRow(C,k);return r?N(r[0]):null}));
+  return C.var.map(v=>String(v&&v[0]||'').trim()).filter(n=>n&&!ks.some(k=>N(k)===N(n))&&!mapped.has(N(n)))}catch(e){return []}}
 function varOpts(l){const m=lineMeta(l),cur=m?m.v:'';const known=[].concat(ALSX.VARIETIES||[],S.xv||[]);let o='<option value=""'+(cur||l[0]?'':' selected')+'>اختار الصنف…</option>';
   if(!m&&l[0])o+='<option selected value="__keep">'+esc(l[0])+'</option>';else if(cur&&!known.includes(cur))o+='<option selected>'+esc(cur)+'</option>';
   Object.values(ALSX.GROUPS||{}).forEach(g=>{let vars=g.vars.slice();if(g.name==='أفندي'||g.name==='افندي'){['أفندي','يوسفي'].forEach(v=>{if(!vars.includes(v))vars.push(v)})}o+='<optgroup label="'+esc(g.name)+'">'+vars.map(v=>'<option'+(v===cur?' selected':'')+'>'+esc(v)+'</option>').join('')+'</optgroup>'});
   if((S.xv||[]).length)o+='<optgroup label="أصناف مضافة">'+S.xv.map(v=>'<option'+(v===cur?' selected':'')+'>'+esc(v)+'</option>').join('')+'</optgroup>';
+  /* v2.9.11 (أمير t61u): كل أصناف جدول التكاليف (جريب فروت، وأي صنف جديد اتضاف هناك) تظهر في القايمة وتتجاب تكلفتها على طول */
+  const cv=costsOnlyVars(known.concat(['أفندي','يوسفي'],S.xv||[]));if(cv.length)o+='<optgroup label="أصناف من التكاليف">'+cv.map(v=>'<option'+(v===cur?' selected':'')+'>'+esc(v)+'</option>').join('')+'</optgroup>';
   return o+'<option value="__newv">+ صنف جديد…</option>'}
 /* v1.4.1: «+ جديد» بخانة كتابة جوه السطر بدل prompt() (آيفون)، وقيمة كل قائمة بتتحط بالـ JS بعد الرسم
    (سفاري/WebKit: option أول disabled + optgroup بيخلي المتصفح يختار آخر اختيار «+ صنف جديد…» مهما كان selected). */
@@ -462,7 +471,7 @@ window.SFAPP={PRODPK,nameOf,setMode:m=>{REPMODE=m},makePdf,state:()=>S,render:re
 renderAll();
 restoreFromIdb();
 /* v2.4.0: التكاليف اتغيرت (تاب تاني أو رجعت من قسم التكاليف) → التكلفة التلقائية تتحدث */
-function costsChanged(){if(!AUTO_ON)return;if(HAS_SRC&&SRC.kind==='report'){paintAuto();return}const before=AC.raw;costsData();if(AC.raw!==before&&applyAuto()){save();renderTables();renderLive()}else if(AC.raw!==before)paintAuto()}
+function costsChanged(){if(!AUTO_ON)return;if(HAS_SRC&&SRC.kind==='report'){if(staleNow()){applyResolved({kind:'stale',message:STALE_NOTE});if(applyAuto())save();renderCostSrc();renderTables();renderLive();return}paintAuto();return}const before=AC.raw;costsData();if(AC.raw!==before&&applyAuto()){save();renderTables();renderLive()}else if(AC.raw!==before)paintAuto()}
 window.addEventListener('storage',e=>{if(e.key==='citrusCosts.v2'||e.key==='citrusCosts')costsChanged();if(HAS_SRC&&e.key&&(e.key.indexOf('sawafiReports.r.')===0||e.key==='safiCostSrc.v1'))refreshCostSrc()});
 window.addEventListener('pageshow',e=>{costsChanged();if(HAS_SRC)refreshCostSrc()});
 document.addEventListener('focusout',e=>{const t=e.target;if(t&&t.dataset&&/^lines:\d+:6$/.test(t.dataset.t||''))setTimeout(paintAuto,0)});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){costsChanged();if(HAS_SRC)refreshCostSrc()}});
@@ -478,3 +487,5 @@ function shipChanged(){if(Object.keys(ERR).length)return;const a=document.active
  if(k){const n=document.querySelector('[data-t="'+CSS.escape(k)+'"]');if(n){try{n.focus({preventScroll:true})}catch(e){}}}}
 window.addEventListener('storage',e=>{if(e.key===SK||e.key==='decision.v1')shipChanged()});window.addEventListener('pageshow',e=>{if(e.persisted)shipChanged()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')shipChanged()});
+/* v2.9.11 (أمير t61u): رجوع للصفحة/التاب (فوكس) يعيد قراءة التكاليف ومصدر التكلفة والشحنة */
+window.addEventListener('focus',()=>{try{costsChanged();if(HAS_SRC)refreshCostSrc();shipChanged()}catch(e){}});

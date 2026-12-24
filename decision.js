@@ -3,7 +3,7 @@
    الخانات الرئيسية (الدولار الموحّد، نولون الحاوية، سعر الخام النهارده) بتتكتب في القسم صاحبها فورًا، فالأرقام واحدة في كل مكان.
    إعدادات القرار نفسها في decision.v1 (+ نسخة .mirror + IndexedDB). الحاوية الأساسي والبراد فرعي. */
 (function(){'use strict';
-const VER2='2.9.10';const K=BE.KEYS;const FXK='fx.v1';
+const VER2='2.9.11';const K=BE.KEYS;const FXK='fx.v1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fe=(x,d)=>x==null||!isFinite(x)?'—':f(x,d==null?2:d);
@@ -57,7 +57,16 @@ const EXK='decision.ext.v1';let EXT={list:[]};
 function readExt(){try{const o=JSON.parse(lsGet(EXK)||'null');return o&&Array.isArray(o.list)?o:{list:[]}}catch(e){return {list:[]}}}
 function saveExt(){const j=JSON.stringify(EXT);lsSet(EXK,j);idbPut('ext',j)}
 /* التكاليف بنفس تحميل الصوافي (SafiAuto.loadCosts = _ld + ensureCostsCatalog)، ولو مش محفوظة = الأساسية */
-function costsCat(){const c=SafiAuto.loadCosts(lsGet(K.costs),lsGet(K.costsOld),COSTS_CALC);return c}
+/* v2.9.11 (أمير t61u): القرار بيستخدم نفس «مصدر التكلفة» المختار في الصوافي — التكلفة الحالية، أو تقرير محفوظ طول ما التكاليف ما اتغيرتش بعده (safiCostSrc.v1 + safiCostSrc.live.v1 + safiCostSrc.snap.v1) */
+let SRCNOTE='';
+function srcSnap(){SRCNOTE='';try{const sel=String(lsGet('safiCostSrc.v1')||'').trim();if(!sel||sel==='current')return null;
+ let live=lsGet(K.costs)||lsGet(K.costsOld)||'';try{const p=JSON.parse(live);if(p&&typeof p==='object'&&p.S&&typeof p.S==='object'){const c=Object.assign({},p);delete c.t;live=JSON.stringify(c)}}catch(e){}let lv=null,sn=null;try{lv=JSON.parse(lsGet('safiCostSrc.live.v1')||'null')}catch(e){}try{sn=JSON.parse(lsGet('safiCostSrc.snap.v1')||'null')}catch(e){}
+ if(!lv||lv.id!==sel||String(lv.live||'')!==String(live)){SRCNOTE='stale';return null}
+ if(sn&&sn.id===sel&&typeof sn.raw==='string')return {id:sel,raw:sn.raw};
+ try{const r=JSON.parse(lsGet('sawafiReports.r.'+sel)||'null');const v=r&&r.data&&r.data['citrusCosts.v2'];if(typeof v==='string')return {id:sel,raw:v,name:r.name}}catch(e){}
+ return {id:sel,raw:null}}catch(e){return null}}
+let SRC_SNAP=null;
+function costsCat(){const sn=srcSnap();SRC_SNAP=sn&&sn.raw?sn:null;if(SRC_SNAP)return SafiAuto.loadCosts(SRC_SNAP.raw,null,COSTS_CALC);const c=SafiAuto.loadCosts(lsGet(K.costs),lsGet(K.costsOld),COSTS_CALC);return c}
 function migrate26(){if(lsGet('decision.migr.v26'))return;const raw=lsGet(K.dec)||lsGet(K.decM);if(raw)lsSet('decision.v1.backup.v26',raw);
  const sf=readSafi(),cs=costsCat()||COSTS_CALC.DEF;const m=BESHIP.migrate(raw?readDec().S:null,sf.S,sf.src==='fresh',cs,SafiAuto);
  if(m.seed){writeSafi(S=>{S.lines=m.seed});NOTE='الصوافي كانت فاضية، فأصناف القرار اتكتبت فيها — من دلوقتي الأصناف واحدة في الصفحتين.'}
@@ -69,7 +78,9 @@ function load(){SAFI=readSafi();COSTS=readCosts();const d=readDec();DEC=d.S;EXT=
  if(SAFI.src!=='fresh'){try{const L=JSON.parse(JSON.stringify(SAFI.S.lines));if(BESHIP.autoCost(L,costsCat(),COSTS_CALC,SafiAuto)){writeSafi(()=>{});SAFI=readSafi()}}catch(e){}}
  else{try{BESHIP.autoCost(SAFI.S.lines,costsCat(),COSTS_CALC,SafiAuto)}catch(e){}}   // v2.9.5: جهاز جديد — نفس تكلفة التكاليف في الذاكرة (من غير كتابة)
  try{const cs=JSON.parse(JSON.stringify(COSTS.S));COSTS_CALC.ensureCostsCatalog(cs);COSTS.S=cs;BE.usePkg(BESHIP.pkgHook(cs,COSTS_CALC,SafiAuto));if(typeof BE.useSup==='function'&&BESHIP.supHook)BE.useSup(BESHIP.supHook(cs,COSTS_CALC));if(typeof BE.useDisc==='function'&&BESHIP.discHook)BE.useDisc(BESHIP.discHook(cs,COSTS_CALC,SafiAuto))}catch(e){}
- DEC.items=BESHIP.items(SAFI.S,EXT,COSTS.S,SafiAuto)}
+ DEC.items=BESHIP.items(SAFI.S,EXT,COSTS.S,SafiAuto);
+ /* v2.9.11: لو الصوافي على تقرير محفوظ (والتكاليف ما اتغيرتش بعده) القرار يحسب بنفس اللقطة — نفس تكلفة الصوافي */
+ try{const cat=costsCat();if(SRC_SNAP&&cat){COSTS={S:cat,t:COSTS.t,src:'report'};BE.usePkg(BESHIP.pkgHook(cat,COSTS_CALC,SafiAuto));if(typeof BE.useSup==='function'&&BESHIP.supHook)BE.useSup(BESHIP.supHook(cat,COSTS_CALC));if(typeof BE.useDisc==='function'&&BESHIP.discHook)BE.useDisc(BESHIP.discHook(cat,COSTS_CALC,SafiAuto));DEC.items=BESHIP.items(SAFI.S,EXT,COSTS.S,SafiAuto)}}catch(e){}}
 /* ---------- الواجهة ---------- */
 const ERR={};
 function fld(key,label,val,unit,hint,cls){return '<div class="f'+(cls?' '+cls:'')+'"><label>'+label+'</label><div class="in'+(ERR[key]?' bad':'')+'"><input inputmode="decimal" data-h="'+key+'" value="'+esc(key in ERR?ERR[key].raw:val)+'" aria-label="'+esc(label)+'"><span class="u">'+unit+'</span></div>'+(ERR[key]?'<div class="emsg">'+esc(ERR[key].msg)+'</div>':'')+(hint?'<div class="hint">'+hint+'</div>':'')+'</div>'}
@@ -80,7 +91,16 @@ function renderInputs(){const S=SAFI.S,C=COSTS.S;
   fld('raw','سعر الخام النهارده — '+esc(C.variety||''),C.raw,'ج / كجم','واصل المحطة — بيتسجل في التكاليف. كل صنف تاني خامه في سطره تحت','big')+
   fld('cap.حاوية','باليتات الحاوية',DEC.cap['حاوية'],'باليت','')+'</div>'+(NOTE?'<div class="notice">'+esc(NOTE)+'</div>':'')}
 function vOpts(cur){const G=(window.ALS&&ALS.GROUPS)||{};let o='<option value="">اختار الصنف…</option>';const all=[].concat(...Object.values(G).map(g=>g.vars));
- if(cur&&all.indexOf(cur)<0)o+='<option>'+esc(cur)+'</option>';Object.values(G).forEach(g=>{o+='<optgroup label="'+esc(g.name)+'">'+g.vars.map(v=>'<option>'+esc(v)+'</option>').join('')+'</optgroup>'});return o}
+ /* v2.9.11 (أمير t61u): نفس قايمة الصوافي — «أفندي» و«يوسفي» + أصناف التكاليف + الأصناف المضافة في الصوافي */
+ const mand=G.mand;if(mand)['أفندي','يوسفي'].forEach(v=>{if(all.indexOf(v)<0)all.push(v)});
+ const xv=SAFI&&SAFI.S&&Array.isArray(SAFI.S.xv)?SAFI.S.xv:[];const cv=costsOnlyVars(all.concat(xv));const extra=xv.filter(v=>all.indexOf(v)<0&&cv.indexOf(v)<0);
+ if(cur&&all.indexOf(cur)<0&&extra.indexOf(cur)<0&&cv.indexOf(cur)<0)o+='<option>'+esc(cur)+'</option>';
+ Object.values(G).forEach(g=>{let vars=g.vars.slice();if(g===mand)['أفندي','يوسفي'].forEach(v=>{if(vars.indexOf(v)<0)vars.push(v)});o+='<optgroup label="'+esc(g.name)+'">'+vars.map(v=>'<option>'+esc(v)+'</option>').join('')+'</optgroup>'});
+ if(extra.length)o+='<optgroup label="أصناف مضافة">'+extra.map(v=>'<option>'+esc(v)+'</option>').join('')+'</optgroup>';
+ if(cv.length)o+='<optgroup label="أصناف من التكاليف">'+cv.map(v=>'<option>'+esc(v)+'</option>').join('')+'</optgroup>';
+ return o}
+function costsOnlyVars(known){try{const C=costsCat();if(!C||!Array.isArray(C.var)||typeof SafiAuto==='undefined')return [];const N=SafiAuto.norm,ks=(known||[]).filter(Boolean),mapped=new Set(ks.map(k=>{const r=SafiAuto.varRow(C,k);return r?N(r[0]):null}));
+  return C.var.map(v=>String(v&&v[0]||'').trim()).filter(n=>n&&!ks.some(k=>N(k)===N(n))&&!mapped.has(N(n)))}catch(e){return []}}
 function sizes(it){let L=[];try{const g=ALS.groupOf(it.v);if(g){const r=ALS.sizesFor(g,ALS.packOf(g,it.pk));if(Array.isArray(r))L=r.map(String)}}catch(e){}return L}
 function szOpts(it){const L=sizes(it),cur=String(it.sz||'');if(cur&&L.indexOf(cur)<0)L.unshift(cur);return '<option value="">المقاس</option>'+L.map(s=>'<option>'+esc(s)+'</option>').join('')}
 function pkOpts(cur){const L=SAFI.S.pk.map(p=>p[0]);(COSTS.S.pk||[]).forEach(p=>{if(L.indexOf(p[0])<0)L.push(p[0])});if(cur&&L.indexOf(cur)<0)L.unshift(cur);return L.map(n=>'<option>'+esc(n)+'</option>').join('')}
@@ -214,4 +234,7 @@ function restoreIdb(){Promise.all([idbGet('dec'),idbGet('S')]).then(([d,s])=>{le
  if(ch){syncFx();render()}})}
 migrateOnce();migrate26();migrate295();syncFx();if(readDec().fresh)saveDec();render();restoreIdb();
 window.DECAPP={render,live,planFor,addLine:o=>{addLine(o);render()},state:()=>({safi:SAFI.S,costs:COSTS.S,dec:DEC}),BE};
+/* v2.9.11: فوكس/مصدر التكلفة اتغير = إعادة قراءة */
+window.addEventListener('focus',()=>{try{refresh()}catch(e){}});
+window.addEventListener('storage',e=>{if(e.key&&/^safiCostSrc/.test(e.key))refresh()});
 })();

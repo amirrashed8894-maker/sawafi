@@ -18,7 +18,10 @@ t('التكلفة التلقائية = الرقم اللي بيظهر في ال�
   S.sup.forEach(x=>x[1]=Math.round(R()*600));S.var.forEach(v=>v[1]=Math.round(1000+R()*2000));if(k%3==0){S.sm.p=+(R()*0.2).toFixed(3);S.sm.price=+(6+R()*8).toFixed(2)}
   S.variety=pick(S.var)[0];S.rawBy={};S.var.forEach(v=>{if(R()<0.6)S.rawBy[v[0]]=+(4+R()*14).toFixed(2)});S.rawBy[S.variety]=S.raw;S.pkg=Math.floor(R()*S.pk.length);
   const C=A.loadCosts(wrap(S),null,CC);const v=pick(S.var)[0],i=Math.floor(R()*S.pk.length),cpp=pick([0,60,64]),x=A.costFor(C,v,S.pk[i][0],CC,{cpp});
-  if(v!==S.variety&&S.rawBy[v]==null){assert.strictEqual(x.miss,'raw');continue}
+  if(v!==S.variety&&S.rawBy[v]==null){/* v2.9.11 (أمير t61u): صنف من غير خام خاص = خام التكاليف الحالي (زي ما التكاليف بتعرضه لما تختاره)، مش «مفيش تكلفة» */
+   const s2=J(S);s2.variety=v;s2.raw=S.raw;s2.pkg=i;s2.mix=null;if(!(+s2.pk[i][3]>0)&&cpp)s2.pk[i][3]=cpp;
+   if(!(+S.pk[i][3]>0)&&!cpp){assert.strictEqual(x.miss,'cpp');continue}
+   assert.strictEqual(x.raw,+S.raw);assert.strictEqual(x.exact,(E.calcCost||E.calcDisc||E.calcMix)(s2).ton,'k'+k+' fallback raw');continue}
   if(!(+S.pk[i][3]>0)&&!cpp){assert.strictEqual(x.miss,'cpp','كرتون/باليت ناقص = مطلوب، مش تخمين');continue}
   const want=shown(S,v,i,cpp);assert.strictEqual(x.exact,want,'k'+k);assert.strictEqual(x.ton,Math.round(want*100)/100);assert.strictEqual(x.ton.toFixed(2),E.f(want).replace(/,/g,''))}});
 t('خلطة عبوات في التكاليف: العبوة اللي في الخلطة = سطرها في «تكلفة كل عبوة في الخلطة»، والعبوة اللي برّه = حاويتها لوحدها (v2.9.5: صافيها هي)',()=>{
@@ -30,7 +33,7 @@ t('خلطة عبوات في التكاليف: العبوة اللي في الخ�
  assert.strictEqual(A.costFor(C,'يوسفي','كرتون مقفول 14 ك',CC).miss,'cpp');const b14=A.costFor(C,'يوسفي','كرتون مقفول 14 ك',CC,{cpp:60});assert.strictEqual(b14.exact,shown(S,'يوسفي',i14,60))});
 t('مفيش تكاليف محفوظة = أرقام التكاليف الأصلية (v2.9.5، زي القرار)، صنف/عبوة مش في الجدول = مفيش تلقائي',()=>{const F=A.loadCosts(null,null,CC);assert.strictEqual(F.raw,E.DEF.raw);const f=A.costFor(F,E.DEF.variety,'كرتون مقفول 7 ك',CC);assert.ok(f.ton>0);assert.strictEqual(f.exact,shown(Object.assign(J(base),{rawBy:{}}),E.DEF.variety,0));
  const C=A.loadCosts(wrap(base),null,CC);assert.strictEqual(A.costFor(C,'مانجو','كرتون مقفول 7 ك',CC).miss,'var');assert.strictEqual(A.costFor(C,'أبو سرة','صندوق بلاستيك 7 ك',CC).miss,'pk');
- assert.strictEqual(A.costFor(C,'يوسفي','كرتون مقفول 7 ك',CC).miss,'raw')});
+ {const y=A.costFor(C,'يوسفي','كرتون مقفول 7 ك',CC);assert.strictEqual(y.miss,undefined);assert.strictEqual(y.raw,+C.raw)/* v2.9.11: خام التكاليف الحالي */}});
 /* سطور الصوافي */
 const C0=(()=>{const S=J(base);S.variety='برتقال أبوسرة تلوين';S.raw=10;S.rawBy={'برتقال أبوسرة تلوين':10,'يوسفي':9};return A.loadCosts(wrap(S),null,CC)})();
 const get=l=>A.costFor(C0,A.lineVar(l),l[1],CC);

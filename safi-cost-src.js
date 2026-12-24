@@ -41,6 +41,16 @@ function groups(items,now){const out=[],map={};const today=cairoDay(now||Date.no
  return out}
 function loadSel(){const v=(typeof localStorage!=='undefined'?ls(SELK):null);return v&&String(v).trim()?String(v).trim():CUR}
 function saveSel(id){if(typeof localStorage==='undefined')return false;return lsSet(SELK,id||CUR)}
+/* v2.9.11 (أمير t61u «لما اغير التكلفة الصوافي تتغير والقرار نفسه يتغير»): التقرير المحفوظ المختار بيتسجّل مع «بصمة» حالة التكاليف وقت اختياره.
+   أول ما التكاليف تتغير بعد كده، الاختيار بيرجع تلقائي لـ«التكلفة الحالية» — في الصوافي والقرار مع بعض (snapSel/snapCosts). */
+const LVK='safiCostSrc.live.v1',SNK='safiCostSrc.snap.v1';
+/* البصمة = بيانات التكاليف نفسها من غير وقت الحفظ t (فتح صفحة التكاليف والخروج منها بيعيد الحفظ بوقت جديد من غير تغيير) */
+function liveKey(){const a=ls(COSTK)||ls('citrusCosts')||'';try{const p=JSON.parse(a);if(p&&typeof p==='object'&&p.S&&typeof p.S==='object'){const c=Object.assign({},p);delete c.t;return JSON.stringify(c)}}catch(e){}return a}
+function snapSel(){try{const o=JSON.parse(ls(LVK)||'null');return o&&typeof o==='object'?o:null}catch(e){return null}}
+function markSnap(id,costsRaw){if(!id||id===CUR){try{localStorage.removeItem(LVK);localStorage.removeItem(SNK)}catch(e){}return}
+ lsSet(LVK,JSON.stringify({id,live:liveKey()}));if(costsRaw)lsSet(SNK,JSON.stringify({id,raw:costsRaw}))}
+function snapStale(id){if(!id||id===CUR)return false;const o=snapSel();if(!o||o.id!==id)return true;return String(o.live||'')!==String(liveKey())}
+function snapCosts(id){try{const o=JSON.parse(ls(SNK)||'null');return o&&o.id===id&&typeof o.raw==='string'?o.raw:null}catch(e){return null}}
 function resolve(sel,items){const id=!sel||sel===CUR?CUR:sel;
  if(id===CUR)return {kind:CUR,id:CUR};
  const it=(items||[]).find(x=>x.id===id);
@@ -73,4 +83,4 @@ function merge(a,L){const by={};(a||[]).forEach(r=>{if(r&&r.id)by[r.id]=r});(L||
 function all(){const L=lsAll();return idbAll().then(a=>itemsOf(merge(a,L)),()=>itemsOf(L))}
 function get(id){if(!id||id===CUR)return Promise.resolve(null);
  return idbGet(id).then(r=>{if(r)return r;return lsGet(id)},()=>lsGet(id))}
-return {VER,CUR,SELK,LSP,DB,COSTK,cairo,cairoDay,costsRaw,packsOf,varietyOf,itemFrom,itemsOf,matches,filterItems,groups,loadSel,saveSel,resolve,lsAll,lsGet,all,get,merge,qn}})
+return {VER,CUR,SELK,LVK,SNK,liveKey,snapSel,markSnap,snapStale,snapCosts,LSP,DB,COSTK,cairo,cairoDay,costsRaw,packsOf,varietyOf,itemFrom,itemsOf,matches,filterItems,groups,loadSel,saveSel,resolve,lsAll,lsGet,all,get,merge,qn}})

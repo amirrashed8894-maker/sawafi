@@ -22,7 +22,9 @@ function loadCosts(rawV2,rawOld,CC){let o=null;try{if(rawV2){const p=JSON.parse(
 function varRow(C,v){const n=norm(v),W=C.var||[];const hit=t=>W.find(w=>norm(w[0]).indexOf(norm(t))>=0);
  return W.find(x=>norm(x[0])===n)||(/سره/.test(n)?hit('ابوسره'):/صيفي/.test(n)?hit('صيفي'):/بلدي/.test(n)?hit('بلدي'):/ليمون/.test(n)?hit('ليمون'):/جريب/.test(n)?hit('جريب'):/(يوسفي|افندي|كلمنتين|فريمونت|موركيت)/.test(n)?hit('يوسفي'):null)||W.find(x=>n&&norm(x[0]).indexOf(n)>=0)||null}
 function pkIdx(C,name){const P=C.pk||[];let i=P.findIndex(x=>x&&x[0]===name);if(i<0)i=P.findIndex(x=>x&&norm(x[0])===norm(name));return i}
-function rawOf(C,name){if(name===C.variety)return isFinite(+C.raw)?+C.raw:null;const m=C.rawBy;if(m&&typeof m==='object'&&m[name]!=null&&m[name]!==''&&isFinite(+m[name])&&+m[name]>=0)return +m[name];return null}
+function rawOf(C,name){if(name===C.variety)return isFinite(+C.raw)?+C.raw:null;const m=C.rawBy;if(m&&typeof m==='object'&&m[name]!=null&&m[name]!==''&&isFinite(+m[name])&&+m[name]>=0)return +m[name];
+ /* v2.9.11 (أمير t61u «اعمل التكلفة لصنف يسمع في صفحة الصوافي عند اختيار الصنف مباشرة»): صنف في جدول التكاليف لسه ما اتكتبش له خام لوحده = خام التكاليف المكتوب دلوقتي، زي ما صفحة التكاليف نفسها بتعرضه لما تختاره (قبل كده: مفيش تكلفة) */
+ return isFinite(+C.raw)&&C.raw!==''&&C.raw!=null&&+C.raw>=0?+C.raw:null}
 /* تكلفة الطن ج لصنف + عبوة من بيانات التكاليف، أو {miss: السبب} */
 function costFor(C,v,pack,CC,opt){if(!C)return {miss:'costs'};if(!String(v||'').trim())return {miss:'var'};
  const vr=varRow(C,v);if(!vr)return {miss:'var'};const name=vr[0],raw=rawOf(C,name);if(raw==null)return {miss:'raw',var:name};
