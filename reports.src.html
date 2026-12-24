@@ -35,6 +35,7 @@
 .rp-syd input{width:100%;font-family:monospace;font-size:12px;direction:ltr;padding:7px;border:1px solid #d1d5db;border-radius:8px;margin:6px 0}
 .rp-note{font-size:13px;color:var(--mut)}.rp-empty{color:var(--mut);text-align:center;padding:18px 0}
 .rp-io{display:flex;gap:8px}.rp-io .btn{flex:1}
+.rp-io a.btn{display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none}
 .rp-msg{background:#ecfdf5;border:1px solid #a7f3d0;border-radius:12px;padding:8px 12px;font-size:14px;margin-bottom:10px}.rp-msg.err{background:#fef2f2;border-color:#fecaca}
 .rp-ed{display:grid;gap:6px;margin-top:8px}.rp-ed input,.rp-ed textarea{font:inherit;font-size:15px;border:1.5px solid #cfcfcf;border-radius:10px;padding:8px}
 </style>
@@ -71,6 +72,7 @@
   <h2>نقل التقارير <small>ملف JSON</small></h2>
   <div class="rp-io"><button class="btn" id="bExp" type="button">⬇ تصدير كل التقارير</button><button class="btn" id="bImp" type="button">⬆ استيراد ملف</button></div>
   <input type="file" id="fImp" accept=".json,application/json" hidden>
+  <div class="rp-io" style="margin-top:8px"><a class="btn" id="bDrive" href="https://drive.google.com/drive/folders/1gaulVHOZqdoewNj1M5TDA7eQt1YvrMPl" target="_blank" rel="noopener">📂 فتح مجلد التقارير على جوجل درايف</a></div>
   <div class="hint rp-note" style="margin-top:8px">التقارير متخزّنة على الجهاز ده بس (المتصفح ده، في IndexedDB — ولو مش متاح، في تخزين المتصفح البديل). علشان تنقلها لجهاز تاني أو تاخد نسخة احتياطية: «تصدير» وبعدين «استيراد» على الجهاز التاني. مسح بيانات المتصفح بيمسحها.</div>
  </section>
  <p class="foot rp-note">التقارير المحفوظة <span id="ver"></span></p>
