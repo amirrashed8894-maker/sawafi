@@ -19,6 +19,7 @@ function qn(s){return String(s==null?'':s).toLowerCase().replace(/[أإآ]/g,'ا
 function fmtNum(x,d){if(x==null||!isFinite(+x))return '';return Number(x).toLocaleString('en-US',{minimumFractionDigits:d==null?2:d,maximumFractionDigits:d==null?2:d})}
 function getCC(){return root&&root.CostCode?root.CostCode:null}
 function codeOf(r){
+ if(r&&(r.kind==='safi'||(r.sum&&r.sum.safiSave)))return '';
  const cc=getCC();if(cc&&typeof cc.codeOf==='function')return cc.codeOf(r);
  const c=r&&(r.code||r.costCode||(r.sum&&r.sum.costCode));
  const m=String(c||'').trim().match(/^C-(\d+)$/i);
@@ -58,7 +59,7 @@ function itemFrom(r){if(!r||!r.id)return null;const raw=costsRaw(r);const safiRa
  const label=[code,r.name||'بدون اسم',date,variety,rawStr,tonStr,packStr].filter(Boolean).join(' · ');
  return {id:r.id,code,name:r.name||'بدون اسم',note:r.note||'',t:r.t||0,u:r.u||0,date,day,variety,rawPrice,usd,costTon,packs,packStr,label,costsRaw:raw,safiRaw,corrupt:!raw}}
 function byU(a){return a.slice().sort((x,y)=>(y.u||y.t||0)-(x.u||x.t||0))}
-function itemsOf(reports){return byU(reports||[]).map(itemFrom).filter(x=>x&&!x.corrupt)}
+function itemsOf(reports){return byU(reports||[]).filter(r=>!(r&&(r.kind==='safi'||(r.sum&&r.sum.safiSave)))).map(itemFrom).filter(x=>x&&!x.corrupt)}
 function matches(it,q){if(!q||!String(q).trim())return true;const n=qn(q);return qn([it.code,it.name,it.note,it.date,it.variety,it.packStr,it.label].join(' ')).indexOf(n)>=0}
 function filterItems(items,q){return (items||[]).filter(it=>matches(it,q))}
 function findByCode(items,code){const cc=getCC();const nc=cc?cc.normCode(code):String(code||'').trim().toUpperCase();if(!nc)return null;return (items||[]).find(it=>it.code===nc)||null}

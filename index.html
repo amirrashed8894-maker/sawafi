@@ -308,6 +308,39 @@ input.ro{background:var(--soft);color:var(--ink2)}
 .cs-opt.on .cc-chip{background:#fff;color:#111}
 .cc-chip.sub{background:#e7eff1;color:#163a44;font-size:11.5px;font-weight:800;direction:rtl;font-family:inherit}
 .cs-link{display:inline-block;margin-inline-start:6px;background:#1f5c3a;color:#fff;font-size:11.5px;font-weight:800;padding:1px 7px;border-radius:6px;vertical-align:middle}
+
+/* v2.9.13 — حفظ مباشر للصافي في صفحة الصوافي (نفس شكل شريط كود التكلفة في التكاليف) */
+.cc-bar{background:#f4f8f9;border:1.5px solid #163a44;border-radius:12px;padding:10px 12px;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.cc-info{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13.5px;font-weight:700;color:#0f2a31;line-height:1.4}
+.cc-info small{font-weight:600;color:#3e5a62;font-size:12px}
+.safi-save .cc-chip{font-size:13px;padding:2px 9px;border-radius:8px}
+.cc-act{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:1 1 220px;justify-content:flex-end}
+.cc-act input{flex:1 1 130px;min-width:120px;max-width:240px;font:inherit;font-size:16px;padding:7px 10px;border:1.5px solid #b8cdd2;border-radius:10px;background:#fff;color:#111}
+.cc-act .btn{padding:8px 12px;font-size:14.5px;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.cc-act .btn[disabled]{opacity:.6}
+.cc-msg{width:100%;font-size:13px;font-weight:700;color:#0f5132;background:#e6f4ea;border-radius:8px;padding:6px 9px}
+.cc-msg.err{color:#842029;background:#f8d7da}
+.cc-msg .lnk{margin-inline-start:6px;color:#163a44}
+@media (max-width:480px){.safi-save .cc-act input{flex:1 1 100%;max-width:none}.safi-save .cc-act .btn{flex:1 1 auto}}
+@media print{.cc-bar{display:none!important}}
+/* v2.9.13 — صفحة القرار مختصرة (أمير t70u) */
+.home .dc-more{margin:8px 0 0;border:1px dashed #b8cdd2;border-radius:10px;background:#f8fbfb}
+.home .dc-more>summary{cursor:pointer;list-style:none;padding:9px 12px;font-weight:800;font-size:14px;color:#163a44;display:flex;align-items:center;gap:6px}
+.home .dc-more>summary::-webkit-details-marker{display:none}
+.home .dc-more>summary::before{content:'▸';font-size:13px;transition:transform .15s}
+.home .dc-more[open]>summary::before{transform:rotate(-90deg)}
+.home .dc-more[open]>summary{border-bottom:1px dashed #b8cdd2}
+.home .dc-more>*:not(summary){margin-inline:8px}
+.home .dc-more>*:last-child{margin-bottom:8px}
+.home details.dc-more:not([open])>*:not(summary){display:none}
+.home>header.top{padding-top:8px;padding-bottom:8px}
+.home>header.top .brand .sub{display:none}
+.home #costSrc{padding:10px 12px}
+.home #costSrc h2{margin-bottom:6px}
+.home #costSrc h2 small,.home #costSrc .cs-active small{display:none}
+.home #costSrc .cs-active{padding:7px 10px}
+.home .card{margin-bottom:10px}
+.home #hin .f .hint{display:none}
 </style>
 <style>/* «القرار في الاتجاهين» — الشاشة بس */
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
@@ -411,26 +444,27 @@ input.ro{background:var(--soft);color:var(--ink2)}
  <div id="pages" class="pages"></div>
 </div>
 <div id="busy" class="busy" hidden><div>بيجهز الـ PDF…</div></div>
-<script src="nav.js?v=2912"></script>
+<script src="nav.js?v=2913"></script>
 <script src="core.js"></script>
 <script src="pinned.js"></script>
 <script src="exp-migrate.js?v=201"></script>
 <script src="sizes.js?v=2"></script>
 <script src="ship-cont.js?v=280"></script>
-<script src="be-core.js?v=2912"></script>
+<script src="be-core.js?v=2913"></script>
 <script src="be-two.js?v=298"></script>
-<script src="costs-calc.js?v=2912"></script>
-<script src="safi-autocost.js?v=2912"></script>
+<script src="costs-calc.js?v=2913"></script>
+<script src="safi-autocost.js?v=2913"></script>
 <script src="be-mx.js?v=250"></script>
 <script src="be-ship.js?v=298"></script>
-<script src="cost-code.js?v=2912"></script>
-<script src="safi-cost-src.js?v=2912"></script>
-<script src="decision.js?v=2912"></script>
+<script src="cost-code.js?v=2913"></script>
+<script src="safi-cost-src.js?v=2913"></script>
+<script src="decision.js?v=2913"></script>
 <script src="decision-mx.js?v=260"></script>
 <script src="pdf-share.js"></script>
-<script src="decision-report.js?v=2912"></script>
+<script src="decision-report.js?v=2913"></script>
+<script src="decision-compact.js?v=2913"></script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=2912').then(function(r){r.update&&r.update().catch(function(){});setInterval(function(){r.update().catch(function(){})},3600000)}).catch(function(){});var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=2913').then(function(r){r.update&&r.update().catch(function(){});setInterval(function(){r.update().catch(function(){})},3600000)}).catch(function(){});var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})})}
 </script>
 </body>
 </html>

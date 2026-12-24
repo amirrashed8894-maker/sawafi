@@ -30,8 +30,11 @@ function codeFromCostsRaw(raw){
  try{const p=JSON.parse(raw);const S=p&&p.S&&typeof p.S==='object'?p.S:p;return normCode(S&&S.costCode)}catch(e){return ''}
 }
 
+/* v2.9.13: تقرير «حفظ الصافي» المربوط بكود تكلفة ما بياخدش كود خاص بيه (حتى لو لقطة التكاليف جوّاه فيها كود) */
+function isSafiSave(r){return !!(r&&typeof r==='object'&&(r.kind==='safi'||(r.sum&&r.sum.safiSave)))}
 function codeOf(r){
  if(!r||typeof r!=='object')return '';
+ if(isSafiSave(r))return '';
  return normCode(r.code)||normCode(r.costCode)||normCode(r.sum&&r.sum.costCode)||codeFromCostsRaw(r.data&&r.data[COSTK])||'';
 }
 
@@ -107,7 +110,7 @@ function ensureCodes(reports,st){
  });
 
  /* 3) ترقيم التقارير القديمة اللي فيها لقطة تكاليف ومن غير كود (بالترتيب الزمني: الأقدم = أصغر كود) */
- const missing=list.filter(r=>r&&r.id&&hasCosts(r)&&!codeOf(r));
+ const missing=list.filter(r=>r&&r.id&&hasCosts(r)&&!codeOf(r)&&!isSafiSave(r));
  missing.sort((a,b)=>((a.t||a.u||0)-(b.t||b.u||0))||String(a.id||'').localeCompare(String(b.id||'')));
  missing.forEach(r=>{
   const nc=nextCode(list,st);
@@ -218,5 +221,5 @@ function ensureAndPersist(){
 
 const newId=()=>'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
-return {VER,SEQ_KEY,parseCode,formatCode,normCode,hasCosts,codeOf,linkedCodeOf,getSeq,setSeq,syncSeq,nextCode,applyCodeToReport,ensureCodes,costsFingerprint,isolateCostSnapshot,allReports,putReport,ensureAndPersist,newId};
+return {VER,SEQ_KEY,isSafiSave,parseCode,formatCode,normCode,hasCosts,codeOf,linkedCodeOf,getSeq,setSeq,syncSeq,nextCode,applyCodeToReport,ensureCodes,costsFingerprint,isolateCostSnapshot,allReports,putReport,ensureAndPersist,newId};
 });

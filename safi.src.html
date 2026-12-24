@@ -33,6 +33,8 @@
   <button class="btn" id="bShare">PDF / واتساب</button>
   <button class="btn" id="bPrint">طباعة</button>
  </div>
+ <!-- v2.9.13 — حفظ مباشر للصافي في التقارير (أمير t69u) -->
+ <section class="cc-bar safi-save" id="safiSaveBar" aria-label="حفظ الصافي في التقارير"></section>
  <section class="card" id="mojmal"></section>
  <section class="card" id="detail"></section>
  <section class="card">
@@ -82,21 +84,28 @@
  <div id="pages" class="pages"></div>
 </div>
 <div id="busy" class="busy" hidden><div>بيجهز الـ PDF…</div></div>
-<script src="nav.js?v=2912"></script>
+<script src="nav.js?v=2913"></script>
 <script src="core.js"></script>
 <script src="pinned.js"></script>
 <script src="exp-migrate.js?v=201"></script>
 <script src="pdf-share.js"></script>
 <script src="sizes.js?v=2"></script>
-<script src="costs-calc.js?v=2912"></script>
-<script src="safi-autocost.js?v=2912"></script>
+<script src="costs-calc.js?v=2913"></script>
+<script src="safi-autocost.js?v=2913"></script>
 <script src="ship-cont.js?v=280"></script>
-<script src="cost-code.js?v=2912"></script>
-<script src="safi-cost-src.js?v=2912"></script>
-<script src="app.js?v=2912"></script>
+<script src="cost-code.js?v=2913"></script>
+<script src="safi-cost-src.js?v=2913"></script>
+<script src="safi-fresh.js?v=298"></script>
+<script src="be-core.js?v=2913"></script>
+<script src="be-two.js?v=298"></script>
+<script src="be-ship.js?v=298"></script>
+<script src="app.js?v=2913"></script>
+<script src="sync-config.js?v=298"></script>
+<script src="reports-sync.js?v=298"></script>
+<script src="safi-save.js?v=2913"></script>
 
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=2912',{scope:'./'}).then(function(r){r.update&&r.update().catch(function(){});setInterval(function(){r.update().catch(function(){})},3600000)}).catch(function(){});var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=2913',{scope:'./'}).then(function(r){r.update&&r.update().catch(function(){});setInterval(function(){r.update().catch(function(){})},3600000)}).catch(function(){});var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})})}
 </script>
 </body>
 </html>
