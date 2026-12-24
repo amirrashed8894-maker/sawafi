@@ -4,6 +4,8 @@
    (في الصوافي أو التكاليف) بيتكتب في القسم التاني. نفس قاعدة الرئيسية (decision.js syncFx): اللي اتغيّر من آخر مزامنة يكسب.
    بيلمس خانة الدولار بس (egp في الصوافي، usd في التكاليف) ووقت الحفظ t، وباقي البيانات زي ما هي. */
 (function fxSync(){try{const ls=window.localStorage;if(!ls)return;
+ /* v2.9.12: لو كود تكلفة محفوظ مختار في الصوافي/القرار، ما نكتبش دولاره فوق صفحة التكاليف الحية */
+ try{const sel=String(ls.getItem('safiCostSrc.v1')||'').trim();if(sel&&sel!=='current'){const lv=JSON.parse(ls.getItem('safiCostSrc.live.v1')||'null');const rawC=ls.getItem('citrusCosts.v2')||ls.getItem('citrusCosts')||'';let lk=rawC;try{const p=JSON.parse(rawC);if(p&&p.S&&typeof p.S==='object'){const c=Object.assign({},p);delete c.t;lk=JSON.stringify(c)}}catch(e){}if(lv&&lv.id===sel&&String(lv.live||'')===String(lk))return}}catch(e){}
  const rd=k=>{try{const p=JSON.parse(ls.getItem(k)||'null');return p&&p.S&&typeof p.S==='object'?p:null}catch(e){return null}};
  const sp=rd('safiNetback.v2')||rd('safiNetback.v2.mirror'),cp=rd('citrusCosts.v2');
  /* القسم اللي لسه ما اتحفظش بيتحسب بقيمته الافتراضية زي الرئيسية بالظبط: الصوافي = المدخلات الرئيسية (53.5)، التكاليف = DEF (52) */

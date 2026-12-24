@@ -474,6 +474,21 @@ input.v.need{border-color:#b45309;background:#fffbeb}.emsg.need{color:#b45309}
  .decBody{background:#f4f8f9!important}
  .decR tr.tot th,.decR tr.tot td.a{background:#dcebee!important}
 }
+
+/* v2.9.12 — شريط كود التكلفة الفريد */
+.cc-bar{background:#f4f8f9;border:1.5px solid #163a44;border-radius:12px;padding:10px 12px;margin:0 0 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.cc-info{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13.5px;font-weight:700;color:#0f2a31;line-height:1.4}
+.cc-info small{font-weight:600;color:#3e5a62;font-size:12px}
+.cc-chip{display:inline-block;background:#163a44;color:#fff;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:900;font-size:13px;padding:2px 9px;border-radius:8px;letter-spacing:.4px;direction:ltr}
+.cc-chip.dirty{background:#6b4c11}
+.cc-act{display:flex;flex-wrap:wrap;gap:6px;align-items:center;flex:1 1 220px;justify-content:flex-end}
+.cc-act input{flex:1 1 130px;min-width:120px;max-width:240px;font:inherit;font-size:13.5px;padding:7px 10px;border:1.5px solid #b8cdd2;border-radius:10px;background:#fff;color:#111}
+.cc-act .btn{padding:7px 12px;font-size:13.5px;white-space:nowrap}
+.cc-msg{width:100%;font-size:12.5px;font-weight:700;color:#0f5132;background:#e6f4ea;border-radius:8px;padding:5px 9px}
+.cc-msg.err{color:#842029;background:#f8d7da}
+.cc-rep-tag{display:inline-block;margin-inline-start:8px;background:#fff;color:#163a44;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;font-weight:900;padding:1px 7px;border-radius:6px;direction:ltr;vertical-align:middle}
+.cc-meta{color:#163a44;font-weight:900}
+@media print{.cc-bar{display:none!important}.cc-rep-tag{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
 </head>
 <body>
@@ -542,6 +557,7 @@ input.v.need{border-color:#b45309;background:#fffbeb}.emsg.need{color:#b45309}
  <section class="card step" id="gOut">
   <h2><i class="sn">6</i>النتيجة والتقرير</h2>
   <div class="hint flow">التكلفة من هنا بتروح تلقائي لتكلفة الطن في الصوافي وللقرار — من غير ما تكتبها هناك.</div>
+  <div class="cc-bar" id="costCodeBar"></div>
   <section class="sum" id="sum"></section>
   <section id="mojmal"></section>
   <details class="adv" id="advCmp"><summary>مقارنة العبوات</summary><section id="cmp"></section></details>
@@ -565,15 +581,16 @@ input.v.need{border-color:#b45309;background:#fffbeb}.emsg.need{color:#b45309}
  <div id="pages" class="pages"></div>
 </div>
 <div id="busy" class="busy" hidden><div>بيجهز الـ PDF…</div></div>
-<script src="nav.js?v=298"></script>
-<script src="costs-core.js?v=2911"></script>
+<script src="nav.js?v=2912"></script>
+<script src="cost-code.js?v=2912"></script>
+<script src="costs-core.js?v=2912"></script>
 <script src="pdf-share.js"></script>
-<script src="costs-app.js?v=2911"></script>
-<script src="be-core.js?v=2911"></script>
+<script src="costs-app.js?v=2912"></script>
+<script src="be-core.js?v=2912"></script>
 <script src="costs-io.js?v=298"></script>
 <script src="costs-layout.js?v=298"></script>
 <script>
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=2911').then(function(r){r.update&&r.update().catch(function(){});setInterval(function(){r.update().catch(function(){})},3600000)}).catch(function(){});var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})})}
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?v=2912').then(function(r){r.update&&r.update().catch(function(){});setInterval(function(){r.update().catch(function(){})},3600000)}).catch(function(){});var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})})}
 </script>
 </body>
 </html>

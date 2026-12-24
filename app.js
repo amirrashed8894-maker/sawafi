@@ -1,5 +1,5 @@
 /* الصوافي — الواجهة والتقرير (v1.2.0). الحساب كله من calc() الأصلية في core.js */
-const VER='2.9.11';
+const VER='2.9.12';
 /* تحميل البيانات المحفوظة — نفس مفتاح وشكل وتحويل البرنامج الأصلي */
 const SK='safiNetback.v2';
 /* التخزين: localStorage، ولو مش متاح (تصفح خاص/قيود الجهاز) نشتغل في الذاكرة ونظهر تنبيه.
@@ -59,45 +59,82 @@ let SRC={kind:'current',id:'current'},SRC_ITEMS=[],SRC_NOTE='',SRC_OPEN=false,SR
 function liveCostsRaw(){let r2=null,r1=null;try{r2=lsGet('citrusCosts.v2');if(!r2)r1=lsGet('citrusCosts')}catch(e){}return {r2,r1,k:(r2||'')+'\u0001'+(r1||'')}}
 function liveCosts(){const x=liveCostsRaw();if(AC.raw!==x.k){AC={raw:x.k,C:SafiAuto.loadCosts(x.r2,x.r1,COSTS_CALC)}}return AC.C}
 function costsData(){if(!AUTO_ON)return null;if(HAS_SRC&&SRC.kind==='report'&&SRC.C)return SRC.C;return liveCosts()}
-function srcLabel(){if(SRC.kind==='report'&&SRC.item)return SRC.item.name;return 'التكلفة الحالية'}
-function srcActiveHtml(){if(SRC.kind==='report'&&SRC.item){const it=SRC.item;return 'بتتحسب دلوقتي من تقرير محفوظ: «'+esc(it.name)+'» <small>'+esc([it.date,it.variety,it.packStr].filter(Boolean).join(' · '))+' — من غير ما تتغير إعدادات صفحة التكاليف</small>'}
+function srcLabel(){if(SRC.kind==='report'&&SRC.item)return (SRC.item.code?SRC.item.code+' · ':'')+SRC.item.name;return 'التكلفة الحالية'}
+function srcCode(){return SRC.kind==='report'&&SRC.item&&SRC.item.code?SRC.item.code:''}
+function srcActiveHtml(){if(SRC.kind==='report'&&SRC.item){const it=SRC.item;
+ const meta=[it.date,it.variety,it.rawPrice!=null?'خام '+f(it.rawPrice):'',it.costTon!=null?f(it.costTon)+' ج/طن':'',it.packStr].filter(Boolean).join(' · ');
+ return (it.code?'<span class="cc-chip">'+esc(it.code)+'</span>':'')+'بتتحسب دلوقتي من تقرير محفوظ: «'+esc(it.name)+'» <small>'+esc(meta)+' — مربوط مع القرار من غير ما تتغير صفحة التكاليف</small>'}
  return 'بتتحسب دلوقتي من التكلفة الحالية في صفحة التكاليف <small>آخر أرقام متسجلة هناك، وبتتحدث لو غيّرتها</small>'}
-/* v2.9.11 (أمير t61u): تقرير محفوظ مختار والتكاليف اتغيرت بعده = رجوع تلقائي للتكلفة الحالية (هنا وفي القرار) */
+/* v2.9.11+v2.9.12: تقرير/كود مختار والتكاليف اتغيرت بعده = رجوع تلقائي للتكلفة الحالية (هنا وفي القرار) */
 const STALE_NOTE='التكاليف اتغيرت بعد ما اخترت التقرير المحفوظ — رجعت للتكلفة الحالية من صفحة التكاليف';
 function staleNow(){return HAS_SRC&&typeof SafiCostSrc.snapStale==='function'&&SRC.kind==='report'&&SafiCostSrc.snapStale(SRC.id)}
+function isolateSnapC(raw){const C=SafiAuto.loadCosts(raw,null,COSTS_CALC);return (typeof CostCode!=='undefined'&&CostCode.isolateCostSnapshot)?CostCode.isolateCostSnapshot(C):C}
+/* v2.9.12: عند اختيار كود تكلفة في الصوافي — لو مفيش سطر شغال بنفس صنف الكود، نسحب صنف وعبوة/خلطة الكود مباشرة عشان الصوافي تطابق التكاليف بالقرش */
+function alignLinesToCostCode(C){
+ if(!C||!C.variety||!Array.isArray(S.lines))return false;
+ let ch=false;
+ if(+C.usd>0&&isFinite(+C.usd)&&Math.abs((+S.egp||0)-(+C.usd))>1e-6){S.egp=+C.usd;ch=true}
+ const active=S.lines.filter(l=>Array.isArray(l)&&(+l[4]||+l[2]));
+ const anyMatch=active.some(l=>{const vr=SafiAuto.varRow(C,SafiAuto.lineVar(l));return vr&&vr[0]===C.variety});
+ if(anyMatch)return ch;
+ const mix=(typeof COSTS_CALC.mixList==='function')?COSTS_CALC.mixList(C):null;
+ const basePrice=(active[0]&&+active[0][3]>0)?+active[0][3]:20;
+ if(mix&&mix.length){
+  const next=mix.map((m,idx)=>{
+   const pk=C.pk[m.i]||[];const pkName=pk[0]||'';const cpp=+pk[3]||100;const pal=+m.pal||10;
+   const old=S.lines[idx];const p=(old&&+old[3]>0)?+old[3]:basePrice;
+   return syncQty([C.variety,pkName,pal*cpp,p,pal,cpp,null,{v:C.variety,s:''},{a:1}]);
+  });
+  S.lines=next;return true;
+ }
+ const pk=C.pk&&C.pk[C.pkg];
+ if(pk&&pk[0]){
+  const cpp=+pk[3]||(active[0]&&+active[0][5])||100;
+  const pal=(+C.pal1>0?+C.pal1:(active[0]&&+active[0][4])||21);
+  if(S.lines.length){
+   S.lines[0]=syncQty([C.variety,pk[0],pal*cpp,basePrice,pal,cpp,null,{v:C.variety,s:''},{a:1}]);
+   if(S.lines.length>1)S.lines=S.lines.slice(0,1);
+  }else{
+   S.lines=[syncQty([C.variety,pk[0],pal*cpp,basePrice,pal,cpp,null,{v:C.variety,s:''},{a:1}])];
+  }
+  return true;
+ }
+ return ch;
+}
 function applyResolved(res,userPick){SRC_NOTE='';
  if(res&&res.kind==='report'&&!userPick&&typeof SafiCostSrc.snapStale==='function'&&SafiCostSrc.snapStale(res.item.id))res={kind:'stale',message:STALE_NOTE};
  if(!res||res.kind==='current'){SRC={kind:'current',id:'current'};if(HAS_SRC){SafiCostSrc.saveSel(SafiCostSrc.CUR);if(userPick&&SafiCostSrc.markSnap)SafiCostSrc.markSnap(SafiCostSrc.CUR)}return 'current'}
- if(res.kind==='report'){const C=SafiAuto.loadCosts(res.item.costsRaw,null,COSTS_CALC);SRC={kind:'report',id:res.item.id,item:res.item,C};if(HAS_SRC){SafiCostSrc.saveSel(res.item.id);if(userPick&&SafiCostSrc.markSnap)SafiCostSrc.markSnap(res.item.id,res.item.costsRaw);else if(SafiCostSrc.snapCosts&&!SafiCostSrc.snapCosts(res.item.id)){try{localStorage.setItem(SafiCostSrc.SNK,JSON.stringify({id:res.item.id,raw:res.item.costsRaw}))}catch(e){}}}return 'report'}
+ if(res.kind==='report'){const C=isolateSnapC(res.item.costsRaw);const meta={code:res.item.code||'',name:res.item.name||'',variety:res.item.variety||'',costTon:res.item.costTon};SRC={kind:'report',id:res.item.id,code:res.item.code||'',item:res.item,C};if(HAS_SRC){SafiCostSrc.saveSel(res.item.id);if(userPick&&SafiCostSrc.markSnap)SafiCostSrc.markSnap(res.item.id,res.item.costsRaw,meta);else if(SafiCostSrc.snapCosts&&!SafiCostSrc.snapCosts(res.item.id)){try{localStorage.setItem(SafiCostSrc.SNK,JSON.stringify(Object.assign({id:res.item.id,raw:res.item.costsRaw},meta)))}catch(e){}}}if(userPick)alignLinesToCostCode(C);return 'report'}
  SRC={kind:'current',id:'current'};SRC_NOTE=res.message||'';if(HAS_SRC){SafiCostSrc.saveSel(SafiCostSrc.CUR);if(SafiCostSrc.markSnap)SafiCostSrc.markSnap(SafiCostSrc.CUR)}return res.kind}
 function renderCostSrc(){const host=$('#costSrc');if(!host||!HAS_SRC)return;host.hidden=false;
  const n=SRC_ITEMS.length,showQ=n>=8||!!SRC_Q,list=SafiCostSrc.filterItems(SRC_ITEMS,SRC_Q),G=SafiCostSrc.groups(list);
- const btnTxt=SRC.kind==='report'&&SRC.item?esc(SRC.item.label):'التكلفة الحالية — من صفحة التكاليف دلوقتي';
+ const btnTxt=SRC.kind==='report'&&SRC.item?((SRC.item.code?'<span class="cc-chip">'+esc(SRC.item.code)+'</span>':'')+esc(SRC.item.label.replace(SRC.item.code+' · ',''))):'التكلفة الحالية — من صفحة التكاليف دلوقتي';
  const curOn=SRC.kind==='current'?' on':'';
  let opts='<button type="button" class="cs-opt'+curOn+'" role="option" aria-selected="'+(SRC.kind==='current'?'true':'false')+'" data-cs="current"><b>التكلفة الحالية</b><small>من صفحة التكاليف دلوقتي</small></button>';
  if(!list.length&&SRC_ITEMS.length)opts+='<div class="cs-empty">مفيش نتايج للبحث ده.</div>';
- else G.forEach(g=>{opts+='<div class="cs-g">'+esc(g.title)+' · '+g.items.length+'</div>';g.items.forEach(it=>{const on=SRC.kind==='report'&&SRC.id===it.id;opts+='<button type="button" class="cs-opt'+(on?' on':'')+'" role="option" aria-selected="'+(on?'true':'false')+'" data-cs="'+esc(it.id)+'"><b>'+esc(it.name)+'</b><small>'+esc([it.date,it.variety,it.packStr].filter(Boolean).join(' · '))+'</small></button>'})});
- if(!SRC_ITEMS.length)opts+='<div class="cs-empty">لسه مفيش تقارير فيها لقطة تكاليف — احفظ من صفحة <a class="lnk" href="reports.html">التقارير</a>.</div>';
- host.innerHTML='<h2>مصدر التكلفة <small>اختار تكلفة محفوظة تطلع صوافيها، من غير ما تتغير صفحة التكاليف</small></h2>'+
+ else G.forEach(g=>{opts+='<div class="cs-g">'+esc(g.title)+' · '+g.items.length+'</div>';g.items.forEach(it=>{const on=SRC.kind==='report'&&SRC.id===it.id;const meta=[it.date,it.variety,it.rawPrice!=null?'خام '+f(it.rawPrice):'',it.costTon!=null?f(it.costTon)+' ج/طن':'',it.packStr].filter(Boolean).join(' · ');opts+='<button type="button" class="cs-opt'+(on?' on':'')+'" role="option" aria-selected="'+(on?'true':'false')+'" data-cs="'+esc(it.id)+'">'+(it.code?'<span class="cc-chip">'+esc(it.code)+'</span>':'')+'<b>'+esc(it.name)+'</b><small>'+esc(meta)+'</small></button>'})});
+ if(!SRC_ITEMS.length)opts+='<div class="cs-empty">لسه مفيش أكواد تكلفة محفوظة — اضغط «حفظ بكود جديد» في صفحة <a class="lnk" href="costs.html">التكاليف</a> أو احفظ من <a class="lnk" href="reports.html">التقارير</a>.</div>';
+ host.innerHTML='<h2>كود التكلفة <small>اختار كود تكلفة محفوظ يسحب بياناته هنا وفي القرار، من غير ما تتغير صفحة التكاليف</small></h2>'+
   '<div class="cs-active" id="csActive">'+srcActiveHtml()+'</div>'+
   (SRC_NOTE?'<div class="cs-note" id="csNote">'+esc(SRC_NOTE)+'</div>':'')+
   '<div class="cs-box'+(SRC_OPEN?' open':'')+'"><button type="button" class="cs-btn" id="csBtn" aria-haspopup="listbox" aria-expanded="'+(SRC_OPEN?'true':'false')+'" aria-controls="csDrop">'+btnTxt+'</button>'+
-  '<div class="cs-drop" id="csDrop"'+(SRC_OPEN?'':' hidden')+'><input type="search" id="csQ" '+(showQ?'':'hidden ')+'placeholder="دور باسم التقرير أو التاريخ أو الصنف أو التعبية…" autocomplete="off" value="'+esc(SRC_Q)+'" aria-label="بحث في التقارير">'+
-  '<div class="cs-list" id="csList" role="listbox" aria-label="مصدر التكلفة">'+opts+'</div></div></div>';
+  '<div class="cs-drop" id="csDrop"'+(SRC_OPEN?'':' hidden')+'><input type="search" id="csQ" '+(showQ?'':'hidden ')+'placeholder="دور بالكود (C-001) أو الاسم أو التاريخ أو الصنف أو التعبية…" autocomplete="off" value="'+esc(SRC_Q)+'" aria-label="بحث في أكواد التكلفة">'+
+  '<div class="cs-list" id="csList" role="listbox" aria-label="كود التكلفة">'+opts+'</div></div></div>';
  if(SRC_OPEN&&showQ){const q=$('#csQ');if(q&&document.activeElement!==q){try{const v=q.value,p=v.length;q.focus();q.setSelectionRange(p,p)}catch(e){}}}
 }
 function setCostSrc(id){if(!HAS_SRC||!AUTO_ON)return Promise.resolve();
- const go=res=>{const k=applyResolved(res,true);SRC_OPEN=false;SRC_Q='';if(applyAuto())save();renderCostSrc();renderTables();renderLive();return k};
+ const go=res=>{const k=applyResolved(res,true);SRC_OPEN=false;SRC_Q='';applyAuto();save();renderCostSrc();renderInputs();renderTables();renderLive();return k};
  if(!id||id===SafiCostSrc.CUR||id==='current')return Promise.resolve(go({kind:'current'}));
- const hit=SRC_ITEMS.find(x=>x.id===id);
- if(hit)return Promise.resolve(go(SafiCostSrc.resolve(id,SRC_ITEMS)));
+ const hit=SRC_ITEMS.find(x=>x.id===id||x.code===id);
+ if(hit)return Promise.resolve(go(SafiCostSrc.resolve(hit.id,SRC_ITEMS)));
  return SafiCostSrc.get(id).then(r=>{const it=r?SafiCostSrc.itemFrom(r):null;
   if(it&&it.costsRaw){if(!SRC_ITEMS.some(x=>x.id===it.id))SRC_ITEMS=[it].concat(SRC_ITEMS);return go({kind:'report',id:it.id,item:it})}
   return go(it?{kind:'corrupt',id,name:it.name,message:'التقرير «'+(it.name||'')+'» مفيهوش لقطة تكاليف صالحة — رجّعت للتكلفة الحالية'}:{kind:'missing',id,message:'التقرير المحفوظ اتحذف أو مش موجود — رجّعت للتكلفة الحالية'})})}
 function refreshCostSrc(){if(!HAS_SRC)return Promise.resolve();
  return SafiCostSrc.all().then(a=>{SRC_ITEMS=a;
-  /* لو المصدر تقرير اتحذف/اتلف بعد ما الصفحة اتفتحت: نرجع للحالي ونكتب السبب. لو إحنا أصلاً على الحالي منينضفش الرسالة. */
-  if(SRC.kind==='report'){const res=SafiCostSrc.resolve(SRC.id,SRC_ITEMS);if(res.kind!=='report'){applyResolved(res);if(applyAuto()){save();renderTables();renderLive()}}}
+  const sel=SafiCostSrc.loadSel();
+  if(sel!==SRC.id){if(typeof shipChanged==='function')shipChanged();const res=SafiCostSrc.resolve(sel,SRC_ITEMS);applyResolved(res);if(applyAuto())save();renderInputs();renderTables();renderLive()}
+  else if(SRC.kind==='report'){const res=SafiCostSrc.resolve(SRC.id,SRC_ITEMS);if(res.kind!=='report'){applyResolved(res);if(applyAuto()){save();renderTables();renderLive()}}else if(res.item){SRC.item=res.item;SRC.code=res.item.code||''}}
   renderCostSrc();return SRC})}
 SRC_READY=(function bootCostSrc(){if(!HAS_SRC||!AUTO_ON)return Promise.resolve();
  const sel=SafiCostSrc.loadSel();if(sel&&sel!==SafiCostSrc.CUR){const r=SafiCostSrc.lsGet(sel);const it=r?SafiCostSrc.itemFrom(r):null;if(it&&it.costsRaw)applyResolved({kind:'report',id:it.id,item:it})}
@@ -115,7 +152,7 @@ function syncW(){if(!AUTO_ON)return false;let ch=false;W_MISS={};S.pk.forEach(p=
 function applyAuto(){if(!AUTO_ON)return false;const wc=syncW();const C=costsData();const ch=(C&&typeof SafiAuto.applyAuto==='function')?SafiAuto.applyAuto(S.lines,C,COSTS_CALC):SafiAuto.apply(S.lines,autoInfo);if(ch){S.lines.forEach((l,i)=>{if(SafiAuto.isAuto(l)){const k='lines:'+i+':6';delete ERR[k];delete DR[k]}})}return ch||wc}
 function acBadge(l,i){if(!AUTO_ON)return '';const x=autoInfo(l);
  /* v2.9.5: دايمًا تلقائي من التكاليف — مفيش يدوي */
- const from=SRC.kind==='report'&&SRC.item?'✓ من تقرير «'+esc(SRC.item.name)+'»':'✓ من التكاليف';
+ const from=SRC.kind==='report'&&SRC.item?('✓ '+(SRC.item.code?'كود '+esc(SRC.item.code)+' · ':'')+'من تقرير «'+esc(SRC.item.name)+'»'):'✓ من التكاليف';
  return x.ton!=null?'<div class="acb on" data-acb="'+i+'">'+from+' <small>'+esc(x.var)+(x.src==='mix'?' · خلطة':'')+' · خام '+f(x.raw)+' ج/كجم'+(x.disc&&x.disc.on?' · بعد الخصم':'')+'</small></div>':(SafiAuto.lineVar(l)?'<div class="acb off" data-acb="'+i+'">'+acMiss(x)+' <a class="lnk" href="costs.html">التكاليف ←</a></div>':'')}
 function acMiss(x){return x.miss==='raw'?'«'+esc(x.var)+'» مالوش سعر خام في التكاليف — اختاره هناك واكتب سعره':x.miss==='pk'?'العبوة مش في جدول التكاليف — ضيفها هناك بوزنها الصافي':x.miss==='var'?'الصنف مش في جدول الغسيل في التكاليف — ضيفه هناك':x.miss==='cpp'?'اكتب كراتين الباليت (هنا أو في التكاليف)':x.miss==='sm'?'الفرزة + السوبرماركت في التكاليف 100% أو أكتر — صلّحها هناك':'ناقص بيانات في التكاليف'}
 /* بعد أي تغيير: نحدّث خانة التكلفة وعلامتها في كل سطر من غير ما نلمس الخانة اللي بتكتب فيها */
@@ -415,7 +452,7 @@ document.addEventListener('change',e=>{if(e.target&&e.target.id=='fImport'&&e.ta
 let REPMODE='full';
 function repParts(){const r=result(),u=S.sar,E=S.egp,full=REPMODE=='full';
  const code=full?'RT-20261028-012':'RT-20261028-013';
- const head=t=>'<div class="ph"><div><h1>'+t+'</h1><div class="meta">تاريخ الحساب <span class="ltr">'+esc(D(S.date))+'</span> — العميل '+esc(S.client)+' (عمولة <span class="ltr">'+f(r.comm*100,1)+'%</span>) — الشحن '+esc(S.mode)+' × <span class="ltr">'+contInfo().n+'</span> — الدولار <span class="ltr">'+f(S.sar,4)+'</span> ريال — <span class="ltr">'+f(S.egp)+'</span> ج</div></div><span class="tag">الصوافي</span></div>';
+ const ccTag=srcCode();const head=t=>'<div class="ph"><div><h1>'+t+'</h1><div class="meta">'+(ccTag?'<b>كود التكلفة <span class="ltr">'+esc(ccTag)+'</span></b> — ':'')+'تاريخ الحساب <span class="ltr">'+esc(D(S.date))+'</span> — العميل '+esc(S.client)+' (عمولة <span class="ltr">'+f(r.comm*100,1)+'%</span>) — الشحن '+esc(S.mode)+' × <span class="ltr">'+contInfo().n+'</span> — الدولار <span class="ltr">'+f(S.sar,4)+'</span> ريال — <span class="ltr">'+f(S.egp)+'</span> ج</div></div><span class="tag">الصوافي</span></div>';
  const R=(n,v,cls)=>'<tr'+(cls?' class="'+cls+'"':'')+'><td>'+esc(n)+'</td><td class="n">'+f(v)+'</td><td class="n">'+f(v/u)+'</td><td class="n">'+f(v/u*E)+'</td><td class="n">'+(r.t?f(v/r.t/u*E):'—')+'</td><td class="n">'+pct(v,r.sales)+'</td></tr>';
  const warn=r.warn?'<div class="rwarn">'+esc(r.warn)+'</div>':'';
  const F=(x,d)=>'<span class="ltr">'+f(x,d)+'</span>',F$=(x,d)=>'<span class="ltr">$'+f(x,d)+'</span>';

@@ -19,7 +19,7 @@ function data(){const st=DECAPP.state(),S=st.safi,Cs=st.costs,dec=st.dec,BE=DECA
 function parts(){const d=data(),S=d.S,Cs=d.Cs,dec=d.dec,raw=d.raw,[A,B]=d.modes,u=S.sar,E=S.egp;
  /* v2.9.5 (أمير t35u): الحساب على الحاويات — الوسيلة التانية (البراد) في التقرير بس لو طلب المقارنة (dec.cmpOth) */
  const SB=!!dec.cmpOth,c2=(x)=>SB?x:'';
- const head=t=>'<div class="ph"><div><h1>'+t+'</h1><div class="meta">التاريخ <span class="ltr">'+today()+'</span> — العميل '+esc(S.client)+' (عمولة <span class="ltr">'+f(A.C.comm*100,1)+'%</span>) — الأساسي '+modeName(dec.base)+' — الدولار <span class="ltr">'+f(E)+'</span> ج — <span class="ltr">'+f(u,4)+'</span> ريال</div></div><span class="tag">قرار شراء الخام</span></div>';
+ const ccTag=(window.DECAPP&&DECAPP.costSrc&&DECAPP.costSrc().code)||'';const head=t=>'<div class="ph"><div><h1>'+t+'</h1><div class="meta">'+(ccTag?'<b>كود التكلفة <span class="ltr">'+esc(ccTag)+'</span></b> — ':'')+'التاريخ <span class="ltr">'+today()+'</span> — العميل '+esc(S.client)+' (عمولة <span class="ltr">'+f(A.C.comm*100,1)+'%</span>) — الأساسي '+modeName(dec.base)+' — الدولار <span class="ltr">'+f(E)+'</span> ج — <span class="ltr">'+f(u,4)+'</span> ريال</div></div><span class="tag">قرار شراء الخام</span></div>';
  const verdict=p=>p.R==null?'—':p.R<=0?'مفيش سعر خام يعادل':raw<=p.R?'الشراء بـ '+F(raw)+' ج مربح — هامش '+F(p.R-raw)+' ج/كجم':'سعر الخام '+F(raw)+' ج أعلى من التعادل بـ '+F(raw-p.R)+' ج/كجم';
  const p1=head('تقرير قرار شراء الخام — سعر التعادل للخام')+
   '<h3>الملخص</h3><div class="rsum"><div class="m main"><span>اشتري الخام لحد — '+modeName(A.m)+'</span><b>'+F(A.p.R)+' ج/كجم</b><em>'+F(A.p.Rton,0)+' ج لطن الخام</em><small>'+verdict(A.p)+'</small></div>'+

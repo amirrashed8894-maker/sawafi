@@ -4,7 +4,7 @@
    الصفحة دي مش بتحمّل كود الأقسام (app.js / costs-app.js / decision.js) فمفيش حاجة بتكتب فوق البيانات وإنت بتسترجع.
    «افتح» = نسخة احتياطية من الحالي (reports.backup) ← نكتب بيانات التقرير ← نروح للقسم. الملخص محسوب بنفس كود القرار والتكاليف. */
 (function(){'use strict';
-const VER='2.9.11';
+const VER='2.9.12';
 const KEYS=['citrusCosts.v2','safiNetback.v2','decision.v1','decision.ext.v1','fx.v1'];
 const MIRROR={'safiNetback.v2':'safiNetback.v2.mirror','decision.v1':'decision.v1.mirror'};
 const PENDING=['citrusCosts.v2.pending','safiNetback.v2.pending'];
@@ -90,27 +90,39 @@ function summarize(d){try{
  catch(e){return {err:String(e&&e.message||e)}}}
 /* ---------- الواجهة ---------- */
 let LIST=[],OPEN={},EDIT=null;
+const HAS_CC=typeof CostCode!=='undefined';
+function repCode(r){return HAS_CC?CostCode.codeOf(r):((r&&(r.code||r.costCode||(r.sum&&r.sum.costCode)))||'')}
+function repLinked(r){return HAS_CC?CostCode.linkedCodeOf(r):((r&&(r.linkedCostCode||(r.sum&&r.sum.linkedCostCode)))||'')}
+function activeLinkedCode(){
+ try{
+  const sel=ls('safiCostSrc.v1');if(!sel||sel==='current')return '';
+  const sn=JSON.parse(ls('safiCostSrc.snap.v1')||'null');
+  if(sn&&sn.id===sel&&sn.code)return HAS_CC?CostCode.normCode(sn.code):sn.code;
+  const hit=LIST.find(x=>x.id===sel);return hit?repCode(hit):'';
+ }catch(e){return ''}
+}
+
 function msg(t,err){const m=$('#msg');m.innerHTML=t?'<div class="rp-msg'+(err?' err':'')+'">'+t+'</div>':'';if(t)setTimeout(()=>{if(m.innerHTML.indexOf(t)>=0)m.innerHTML=''},6000)}
 function kpis(s){if(!s||s.err)return '<div class="hint">مش قادر أحسب الملخص'+(s&&s.err?' ('+esc(s.err)+')':'')+'</div>';
  const pc=s.profit==null?'':s.profit>=0?'pos':'neg';
  return '<div class="rp-k"><div><span>اشتري الخام لحد</span><b>'+nf(s.R)+'</b></div><div><span>خام '+esc(s.variety||'')+'</span><b>'+nf(s.raw)+'</b></div><div><span>ربح/خسارة الشحنة</span><b class="'+pc+'">'+(s.profit==null?'—':(s.profit>=0?'+':'−')+nf(Math.abs(s.profit),0))+'</b></div>'+
   '<div><span>تكلفة الطن الصافي</span><b>'+nf(s.costTon,0)+'</b></div><div><span>صافي الحاوية</span><b>'+nf((s.net||0)/1000,2)+' ط</b></div><div><span>الشحنة</span><b>'+nf(s.pal,0)+' باليت · '+nf(s.nCont||0,0)+' '+(s.base==='براد'?'براد':'حاوية')+'</b></div></div>'}
 function detail(s){if(!s||s.err)return '';const R=(a,b)=>'<tr><td>'+a+'</td><td class="v">'+b+'</td></tr>',G=a=>'<tr class="g"><td colspan="2">'+a+'</td></tr>';
- return '<div class="rp-d"><table>'+G('التكاليف')+R('الصنف',esc(s.variety))+R('سعر الخام',nf(s.raw)+' ج/كجم')+R('الفرزة · الهالك',nf(s.cull*100,1)+'% · '+nf(s.loss*100,1)+'%')+R('سعر الفرزة',nf(s.cullP)+' ج/كجم')+
+ return '<div class="rp-d"><table>'+G('التكاليف')+(s.costCode?R('كود التكلفة','<span class="cc-chip">'+esc(s.costCode)+'</span>'):'')+(s.linkedCostCode&&s.linkedCostCode!==s.costCode?R('مربوط بكود التكلفة','<span class="cc-chip sub">'+esc(s.linkedCostCode)+'</span>'):'')+R('الصنف',esc(s.variety))+R('سعر الخام',nf(s.raw)+' ج/كجم')+R('الفرزة · الهالك',nf(s.cull*100,1)+'% · '+nf(s.loss*100,1)+'%')+R('سعر الفرزة',nf(s.cullP)+' ج/كجم')+
   R('صافي الحاوية (تلقائي)',nf(s.net,0)+' كجم × '+nf(s.nC,0)+' حاوية')+(s.disc?R('خصم الخام',nf(s.disc.tot,0)+' ج على '+s.disc.n+' حاوية = '+nf(s.disc.perTon)+' ج/طن'):'')+
   R('تكلفة الطن الصافي'+(s.disc?' بعد الخصم':''),nf(s.costTon)+' ج')+G('الصوافي')+R('العميل',esc(s.client))+R('الدولار · الريال',nf(s.egp)+' ج · '+nf(s.sar,4))+
   (s.lines||[]).map(l=>R(esc(l.v)+' <small>'+esc(l.pk)+'</small>',nf(l.pal,0)+' باليت × '+nf(l.cpp,0)+' · '+nf(l.p)+' ريال · تكلفة '+nf(l.cost,0))).join('')+
   G('القرار — '+(s.base==='براد'?'البراد':'الحاوية'))+R('اشتري الخام لحد',nf(s.R)+' ج/كجم')+R('الصافي',nf(s.T,3)+' طن')+(s.discExtra?R('منه خصم الخام',nf(s.discExtra,0)+' ج'):'')+R('ربح/خسارة الشحنة على خام كل صنف',nf(s.profit,0)+' ج')+'</table></div>'}
 function render(){const q=($('#q').value||'').trim().toLowerCase(),act=ls(ACT);
- const L=LIST.filter(r=>!q||[r.name,r.note,r.sum&&r.sum.variety,r.sum&&r.sum.client].join(' ').toLowerCase().indexOf(q)>=0);
+ const L=LIST.filter(r=>!q||[repCode(r),repLinked(r),r.name,r.note,r.sum&&r.sum.variety,r.sum&&r.sum.client].join(' ').toLowerCase().indexOf(q)>=0);
  $('#cnt').textContent=LIST.length+' تقرير';$('#cnt2').textContent=LIST.length?('('+LIST.length+')'):'';
  const ar=LIST.find(r=>r.id===act);$('#bUpd').hidden=!ar;$('#bUpd').textContent=ar?'↻ حدّث «'+ar.name+'» بالحالة الحالية':'';
- $('#list').innerHTML=L.length?L.map(r=>'<div class="rp-item'+(r.id===act?' active':'')+'" data-id="'+esc(r.id)+'"><div class="rp-h"><div><b>'+esc(r.name)+'</b>'+(r.id===act?' <small>· مفتوح دلوقتي</small>':'')+(r.note?'<div class="rp-note">'+esc(r.note)+'</div>':'')+'</div><small>'+esc(cairo(r.u||r.t))+'</small></div>'+kpis(r.sum)+
+ $('#list').innerHTML=L.length?L.map(r=>'<div class="rp-item'+(r.id===act?' active':'')+'" data-id="'+esc(r.id)+'"><div class="rp-h"><div>'+(repCode(r)?'<span class="cc-chip">'+esc(repCode(r))+'</span>':'')+'<b>'+esc(r.name)+'</b>'+(repLinked(r)&&repLinked(r)!==repCode(r)?' <span class="cc-chip sub">مربوط بـ '+esc(repLinked(r))+'</span>':'')+(r.id===act?' <small>· مفتوح دلوقتي</small>':'')+(r.note?'<div class="rp-note">'+esc(r.note)+'</div>':'')+'</div><small>'+esc(cairo(r.u||r.t))+'</small></div>'+kpis(r.sum)+
   (EDIT===r.id?'<div class="rp-ed"><input data-ed="name" value="'+esc(r.name)+'" aria-label="اسم التقرير"><input data-ed="note" value="'+esc(r.note||'')+'" placeholder="ملاحظة" aria-label="ملاحظة"><div class="rp-b"><button class="btn pri" data-a="edok">حفظ الاسم</button><button class="btn ghost" data-a="edx">إلغاء</button></div></div>':'')+
   (OPEN[r.id]?detail(r.sum):'')+
   '<div class="rp-b" style="margin-top:8px"><button class="btn pri" data-a="dec">خد قرار ←</button><button class="btn" data-a="costs">عدّل في التكاليف</button><button class="btn" data-a="safi">عدّل في الصوافي</button><button class="btn ghost" data-a="show">'+(OPEN[r.id]?'اقفل التفاصيل':'التفاصيل')+'</button><button class="btn ghost" data-a="ren">إعادة تسمية</button><button class="btn ghost" data-a="dup">نسخة</button><button class="btn ghost" data-a="del">حذف</button></div></div>').join(''):'<div class="rp-empty">'+(LIST.length?'مفيش نتايج للبحث ده.':'لسه مفيش تقارير محفوظة — اكتب اسم واضغط «احفظ كتقرير جديد».')+'</div>'}
 function curBox(){const s=summarize(snapNow());$('#cur').innerHTML='الحالي على الجهاز: <b>'+esc(s.variety||'—')+'</b> · خام <b>'+nf(s.raw)+'</b> · '+nf(s.pal,0)+' باليت · اشتري لحد <b>'+nf(s.R)+'</b> ج/كجم · تكلفة الطن <b>'+nf(s.costTon,0)+'</b>'+(s.err?' <small>('+esc(s.err)+')</small>':'');return s}
-function load(){return all().then(a=>{LIST=a;render();storeNote()}).catch(e=>{LIST=[];render();msg('مش قادر أقرا التقارير — '+esc(why(e)),true)})}
+function load(){return all().then(a=>{if(HAS_CC){const res=CostCode.ensureCodes(a);LIST=res.reports;if(res.changed.length){return res.changed.reduce((pr,r)=>pr.then(()=>put(r).catch(()=>{})),Promise.resolve()).then(()=>{render();storeNote()})}}else{LIST=a}render();storeNote()}).catch(e=>{LIST=[];render();msg('مش قادر أقرا التقارير — '+esc(why(e)),true)})}
 function restore(r,to){const cur=snapNow();lsSet(BK,JSON.stringify({t:Date.now(),d:cur}));const now=Date.now();
  KEYS.forEach(k=>{const v=r.data[k];if(v==null)return;let out=v;try{const p=JSON.parse(v);if(p&&p.S&&typeof p.S==='object'){p.t=now;out=JSON.stringify(p)}}catch(e){}
   lsSet(k,out);if(MIRROR[k])lsSet(MIRROR[k],out)});
@@ -127,8 +139,8 @@ function save(asNew){const name=($('#nm').value||'').trim(),note=($('#nt').value
  if(!Object.keys(data).length){msg('مفيش بيانات محفوظة على الجهاز لسه — افتح التكاليف أو الصوافي الأول.',true);return}
  const sum=summarize(data),now=Date.now();
  if(asNew){if(!name){msg('اكتب اسم للتقرير',true);$('#nm').focus();return}
-  const r={id:newId(),name,note,t:now,u:now,ver:VER,data,sum};put(r).then(w=>{lsSet(ACT,r.id);$('#nm').value='';$('#nt').value='';msg('اتحفظ «'+esc(name)+'» ✓'+(w==='ls'?' <small>(في التخزين البديل — IndexedDB: '+esc(IDB_WHY)+')</small>':''));load()}).catch(e=>msg('ما اتحفظش — '+esc(why(e)),true));return}
- const id=ls(ACT);get(id).then(r=>{if(!r){msg('التقرير المفتوح مش موجود',true);return}if(!confirm('تكتب الحالة الحالية فوق «'+r.name+'»؟'))return;r.data=data;r.sum=sum;r.u=now;r.ver=VER;if(name)r.name=name;if(note)r.note=note;return put(r).then(()=>{msg('اتحدّث «'+esc(r.name)+'» ✓');load()})}).catch(e=>msg('ما اتحدّثش — '+esc(why(e)),true))}
+  const code=HAS_CC?CostCode.nextCode(LIST):'';const linked=activeLinkedCode();if(code&&sum&&typeof sum==='object')sum.costCode=code;if(linked&&sum&&typeof sum==='object')sum.linkedCostCode=linked;const r={id:newId(),code,costCode:code,linkedCostCode:linked||'',name,note,t:now,u:now,ver:VER,data,sum};put(r).then(w=>{lsSet(ACT,r.id);$('#nm').value='';$('#nt').value='';msg('اتحفظ «'+esc(name)+'» ✓'+(code?' · كود <b>'+esc(code)+'</b>':'')+(w==='ls'?' <small>(في التخزين البديل — IndexedDB: '+esc(IDB_WHY)+')</small>':''));load()}).catch(e=>msg('ما اتحفظش — '+esc(why(e)),true));return}
+ const id=ls(ACT);get(id).then(r=>{if(!r){msg('التقرير المفتوح مش موجود',true);return}if(!confirm('تكتب الحالة الحالية فوق «'+r.name+'»؟'))return;const oldCode=repCode(r);if(oldCode){r.code=oldCode;r.costCode=oldCode;if(sum&&typeof sum==='object')sum.costCode=oldCode}const linked=activeLinkedCode();if(linked){r.linkedCostCode=linked;if(sum&&typeof sum==='object')sum.linkedCostCode=linked}r.data=data;r.sum=sum;r.u=now;r.ver=VER;if(name)r.name=name;if(note)r.note=note;return put(r).then(()=>{msg('اتحدّث «'+esc(r.name)+'» ✓');load()})}).catch(e=>msg('ما اتحدّثش — '+esc(why(e)),true))}
 function exportAll(){all().then(a=>{const j=JSON.stringify({app:'sawafi-reports',ver:VER,t:Date.now(),reports:a},null,1);const b=new Blob([j],{type:'application/json'});const u=URL.createObjectURL(b);const x=document.createElement('a');x.href=u;x.download='sawafi-reports-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(x);x.click();setTimeout(()=>{URL.revokeObjectURL(u);x.remove()},500);msg('اتصدّر '+a.length+' تقرير ✓')})}
 function importFile(file){const rd=new FileReader();rd.onload=()=>{let o;try{o=JSON.parse(rd.result)}catch(e){msg('الملف مش JSON صحيح',true);return}
  const arr=o&&Array.isArray(o.reports)?o.reports:Array.isArray(o)?o:null;if(!arr){msg('الملف مش ملف تقارير',true);return}
@@ -144,7 +156,7 @@ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest
  if(a==='ren'){EDIT=id;render();const n=document.querySelector('.rp-item[data-id="'+CSS.escape(id)+'"] [data-ed="name"]');if(n)n.focus();return}
  if(a==='edx'){EDIT=null;return render()}
  if(a==='edok'){const n=it.querySelector('[data-ed="name"]').value.trim(),t=it.querySelector('[data-ed="note"]').value.trim();if(!n){msg('الاسم فاضي',true);return}r.name=n;r.note=t;r.u=Date.now();EDIT=null;put(r).then(load,e=>msg('ما اتحفظش — '+esc(why(e)),true));return}
- if(a==='dup'){const c=JSON.parse(JSON.stringify(r));c.id=newId();c.name=r.name+' (نسخة)';c.t=c.u=Date.now();put(c).then(()=>{msg('اتعملت نسخة ✓');load()},e=>msg('ما اتعملتش نسخة — '+esc(why(e)),true));return}
+ if(a==='dup'){const c=JSON.parse(JSON.stringify(r));c.id=newId();c.name=r.name+' (نسخة)';c.t=c.u=Date.now();if(HAS_CC){const nc=CostCode.nextCode(LIST);CostCode.applyCodeToReport(c,nc)}put(c).then(()=>{msg('اتعملت نسخة'+(c.code?' بكود <b>'+esc(c.code)+'</b>':'')+' ✓');load()},e=>msg('ما اتعملتش نسخة — '+esc(why(e)),true));return}
  if(a==='del'){if(!confirm('تحذف التقرير «'+r.name+'»؟ مش هينفع ترجّعه (إلا لو مصدّره في ملف).'))return;del(id).then(()=>{if(ls(ACT)===id)lsDel(ACT);delete OPEN[id];msg('اتحذف «'+esc(r.name)+'»');load()});return}});
 $('#fImp').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)importFile(f);e.target.value=''});
 $('#q').addEventListener('input',render);

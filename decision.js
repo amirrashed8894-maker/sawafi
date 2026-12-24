@@ -3,7 +3,7 @@
    الخانات الرئيسية (الدولار الموحّد، نولون الحاوية، سعر الخام النهارده) بتتكتب في القسم صاحبها فورًا، فالأرقام واحدة في كل مكان.
    إعدادات القرار نفسها في decision.v1 (+ نسخة .mirror + IndexedDB). الحاوية الأساسي والبراد فرعي. */
 (function(){'use strict';
-const VER2='2.9.11';const K=BE.KEYS;const FXK='fx.v1';
+const VER2='2.9.12';const K=BE.KEYS;const FXK='fx.v1';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fe=(x,d)=>x==null||!isFinite(x)?'—':f(x,d==null?2:d);
@@ -37,7 +37,7 @@ function writeCosts(mut){const r=readCosts();mut(r.S);if(r.src!=='saved'&&!r.S.d
 function saveDec(){lastT=Date.now();const j=JSON.stringify({ver:1,t:lastT,S:DEC});const a=lsSet(K.dec,j),b=lsSet(K.decM,j);idbPut('dec',j);SAVE_FAIL=!(a||b);showSaved()}
 function showSaved(){const n=$('#ls');if(!n)return;if(SAVE_FAIL||!LS_OK){n.textContent='⚠ الحفظ مؤقت — الجهاز مانع التخزين';n.classList.add('warn');return}n.classList.remove('warn');if(!lastT)return;const d=new Date(lastT);n.textContent='اتحفظ ✓ الساعة '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
 /* الدولار الموحّد: آخر تعديل في أي قسم يكسب، والتاني يتظبط عليه */
-function syncFx(){const sf=readSafi(),cs=readCosts();const s=+sf.S.egp,c=+cs.S.usd;let F=null;try{F=JSON.parse(lsGet(FXK)||'null')}catch(e){}
+function syncFx(){if(srcSnap())return +(readSafi().S.egp)||BE.ASSUME.egp;const sf=readSafi(),cs=readCosts();const s=+sf.S.egp,c=+cs.S.usd;let F=null;try{F=JSON.parse(lsGet(FXK)||'null')}catch(e){}
  let canon;if(!F)canon=s>0?s:BE.ASSUME.egp;else{const sCh=s!==F.safi,cCh=c!==F.costs;canon=sCh?s:cCh?c:F.v}
  if(!(canon>0))canon=BE.ASSUME.egp;if(s!==canon)writeSafi(S=>{S.egp=canon});if(c!==canon)writeCosts(S=>{S.usd=canon});lsSet(FXK,JSON.stringify({v:canon,safi:canon,costs:canon,t:Date.now()}));return canon}
 function setFx(v){writeSafi(S=>{S.egp=v});writeCosts(S=>{S.usd=v});lsSet(FXK,JSON.stringify({v,safi:v,costs:v,t:Date.now()}))}
@@ -62,11 +62,12 @@ let SRCNOTE='';
 function srcSnap(){SRCNOTE='';try{const sel=String(lsGet('safiCostSrc.v1')||'').trim();if(!sel||sel==='current')return null;
  let live=lsGet(K.costs)||lsGet(K.costsOld)||'';try{const p=JSON.parse(live);if(p&&typeof p==='object'&&p.S&&typeof p.S==='object'){const c=Object.assign({},p);delete c.t;live=JSON.stringify(c)}}catch(e){}let lv=null,sn=null;try{lv=JSON.parse(lsGet('safiCostSrc.live.v1')||'null')}catch(e){}try{sn=JSON.parse(lsGet('safiCostSrc.snap.v1')||'null')}catch(e){}
  if(!lv||lv.id!==sel||String(lv.live||'')!==String(live)){SRCNOTE='stale';return null}
- if(sn&&sn.id===sel&&typeof sn.raw==='string')return {id:sel,raw:sn.raw};
+ if(sn&&sn.id===sel&&typeof sn.raw==='string')return {id:sel,raw:sn.raw,code:sn.code||'',name:sn.name||'',variety:sn.variety||'',costTon:sn.costTon};
  try{const r=JSON.parse(lsGet('sawafiReports.r.'+sel)||'null');const v=r&&r.data&&r.data['citrusCosts.v2'];if(typeof v==='string')return {id:sel,raw:v,name:r.name}}catch(e){}
  return {id:sel,raw:null}}catch(e){return null}}
 let SRC_SNAP=null;
-function costsCat(){const sn=srcSnap();SRC_SNAP=sn&&sn.raw?sn:null;if(SRC_SNAP)return SafiAuto.loadCosts(SRC_SNAP.raw,null,COSTS_CALC);const c=SafiAuto.loadCosts(lsGet(K.costs),lsGet(K.costsOld),COSTS_CALC);return c}
+function isolateSnapC(raw){const c=SafiAuto.loadCosts(raw,null,COSTS_CALC);return (typeof CostCode!=='undefined'&&CostCode.isolateCostSnapshot)?CostCode.isolateCostSnapshot(c):c}
+function costsCat(){const sn=srcSnap();SRC_SNAP=sn&&sn.raw?sn:null;if(SRC_SNAP)return isolateSnapC(SRC_SNAP.raw);const c=SafiAuto.loadCosts(lsGet(K.costs),lsGet(K.costsOld),COSTS_CALC);return c}
 function migrate26(){if(lsGet('decision.migr.v26'))return;const raw=lsGet(K.dec)||lsGet(K.decM);if(raw)lsSet('decision.v1.backup.v26',raw);
  const sf=readSafi(),cs=costsCat()||COSTS_CALC.DEF;const m=BESHIP.migrate(raw?readDec().S:null,sf.S,sf.src==='fresh',cs,SafiAuto);
  if(m.seed){writeSafi(S=>{S.lines=m.seed});NOTE='الصوافي كانت فاضية، فأصناف القرار اتكتبت فيها — من دلوقتي الأصناف واحدة في الصفحتين.'}
@@ -233,8 +234,124 @@ function restoreIdb(){Promise.all([idbGet('dec'),idbGet('S')]).then(([d,s])=>{le
  const us=BE.unwrap(s),cs=BE.unwrap(lsGet(K.safi))||BE.unwrap(lsGet(K.safiM));if(us&&okSafi(us.S)&&!cs){lsSet(K.safi,s);lsSet(K.safiM,s);ch=true}
  if(ch){syncFx();render()}})}
 migrateOnce();migrate26();migrate295();syncFx();if(readDec().fresh)saveDec();render();restoreIdb();
-window.DECAPP={render,live,planFor,addLine:o=>{addLine(o);render()},state:()=>({safi:SAFI.S,costs:COSTS.S,dec:DEC}),BE};
+
+/* ---------- v2.9.12 — قايمة كود التكلفة في القرار (مربوطة مع الصوافي) ---------- */
+const HAS_SRC=typeof SafiCostSrc!=='undefined';
+let DEC_SRC={kind:'current',id:'current',code:''},DEC_SRC_ITEMS=[],DEC_SRC_OPEN=false,DEC_SRC_Q='',DEC_SRC_NOTE='',DEC_SRC_READY=null;
+function decSrcActiveHtml(){
+ if(DEC_SRC.kind==='report'&&DEC_SRC.item){
+  const it=DEC_SRC.item;
+  const meta=[it.date,it.variety,it.rawPrice!=null?'خام '+f(it.rawPrice):'',it.costTon!=null?f(it.costTon)+' ج/طن':'',it.packStr].filter(Boolean).join(' · ');
+  return (it.code?'<span class="cc-chip">'+esc(it.code)+'</span>':'')+'القرار على كود التكلفة: «'+esc(it.name)+'» <span class="cs-link">مربوط مع الصوافي ✓</span><small>'+esc(meta)+'</small>';
+ }
+ return 'القرار على التكلفة الحالية في صفحة التكاليف <span class="cs-link">مربوط مع الصوافي ✓</span><small>آخر أرقام متسجلة في التكاليف والصوافي، وبتتحدث فورًا</small>';
+}
+function renderCostSrc(){
+ const host=$('#costSrc');if(!host||!HAS_SRC)return;host.hidden=false;
+ const n=DEC_SRC_ITEMS.length,showQ=n>=8||!!DEC_SRC_Q,list=SafiCostSrc.filterItems(DEC_SRC_ITEMS,DEC_SRC_Q),G=SafiCostSrc.groups(list);
+ const btnTxt=DEC_SRC.kind==='report'&&DEC_SRC.item?((DEC_SRC.item.code?'<span class="cc-chip">'+esc(DEC_SRC.item.code)+'</span>':'')+esc(DEC_SRC.item.label.replace(DEC_SRC.item.code+' · ',''))):'التكلفة الحالية — من صفحة التكاليف دلوقتي';
+ const curOn=DEC_SRC.kind==='current'?' on':'';
+ let opts='<button type="button" class="cs-opt'+curOn+'" role="option" aria-selected="'+(DEC_SRC.kind==='current'?'true':'false')+'" data-cs="current"><b>التكلفة الحالية</b><small>من صفحة التكاليف دلوقتي</small></button>';
+ if(!list.length&&DEC_SRC_ITEMS.length)opts+='<div class="cs-empty">مفيش نتايج للبحث ده.</div>';
+ else G.forEach(g=>{opts+='<div class="cs-g">'+esc(g.title)+' · '+g.items.length+'</div>';g.items.forEach(it=>{const on=DEC_SRC.kind==='report'&&DEC_SRC.id===it.id;const meta=[it.date,it.variety,it.rawPrice!=null?'خام '+f(it.rawPrice):'',it.costTon!=null?f(it.costTon)+' ج/طن':'',it.packStr].filter(Boolean).join(' · ');opts+='<button type="button" class="cs-opt'+(on?' on':'')+'" role="option" aria-selected="'+(on?'true':'false')+'" data-cs="'+esc(it.id)+'">'+(it.code?'<span class="cc-chip">'+esc(it.code)+'</span>':'')+'<b>'+esc(it.name)+'</b><small>'+esc(meta)+'</small></button>'})});
+ if(!DEC_SRC_ITEMS.length)opts+='<div class="cs-empty">لسه مفيش أكواد تكلفة محفوظة — اضغط «حفظ بكود جديد» في صفحة <a class="lnk" href="costs.html">التكاليف</a> أو احفظ من <a class="lnk" href="reports.html">التقارير</a>.</div>';
+ host.innerHTML='<h2>كود التكلفة <small>اختار كود تكلفة محفوظ يسحب بيانات التكاليف والصوافي هنا فورًا</small></h2>'+
+  '<div class="cs-active" id="csActive">'+decSrcActiveHtml()+'</div>'+
+  (DEC_SRC_NOTE?'<div class="cs-note" id="csNote">'+esc(DEC_SRC_NOTE)+'</div>':'')+
+  '<div class="cs-box'+(DEC_SRC_OPEN?' open':'')+'"><button type="button" class="cs-btn" id="csBtn" aria-haspopup="listbox" aria-expanded="'+(DEC_SRC_OPEN?'true':'false')+'" aria-controls="csDrop">'+btnTxt+'</button>'+
+  '<div class="cs-drop" id="csDrop"'+(DEC_SRC_OPEN?'':' hidden')+'><input type="search" id="csQ" '+(showQ?'':'hidden ')+'placeholder="دور بالكود (C-001) أو الاسم أو التاريخ أو الصنف أو التعبية…" autocomplete="off" value="'+esc(DEC_SRC_Q)+'" aria-label="بحث في أكواد التكلفة">'+
+  '<div class="cs-list" id="csList" role="listbox" aria-label="كود التكلفة">'+opts+'</div></div></div>';
+ if(DEC_SRC_OPEN&&showQ){const q=$('#csQ');if(q&&document.activeElement!==q){try{const v=q.value,p=v.length;q.focus();q.setSelectionRange(p,p)}catch(e){}}}
+}
+function alignSafiToCostCode(C,item){
+ if(!C||!C.variety)return;
+ writeSafi(S=>{
+  if(+C.usd>0&&isFinite(+C.usd))S.egp=+C.usd;
+  const active=(S.lines||[]).filter(l=>Array.isArray(l)&&(+l[4]||+l[2]));
+  const anyMatch=active.some(l=>{const vr=SafiAuto.varRow(C,SafiAuto.lineVar(l));return vr&&vr[0]===C.variety});
+  if(anyMatch)return;
+  /* لو التقرير نفسه فيه سطور صوافي محفوظة لنفس الصنف نسحبها */
+  if(item&&item.safiRaw){
+   try{
+    const p=JSON.parse(item.safiRaw);const s2=p&&p.S?p.S:p;
+    if(s2&&Array.isArray(s2.lines)){
+     const m2=s2.lines.filter(l=>Array.isArray(l)&&(+l[4]||+l[2])).some(l=>{const vr=SafiAuto.varRow(C,SafiAuto.lineVar(l));return vr&&vr[0]===C.variety});
+     if(m2){S.lines=JSON.parse(JSON.stringify(s2.lines));if(s2.client)S.client=s2.client;if(+s2.sar>0)S.sar=+s2.sar;return}
+    }
+   }catch(e){}
+  }
+  const mix=(typeof COSTS_CALC.mixList==='function')?COSTS_CALC.mixList(C):null;
+  const basePrice=(active[0]&&+active[0][3]>0)?+active[0][3]:20;
+  if(mix&&mix.length){
+   S.lines=mix.map((m,idx)=>{
+    const pk=C.pk[m.i]||[];const pkName=pk[0]||'';const cpp=+pk[3]||100;const pal=+m.pal||10;
+    const old=S.lines[idx];const p=(old&&+old[3]>0)?+old[3]:basePrice;
+    return [C.variety,pkName,pal*cpp,p,pal,cpp,null,{v:C.variety,s:''},{a:1}];
+   });
+   return;
+  }
+  const pk=C.pk&&C.pk[C.pkg];
+  if(pk&&pk[0]){
+   const cpp=+pk[3]||(active[0]&&+active[0][5])||100;
+   const pal=(+C.pal1>0?+C.pal1:(active[0]&&+active[0][4])||21);
+   S.lines=[[C.variety,pk[0],pal*cpp,basePrice,pal,cpp,null,{v:C.variety,s:''},{a:1}]];
+  }
+ });
+}
+function applyDecSrc(res,userPick){
+ DEC_SRC_NOTE='';
+ if(res&&res.kind==='report'&&!userPick&&SafiCostSrc.snapStale&&SafiCostSrc.snapStale(res.item.id))res={kind:'stale',message:'التكاليف اتغيرت بعد ما اخترت التقرير المحفوظ — رجعت للتكلفة الحالية'};
+ if(!res||res.kind==='current'){
+  DEC_SRC={kind:'current',id:'current',code:''};
+  if(HAS_SRC){SafiCostSrc.saveSel(SafiCostSrc.CUR);if(userPick&&SafiCostSrc.markSnap)SafiCostSrc.markSnap(SafiCostSrc.CUR)}
+  return 'current';
+ }
+ if(res.kind==='report'){
+  const it=res.item;
+  const meta={code:it.code||'',name:it.name||'',variety:it.variety||'',costTon:it.costTon};
+  DEC_SRC={kind:'report',id:it.id,code:it.code||'',item:it};
+  if(userPick){const C=isolateSnapC(it.costsRaw);alignSafiToCostCode(C,it)}
+  if(HAS_SRC){SafiCostSrc.saveSel(it.id);if(userPick&&SafiCostSrc.markSnap)SafiCostSrc.markSnap(it.id,it.costsRaw,meta);else if(SafiCostSrc.snapCosts&&!SafiCostSrc.snapCosts(it.id)){try{localStorage.setItem(SafiCostSrc.SNK,JSON.stringify(Object.assign({id:it.id,raw:it.costsRaw},meta)))}catch(e){}}}
+  return 'report';
+ }
+ DEC_SRC={kind:'current',id:'current',code:''};DEC_SRC_NOTE=res.message||'';
+ if(HAS_SRC){SafiCostSrc.saveSel(SafiCostSrc.CUR);if(SafiCostSrc.markSnap)SafiCostSrc.markSnap(SafiCostSrc.CUR)}
+ return res.kind;
+}
+function setCostSrc(id){
+ if(!HAS_SRC)return Promise.resolve();
+ const go=res=>{const k=applyDecSrc(res,true);DEC_SRC_OPEN=false;DEC_SRC_Q='';render();renderCostSrc();return k};
+ if(!id||id===SafiCostSrc.CUR||id==='current')return Promise.resolve(go({kind:'current'}));
+ const hit=DEC_SRC_ITEMS.find(x=>x.id===id||x.code===id);
+ if(hit)return Promise.resolve(go(SafiCostSrc.resolve(hit.id,DEC_SRC_ITEMS)));
+ return SafiCostSrc.get(id).then(r=>{const it=r?SafiCostSrc.itemFrom(r):null;
+  if(it&&it.costsRaw){if(!DEC_SRC_ITEMS.some(x=>x.id===it.id))DEC_SRC_ITEMS=[it].concat(DEC_SRC_ITEMS);return go({kind:'report',id:it.id,item:it})}
+  return go({kind:'missing',id,message:'التقرير المحفوظ اتحذف أو مش موجود — رجّعت للتكلفة الحالية'})});
+}
+function refreshCostSrc(){
+ if(!HAS_SRC)return Promise.resolve();
+ return SafiCostSrc.all().then(a=>{
+  DEC_SRC_ITEMS=a;
+  const sel=SafiCostSrc.loadSel();
+  const res=SafiCostSrc.resolve(sel,DEC_SRC_ITEMS);
+  applyDecSrc(res,false);
+  render();renderCostSrc();
+  return DEC_SRC;
+ }).catch(()=>{renderCostSrc();return DEC_SRC});
+}
+if(HAS_SRC){
+ document.addEventListener('click',e=>{
+  if(e.target.closest&&e.target.closest('#csBtn')){DEC_SRC_OPEN=!DEC_SRC_OPEN;renderCostSrc();return}
+  const opt=e.target.closest&&e.target.closest('[data-cs]');if(opt){setCostSrc(opt.getAttribute('data-cs'));return}
+  if(DEC_SRC_OPEN&&!(e.target.closest&&e.target.closest('#costSrc'))){DEC_SRC_OPEN=false;renderCostSrc()}
+ });
+ document.addEventListener('input',e=>{if(!e.target||e.target.id!=='csQ')return;DEC_SRC_Q=e.target.value;DEC_SRC_OPEN=true;renderCostSrc()});
+ document.addEventListener('keydown',e=>{if(DEC_SRC_OPEN&&e.key==='Escape'){DEC_SRC_OPEN=false;renderCostSrc()}});
+ DEC_SRC_READY=refreshCostSrc();
+}
+
+window.DECAPP={render,live,planFor,addLine:o=>{addLine(o);render()},state:()=>({safi:SAFI.S,costs:COSTS.S,dec:DEC}),BE,costSrc:()=>DEC_SRC,costSrcItems:()=>DEC_SRC_ITEMS,setCostSrc,costSrcReady:()=>DEC_SRC_READY,refreshCostSrc};
 /* v2.9.11: فوكس/مصدر التكلفة اتغير = إعادة قراءة */
-window.addEventListener('focus',()=>{try{refresh()}catch(e){}});
-window.addEventListener('storage',e=>{if(e.key&&/^safiCostSrc/.test(e.key))refresh()});
+window.addEventListener('focus',()=>{try{refresh();if(HAS_SRC)refreshCostSrc()}catch(e){}});
+window.addEventListener('storage',e=>{if(e.key&&(/^(safiCostSrc|sawafiReports\.r\.)/.test(e.key)))refreshCostSrc()});
 })();

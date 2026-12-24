@@ -1,5 +1,5 @@
 /* تكاليف الموالح — الواجهة والتقرير (v2.2.0: + محلي سوبرماركت بدل جزء من الفرزة، calcX في costs-core.js). الحساب كله من calc() الأصلية في core.js */
-const VER='2.9.11';
+const VER='2.9.12';
 /* calcX = calc الأصلية + فرق السوبرماركت (لو النسبة صفر = calc بالظبط). لو ملف قديم في الكاش من غير calcX، نرجع لـ calc */
 const CALC=typeof calcDisc==='function'?calcDisc:(typeof calcMix==='function'?calcMix:(typeof calcX==='function'?calcX:calc));const SMON=()=>typeof smState==='function';
 /* تحميل البيانات المحفوظة — نفس مفتاح وشكل وتحويل البرنامج الأصلي (منسوخ حرفيًا) */
@@ -24,6 +24,61 @@ let lastT=null;
 function noteRaw(){if(!S||!S.variety||!(isFinite(+S.raw)))return;if(!S.rawBy||typeof S.rawBy!=='object'||Array.isArray(S.rawBy))S.rawBy={};S.rawBy[S.variety]=+S.raw}
 function save(){try{noteRaw();if(typeof syncNet==='function')syncNet();lastT=Date.now();localStorage.setItem(SK,JSON.stringify({ver:2,t:lastT,S}));if(Object.keys(ERR).length)localStorage.setItem(UK,JSON.stringify({ERR,DR}));else localStorage.removeItem(UK);showSaved()}catch(e){const n=$('#ls');if(n)n.textContent='تعذّر الحفظ على الجهاز (وضع التصفح الخاص؟)'}}
 function showSaved(){const n=$('#ls');if(!n||!lastT)return;const d=new Date(lastT);n.textContent='آخر حفظ '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+/* v2.9.12 — كود التكلفة الفريد غير المتكرر (أمير t66u) */
+const HAS_CC=typeof CostCode!=='undefined';
+let CC_SAVED_FP=(HAS_CC&&S.costCode)?CostCode.costsFingerprint(S):'';
+let CC_MSG='',CC_ERR=false,CC_BUSY=false;
+function activeCostCode(){if(!HAS_CC||!S.costCode)return '';return CostCode.normCode(S.costCode)}
+function isCostCodeClean(){const c=activeCostCode();if(!c)return false;return !!CC_SAVED_FP&&CC_SAVED_FP===CostCode.costsFingerprint(S)}
+function renderCostCodeBar(){
+ const host=$('#costCodeBar');if(!host||!HAS_CC)return;
+ const code=activeCostCode(),clean=isCostCodeClean();
+ const info=code?(clean?'كود التكلفة: <span class="cc-chip">'+esc(code)+'</span> <small>محفوظ — جاهز للاختيار في الصوافي والقرار</small>':
+  'آخر كود: <span class="cc-chip dirty">'+esc(code)+'</span> <small>فيه تعديلات جديدة — احفظ بكود جديد</small>'):
+  'كود التكلفة: <small>اضغط «حفظ بكود جديد» عشان تاخد رقم فريد وتختاره في الصوافي والقرار</small>';
+ const oldIn=$('#ccName'),oldVal=oldIn?oldIn.value:'';
+ host.innerHTML='<div class="cc-info">'+info+'</div>'+
+  '<div class="cc-act"><input id="ccName" type="text" placeholder="اسم اختياري (مثلاً: شحنة جدة)" autocomplete="off" value="'+esc(oldVal)+'" aria-label="اسم تقرير التكلفة">'+
+  '<button type="button" class="btn pri" id="bSaveCode"'+(CC_BUSY?' disabled':'')+'>'+(CC_BUSY?'بيحفظ…':'حفظ بكود جديد')+'</button></div>'+
+  (CC_MSG?'<div class="cc-msg'+(CC_ERR?' err':'')+'" id="ccMsg">'+esc(CC_MSG)+'</div>':'');
+}
+function saveCostCode(customName,customNote){
+ if(!HAS_CC)return Promise.resolve(null);
+ if(blocked())return Promise.resolve(null);
+ CC_BUSY=true;CC_MSG='';CC_ERR=false;renderCostCodeBar();
+ save();
+ return CostCode.ensureAndPersist().then(existing=>{
+  const code=CostCode.nextCode(existing);
+  const now=Date.now();
+  const cr=CALC(S),D=cr.disc&&cr.disc.on?cr.disc:null;
+  const mix=cr.mix&&cr.mix.rows;
+  const packLines=mix&&mix.length?mix.map(x=>({v:S.variety,pk:x.name,pal:x.pal,cost:Math.round(x.ton*100)/100})):[{v:S.variety,pk:cr.pkgName||'',cost:cr.netMiss?null:Math.round(cr.ton*100)/100}];
+  const nmIn=$('#ccName');
+  const name=String(customName!=null?customName:(nmIn?nmIn.value:'')).trim()||(String(S.variety||'تكلفة')+' · خام '+f(S.raw));
+  const note=String(customNote||'').trim();
+  const Ssnap=JSON.parse(JSON.stringify(S));Ssnap.costCode=code;
+  const data={'citrusCosts.v2':JSON.stringify({ver:2,t:now,S:Ssnap})};
+  ['safiNetback.v2','decision.v1','decision.ext.v1','fx.v1'].forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null)data[k]=v}catch(e){}});
+  const sum={costCode:code,variety:S.variety,raw:+S.raw,cull:+S.cull,loss:+S.loss,cullP:+S.cullP,usd:+S.usd,
+   costTon:cr.netMiss?null:Math.round(cr.ton*100)/100,costTon0:cr.ton0!=null?Math.round(cr.ton0*100)/100:(cr.netMiss?null:Math.round(cr.ton*100)/100),
+   net:cr.net,nC:cr.nC,disc:D?{typ:D.typ,val:D.val,qty:D.qty,n:D.n,tot:D.tot,perTon:D.perTon}:null,lines:packLines};
+  const r={id:CostCode.newId(),code,costCode:code,kind:'cost',name,note,t:now,u:now,ver:VER,data,sum};
+  return CostCode.putReport(r).then(()=>{
+   S.costCode=code;
+   CC_SAVED_FP=CostCode.costsFingerprint(S);
+   save();
+   if(nmIn)nmIn.value='';
+   CC_BUSY=false;CC_ERR=false;CC_MSG='تم الحفظ بكود '+code+' ✓ — تقدر تختاره دلوقتي في الصوافي والقرار';
+   renderCostCodeBar();
+   return r;
+  });
+ }).catch(e=>{
+  CC_BUSY=false;CC_ERR=true;CC_MSG='تعذّر الحفظ: '+(e&&e.message||e);
+  renderCostCodeBar();
+  return null;
+ });
+}
+
 try{const p=JSON.parse(localStorage.getItem(SK)||'null');if(p&&p.t)lastT=p.t}catch(e){}
 if(typeof ensureCostsCatalog==='function'&&ensureCostsCatalog(S)){try{localStorage.setItem(SK,JSON.stringify({ver:2,t:lastT||Date.now(),S}))}catch(e){}}
 window.addEventListener('pagehide',()=>save());
@@ -183,7 +238,7 @@ function errList(all){const L=[];Object.keys(ERR).forEach(k=>{if(!all&&k==='date
 function coverAmt(r){return (r&&r.cover&&+r.cover.used)||0}
 function groups(r){const G=[[r.smC!=null?'الخام (شامل الهالك والفرزة والسوبرماركت)':'الخام (شامل الهالك والفرزة)',r.rawT],['العبوة',r.pkgC],['مستلزمات الإنتاج',(r.supT||0)+coverAmt(r)],['تكلفة المحطة (غسيل)',r.wash]];return G}   /* v2.9.10 (أمير t60u: «غطاء الباليت دخله في التقرير ضمن مستلزمات الانتاج مش لوحده»): الغطاء جوه مستلزمات الإنتاج في المجمل (الشاشة والتقرير)، والتفاصيل زي ما هي. الحساب نفسه ما اتغيرش */
 function rows(r){const L=[['g','1) الخام'],['شراء الخام (1 طن)',r.buy],['تكلفة الهالك (فقد الوزن)',r.lossC],['تكلفة الفرزة (فرق السعر)',r.cullC],...(r.smC!=null?[['محلي سوبرماركت'+(r.sm.m.sizes?' مقاسات '+r.sm.m.sizes:'')+' (خامه − صافي بيعه)',r.smC]]:[]),['s','إجمالي الخام',r.rawT],['g','2) العبوة'],[r.pkgName+' (شاملة هالك العبوات)',r.pkgC],['s','إجمالي العبوة',r.pkgC],['g','3) مستلزمات الإنتاج'],...S.sup.map(x=>[x[0],+x[1]||0]),...(coverAmt(r)>0?[['غطاء باليت ('+f(r.cover.price)+' ج × '+f(r.cover.n,0)+' = '+f(r.cover.perPal)+' ج/باليت'+(r.mix?' · متوسط الخلطة':(r.cover.sel&&r.cover.sel.palNet?(' · صافي '+f(r.cover.sel.palNet,0)+' كجم'):''))+')',coverAmt(r)]]:[]),['s','إجمالي المستلزمات',(r.supT||0)+coverAmt(r)],['g','4) تكلفة المحطة'],['غسيل '+S.variety,r.wash],['s','إجمالي المحطة',r.wash]];if(r.disc&&r.disc.on)L.push(['g','5) خصم الخام'],['خصم الخام'+(typeof discLabel==='function'?' — '+discLabel(r.disc,S.raw):''),-r.disc.perTon],['s','إجمالي بعد الخصم',r.ton]);return L}
-function renderLive(){syncNet();const E=errList(),bad=E.length>0;document.body.classList.toggle('invalid',bad);
+function renderLive(){if(typeof renderCostCodeBar==='function')renderCostCodeBar();syncNet();const E=errList(),bad=E.length>0;document.body.classList.toggle('invalid',bad);
  $('#net').innerHTML=N(f(S.net/1000,2))+' طن/حاوية'+(nCnt()>1?' × '+N(nCnt())+' حاوية':'')+' · الدولار '+N(f(S.usd));{const na=$('#netAuto');if(na)na.innerHTML=netAutoTxt()}
  const nv=$('#notice');const vOk=S.var.some(v=>v[0]===S.variety);nv.hidden=vOk;if(!vOk)nv.innerHTML='الصنف «'+esc(S.variety)+'» مش موجود في جدول الغسيل، فالغسيل محسوب صفر. اختار صنف من فوق.';
  if(bad){$('#sum').innerHTML='<div class="lbl">تكلفة الطن الصافي ظهر الحاوية</div><div class="big"><span class="egp num">—</span></div><div class="err"><b>مفيش حساب لحد ما تصحح الخانات المعلّمة:</b><ul>'+E.map(e=>'<li>'+esc(e)+'</li>').join('')+'</ul></div>';
@@ -218,7 +273,7 @@ function refreshMixNums(r){const host=$('#mix');if(!host||!r||!r.mix)return;
   const q=row.querySelector('.mixq');if(q)q.innerHTML='<span class="mixqty"><span class="ltr">'+f(x.net/1000,2)+'</span> طن</span><span class="mixqty"><span class="ltr">'+f(x.pct,1)+'</span>%</span>'});
  const s=host.querySelector('.mixsum');if(s)s.innerHTML=mixSumTxt(r)}
 function renderDecBlend(r){const n=$('#decBlend');if(n)n.remove();  /* v2.8.1: صندوق القرار اتشال من صفحة التكاليف — التكلفة المرجّحة ظاهرة في #sum */}
-function renderAll(){renderChips();renderInputs();renderTables();renderSM();renderDisc();renderLive();showSaved();$('#ver').textContent='· v'+VER}
+function renderAll(){renderChips();renderInputs();renderTables();renderSM();renderDisc();renderLive();renderCostCodeBar();showSaved();$('#ver').textContent='· v'+VER}
 
 /* ---------- محلي سوبرماركت (v2.2.0) — فرزة مقاسات 100-113: مخرج لوحده من الخام، في صندوق بلاستيك، بسعر شامل وزن الصندوق ---------- */
 const SMB=v=>v==='box'?'ج / صندوق':'ج / كجم قائم';
@@ -339,6 +394,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  else if(t.dataset.dv!=null){const i=+t.dataset.dv,nm=S.var[i][0];if(!confirm('حذف صنف «'+nm+'» من جدول الغسيل؟'))return;S.var.splice(i,1);
   Object.keys(ERR).filter(k=>k.startsWith('var:')).forEach(k=>{delete ERR[k];delete DR[k]});if(S.variety==nm&&S.var.length)S.variety=S.var[0][0];save();renderAll()}
  else if(t.id=='bReset'){if(!confirm('ترجع للأرقام الأصلية؟ كل أرقامك هتتمسح.'))return;S=JSON.parse(JSON.stringify(DEF));if(typeof ensureCostsCatalog==='function')ensureCostsCatalog(S);ERR={};DR={};save();renderAll()}
+ else if(t.id=='bSaveCode'){saveCostCode()}
  else if(t.id=='bReport'){if(blocked())return;openRep()}
  else if(t.id=='bPrint'||t.id=='rPrint'){if(blocked())return;buildPages();$('#rep').hidden=false;fit();setTimeout(()=>window.print(),350)}
  else if(t.id=='bShare'||t.id=='rShare'){if(blocked())return;sharePdf()}
@@ -426,10 +482,10 @@ function decSumBox(r){const u=+S.usd,n=nCnt(),T=(r.net||S.net)/1000,mix=r.mix&&r
  if(r.bank&&r.bank.pct>0&&r.contAll!=null)res+=E3('شامل رسوم التحويل',f(r.contAll),dl(r.contAll),'memo');
  if(n>1)res+=E3('تكلفة الشحنة ('+f(n,0)+' حاوية)',f(r.cont*n),dl(r.cont*n),'sub');
  res+='</tbody></table>';
- return '<section class="decBox" id="decSum"><h2 class="decH">ملخص القرار</h2><div class="decBody"><div class="decCols"><div class="decCol"><h3 class="decSub">المعطيات</h3>'+inT(inR)+'</div><div class="decCol"><h3 class="decSub">النتيجة</h3>'+res+'</div></div></div></section>'}
+ const ccTag=activeCostCode();return '<section class="decBox" id="decSum"><h2 class="decH">ملخص القرار'+(ccTag?' <span class="cc-rep-tag">كود '+esc(ccTag)+'</span>':'')+'</h2><div class="decBody"><div class="decCols"><div class="decCol"><h3 class="decSub">المعطيات</h3>'+inT(inR)+'</div><div class="decCol"><h3 class="decSub">النتيجة</h3>'+res+'</div></div></div></section>'}
 function reportHtml(split){const r=CALC(S),u=S.usd,T=S.net/1000,G=groups(r),pages=split?2:1;
  const mix=r.mix&&r.mix.rows, packLbl=mix?('خلطة: '+mix.map(x=>x.name+' ('+f(x.pct,0)+'%)').join(' + ')):r.pkgName;
- const head=t=>'<div class="ph"><div><h1>'+t+'</h1><div class="meta">تاريخ الحساب <span class="ltr">'+esc(D(S.date))+'</span> — '+esc(S.variety)+' — '+esc(packLbl)+' — الحاوية <span class="ltr">'+f(T,2)+'</span> طن صافي (تلقائي)'+(nCnt()>1?' × <span class="ltr">'+nCnt()+'</span> حاوية':'')+' — الدولار <span class="ltr">'+f(S.usd)+'</span> ج — <span class="ltr">'+f(S.sar)+'</span> ريال</div></div><span class="tag">تكاليف الموالح</span></div>';
+ const ccActive=activeCostCode();const head=t=>'<div class="ph"><div><h1>'+t+'</h1><div class="meta">'+(ccActive?'<b class="cc-meta">كود التكلفة <span class="ltr">'+esc(ccActive)+'</span></b> — ':'')+'تاريخ الحساب <span class="ltr">'+esc(D(S.date))+'</span> — '+esc(S.variety)+' — '+esc(packLbl)+' — الحاوية <span class="ltr">'+f(T,2)+'</span> طن صافي (تلقائي)'+(nCnt()>1?' × <span class="ltr">'+nCnt()+'</span> حاوية':'')+' — الدولار <span class="ltr">'+f(S.usd)+'</span> ج — <span class="ltr">'+f(S.sar)+'</span> ريال</div></div><span class="tag">تكاليف الموالح</span></div>';
  const code=REPMODE=='full'?'RT-20261028-010':'RT-20261028-011';const foot=p=>'<div class="pf"><span class="ltr">'+code+'</span><span>التكلفة للمنتج محمّلًا على الحاوية في المحطة، بدون نقل للميناء أو شحن. طُبع <span class="ltr">'+today()+'</span></span><span>صفحة '+p+' من '+pages+'</span></div>';
  const R6=(n,v,cls)=>'<tr'+(cls?' class="'+cls+'"':'')+'><td>'+esc(n)+'</td><td class="n">'+f(v)+'</td><td class="n">'+f(v/u)+'</td><td class="n">'+f(v*T)+'</td><td class="n">'+f(v*T/u)+'</td><td class="n">'+f(v/r.ton*100,1)+'%</td></tr>';
  const mixOrSar=mix?('<h3>خلطة العبوات في الحاوية</h3><table class="rt"><thead><tr><th>العبوة</th><th>باليت</th><th>صافي طن</th><th>%</th><th>ج / طن</th><th>$ / طن</th></tr></thead><tbody>'+
@@ -469,10 +525,10 @@ function makePdf(){const wasHidden=$('#rep').hidden;
  return loadLibs().then(()=>document.fonts?document.fonts.ready:null).then(()=>{const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true}),pgs=holder.querySelectorAll('.page');let ch=Promise.resolve();
   pgs.forEach((p,i)=>{ch=ch.then(()=>html2canvas(p,{scale:2,backgroundColor:'#fff',useCORS:true,logging:false}).then(c=>{if(i)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',0.92),'JPEG',0,0,210,297)}))});
   return ch.then(()=>{holder.remove();if(wasHidden)$('#rep').hidden=true;return pdf})}).catch(e=>{holder.remove();throw e})}
-function fname(){return 'تكاليف_الموالح_'+String(S.variety).replace(/\s+/g,'_')+'_'+String(D(S.date)||today()).replace(/\//g,'-')+'.pdf'}
+function fname(){const cc=activeCostCode();return 'تكاليف_الموالح_'+(cc?cc+'_':'')+String(S.variety).replace(/\s+/g,'_')+'_'+String(D(S.date)||today()).replace(/\//g,'-')+'.pdf'}
 function sharePdf(){/* in-app preview; «إرسال واتساب» inside it shares the file — nothing is downloaded automatically */
  $('#busy').hidden=false;makePdf().then(pdf=>{const blob=pdf.output('blob'),name=fname();window.__lastPdf={size:blob.size,name:name};$('#busy').hidden=true;
   PdfShare.open(blob,name,{title:name.replace('.pdf','').replace(/_/g,' ')})})
  .catch(e=>{$('#busy').hidden=true;alert('ماقدرتش أجهز الـ PDF: '+e)})}
-window.CCAPP={setMode:m=>{REPMODE=m},makePdf,state:()=>S,render:renderAll,calc:()=>CALC(S),calc0:()=>calc(S),reportHtml,decSumBox,inputsBox,supBox,pkBox,inputBoxes,shrink,reportFit,D,today,cairoISO,parseDateInput,discCur};
+window.CCAPP={setMode:m=>{REPMODE=m},makePdf,state:()=>S,render:renderAll,calc:()=>CALC(S),calc0:()=>calc(S),reportHtml,decSumBox,inputsBox,supBox,pkBox,inputBoxes,shrink,reportFit,D,today,cairoISO,parseDateInput,discCur,saveCostCode,activeCostCode,renderCostCodeBar};
 renderAll();
