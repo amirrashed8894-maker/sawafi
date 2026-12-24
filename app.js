@@ -1,5 +1,5 @@
 /* الصوافي — الواجهة والتقرير (v1.2.0). الحساب كله من calc() الأصلية في core.js */
-const VER='2.9.8';
+const VER='2.9.10';
 /* تحميل البيانات المحفوظة — نفس مفتاح وشكل وتحويل البرنامج الأصلي */
 const SK='safiNetback.v2';
 /* التخزين: localStorage، ولو مش متاح (تصفح خاص/قيود الجهاز) نشتغل في الذاكرة ونظهر تنبيه.
@@ -120,7 +120,7 @@ function paintAuto(){if(!AUTO_ON)return;document.querySelectorAll('[data-t$=":6"
   inp.classList.toggle('auto',SafiAuto.isAuto(l)&&hasCost(l));const h=inp.closest('.r2c')&&inp.closest('.r2c').querySelector('[data-achost]');if(h){const b=acBadge(l,i);if(h.innerHTML!==b)h.innerHTML=b}})}
 /* الربح/الخسارة والتعادل من تكلفة كل صنف (مرجّحة بالطن). الصافي نفسه من calc() من غير تغيير. */
 /* v2.9.6 (أمير: رسوم التحويل البنكي — الطريقة الأولى): % من قيمة البيع (افتراضي 0.4%) بتتخصم من صافي كل سطر على قيمة بيعه (قبل العمولة)، وبتتحسب في الربح والتعادل. الصافي نفسه من calc() من غير تغيير. */
-function bankPct(){try{const C=costsData();return COSTS_CALC.bankState(C||{}).pct/100}catch(e){return 0.004}}
+function bankPct(){try{const C=costsData();return COSTS_CALC.bankState(C||{}).pct/100}catch(e){return 0}}
 function attachCosts(r){const src=S.lines.filter(l=>+l[2]),u=S.sar,E=S.egp,comm=r.comm,bp=bankPct(),cm=1-comm-bp;let all=true,costT=0,bankT=0;r.bankPct=bp;
  r.lines.forEach((x,i)=>{const c=lineCost(src[i]);x.cost=c;x.bank=x.t?bp*x.v/x.t/u*E:0;
   if(c==null){all=false;x.plTon=null;x.plShip=null;x.beLine=null}

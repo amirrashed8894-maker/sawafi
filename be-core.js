@@ -70,7 +70,7 @@ function ctx(safi,costs,dec,mode,over){over=over||{};const u=num(over.sar!=null?
  return {bank,safi,costs,dec,mode,u,E,comm,expSar,frSar,sharedSar:expSar+frSar,sharedE:u?(expSar+frSar)/u*E:0,expPer:sp.per,expOnce:sp.once,perE:u?(sp.per+frSar)/u*E:0,onceE:u?sp.once/u*E:0,loss,cull,k,credit,cullCredit,smCredit,smGain,sm,sup,pw:num(costs.pw),cap:num(dec.cap[mode]),
   pAdd:num(over.pAdd||0),noClient:!c,frMissing:frSar===0}}
 /* v2.9.6 (أمير: رسوم التحويل البنكي — الطريقة الأولى): نسبة % من قيمة البيع (افتراضي 0.4% = 80$ على تحويل 20,000$). بتتحسب على قيمة البيع كلها (قبل العمولة) زي ما اتحوّلت. */
-function bankOf(costs){const b=costs&&costs.bank!=null&&costs.bank!==''&&isFinite(+costs.bank)&&+costs.bank>=0&&+costs.bank<100?+costs.bank:0.4;return b/100}
+function bankOf(costs){const b=costs&&costs.bank!=null&&costs.bank!==''&&isFinite(+costs.bank)&&+costs.bank>=0&&+costs.bank<100?+costs.bank:0;return b/100}   /* v2.9.10: الافتراضي صفر */
 function item(C,it){const w=pkW(C.safi,C.costs,it.pk),cpp=num(it.cpp),p=num(it.p)+C.pAdd,pr=pkRow(C.costs,it.pk),pk=pr?num(pr[1]):null,wash=washOf(C.costs,it.v),hk=PKG?PKG(it.v,it.pk,it.cpp):null;
  const ok=w>0&&cpp>0&&C.u>0;const tPal=ok?cpp*w/1000:0;
  const rev=ok?p*(1-C.comm)*(1000/w)/C.u*C.E:0;            // ج لكل طن صافي بعد العمولة
@@ -149,4 +149,4 @@ function sensitivity(safi,costs,dec,mode,items,n){const C0=ctx(safi,costs,dec,mo
 function parseCostsImport(txt){const s=String(txt||'').trim();const m=s.match(/COSTS1:([A-Za-z0-9+/=_-]+)/);let o=null;
  try{if(m){const b=m[1].replace(/-/g,'+').replace(/_/g,'/');const bin=typeof atob==='function'?atob(b):Buffer.from(b,'base64').toString('binary');o=JSON.parse(new TextDecoder().decode(Uint8Array.from(bin,ch=>ch.charCodeAt(0))))}else o=JSON.parse(s)}catch(e){return null}
  if(o&&o.app&&o.app!=='citrus-costs')return null;if(o&&o.S)o=o.S;if(!o||typeof o!=='object'||!Array.isArray(o.pk)||!Array.isArray(o.sup))return null;return costsFrom(o)}
-return {VER:'2.9.8',usePkg,useSup,useDisc,discFor,discTon,contOf,sharedFor,rawOfIt,SM_DEF,smState,smOf,MODES,KEYS,COSTS_DEF,DEC_DEF,ASSUME,unwrap,costsFrom,decFrom,ctx,item,planBE,itemBE,priceForRaw,planN,twoWay,scenario,simplex,optimize,sensitivity,washOf,pkW,parseCostsImport,norm}});
+return {VER:'2.9.10',usePkg,useSup,useDisc,discFor,discTon,contOf,sharedFor,rawOfIt,SM_DEF,smState,smOf,MODES,KEYS,COSTS_DEF,DEC_DEF,ASSUME,unwrap,costsFrom,decFrom,ctx,item,planBE,itemBE,priceForRaw,planN,twoWay,scenario,simplex,optimize,sensitivity,washOf,pkW,parseCostsImport,norm}});

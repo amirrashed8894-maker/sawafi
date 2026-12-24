@@ -36,7 +36,7 @@ module.exports=function hand(S){
    let tot=typ==='kg'?q*1000*val:typ==='pct'?q*1000*raw*val/100:(qty>0?val*(q/qty):val);
    if(tot>0){discPerTon=tot/n/T;D={on:true,typ,val,qty,n,tot}}}}
  ton-=discPerTon;slices.forEach(s=>s.ton-=discPerTon);
- const p=(S.bank!=null&&S.bank!==''&&isFinite(+S.bank)&&+S.bank>=0&&+S.bank<100?+S.bank:0.4)/100;
+ const p=(S.bank!=null&&S.bank!==''&&isFinite(+S.bank)&&+S.bank>=0&&+S.bank<100?+S.bank:0)/100;   /* v2.9.10: الافتراضي صفر */
  const bankPerTon=ton*p;
  return {ton,tonAll:ton+bankPerTon,bankPerTon,cont:ton*T,contAll:(ton+bankPerTon)*T,net,T,rawT,
   packs:slices.map(s=>({name:s.p[0],ton:s.ton,net:s.net,pal:s.pal})),disc:D,discPerTon,nC:Math.max(1,Math.floor(+S.nC)||1)};

@@ -187,7 +187,8 @@ function applyDisc(s,r){if(!r)return r;const D=discTotal(s,r);r.disc=D;r.ton0=r.
    الرسوم = النسبة (افتراضي 0.4%) × التكلفة الأساسية قبل الرسوم، لكل عبوة: (تكلفة الطن × صافي طن العبوة في الحاوية).
    اخترنا الأساس قبل الرسوم عشان ما ندخلش في حلقة (مش base/(1−p)). في التقرير مكتوب «من التكلفة الأساسية قبل الرسوم».
    r.ton نفسه ما بيتغيرش (الصوافي والقرار بيحسبوا الرسوم على قيمة البيع الفعلية). الشامل = tonAll / contAll. × عدد الحاويات للشحنة. */
-var BANK_DEF=0.4;
+/* v2.9.10 (أمير: «بخصوص مصاريف التحويلات خليها صفر قابلة للتغير»): الافتراضي صفر؛ لو المستخدم كتب نسبة بتتحفظ وتتحسب زي ما هي. */
+var BANK_DEF=0;
 function bankState(s){var p=s&&s.bank!=null&&s.bank!==''&&isFinite(+s.bank)&&+s.bank>=0&&+s.bank<100?+s.bank:BANK_DEF;return {pct:p}}
 function applyBank(c,r){if(!r)return r;var b=bankState(c),p=b.pct/100,T=(+c.net||0)/1000,usd=+c.usd||0,nC=typeof nCof==='function'?nCof(c):1,rows=[],perC=0;
  if(r.mix&&r.mix.rows&&r.mix.rows.length){r.mix.rows.forEach(function(row){var t=+row.ton||0,netT=(+row.net||0)/1000,feeC=t*netT*p,feeT=t*p;

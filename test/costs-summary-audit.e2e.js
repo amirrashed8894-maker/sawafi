@@ -63,7 +63,7 @@ const launch=bt=>bt.launch(bt===chromium?{executablePath:'/usr/bin/google-chrome
   const dec=(x,mn,mx)=>Number(x).toLocaleString('en-US',{minimumFractionDigits:mn,maximumFractionDigits:mx});
   assert.strictEqual(val('سعر الخام'),dec(S.raw,2,4),L+' خام');assert.strictEqual(val('نسبة الفرزة'),dec(S.cull*100,1,3),L+' فرزة');
   assert.strictEqual(val('سعر الفرزة'),dec(S.cullP,2,4));assert.strictEqual(val('الهالك'),dec(S.loss*100,1,3),L+' هالك');assert.strictEqual(val('سعر الدولار'),dec(S.usd,2,4));
-  assert.strictEqual(val('رسوم التحويل'),dec(S.bank!=null?+S.bank:0.4,2,3),L+' رسوم');assert.strictEqual(val('عدد الحاويات'),String(h.nC));assert.strictEqual(val('صافي الحاوية'),fmt(h.net/1000,2));
+  assert.strictEqual(val('رسوم التحويل'),dec(S.bank!=null?+S.bank:0,2,3),L+' رسوم');assert.strictEqual(val('عدد الحاويات'),String(h.nC));assert.strictEqual(val('صافي الحاوية'),fmt(h.net/1000,2));
   assert.strictEqual(val('الصنف'),VAR);
   if(h.packs.length>1)h.packs.forEach(p=>{const x=d.facts.find(f=>f.k==='التعبية: '+p.name);assert.ok(x,L+' صف تعبية '+p.name);assert.strictEqual(x.u,'باليت');assert.strictEqual(x.v,String(p.pal))});
   else assert.ok(d.facts.some(f=>f.k==='التعبية'&&f.v===h.packs[0].name),L+' التعبية الواحدة');

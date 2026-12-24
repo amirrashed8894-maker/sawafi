@@ -12,9 +12,19 @@ const num=s=>parseFloat(String(s).replace(/[^\d.\-]/g,''));
 const profit=pg=>pg.evaluate(()=>{const st=DECAPP.state();return BESHIP.analyze(BE,BE.ctx(st.safi,st.costs,st.dec,st.dec.base),st.dec.items,st.dec.items.map(x=>x.pal)).own});
 (async()=>{let n=0;for(const bt of [chromium,webkit])for(const [vn,vp] of VPS){const b=await launch(bt);const ctx=await b.newContext(vp);const errs=[];const pg=await ctx.newPage();pg.on('pageerror',e=>errs.push(e.message));pg.on('dialog',d=>d.accept());
  const tag=bt.name()+' '+vn;await seed(pg,null);await pg.goto(URL+'costs.html');await pg.waitForSelector('#sum .egp');
- assert.strictEqual(await pg.inputValue('input[data-k="bank"]'),'0.4','الافتراضي 0.4');
+ /* v2.9.10 (أمير: «مصاريف التحويلات خليها صفر قابلة للتغير»): الافتراضي صفر */
+ assert.strictEqual(await pg.inputValue('input[data-k="bank"]'),'0','الافتراضي 0');
+ let bl0=await pg.textContent('#bankLine');assert.match(bl0,/0\.00% من التكلفة الأساسية قبل الرسوم/,bl0);assert.match(bl0,/0\.00 ج\/حاوية/,bl0);assert.match(bl0,/0\.00 ج\/طن/,bl0);
+ assert.strictEqual((await pg.textContent('#sum .egp')).replace(/[^\d.]/g,''),'23050.85','الأساسي');
+ assert.ok(!(await pg.$('.f-bank .in.bad')),'صفر مش غلط');
+ assert.ok(!/NaN|Infinity|∞/.test(await pg.textContent('body')),'مفيش NaN');
+ /* تعديل لصفر صريح ثم إعادة تحميل: يفضل صفر */
+ await pg.fill('input[data-k="bank"]','0');await pg.locator('input[data-k="bank"]').blur();await pg.waitForTimeout(200);await pg.reload();await pg.waitForSelector('#sum .egp');
+ assert.strictEqual(await pg.inputValue('input[data-k="bank"]'),'0','صفر محفوظ');
+ /* تعديل لـ 0.4% = يرجع أرقام 0.4 القديمة بالظبط */
+ await pg.fill('input[data-k="bank"]','0.4');await pg.locator('input[data-k="bank"]').blur();await pg.waitForTimeout(250);
  assert.strictEqual(await pg.$('input[data-k="bankVal"]'),null,'مفيش خانة 20,000$');
- let bl=await pg.textContent('#bankLine');assert.match(bl,/0\.40% من التكلفة الأساسية قبل الرسوم/);assert.match(bl,/1,996\.94 ج\/حاوية/);assert.match(bl,/92\.20 ج\/طن/);assert.match(bl,/23,143\.06/);
+ let bl=await pg.textContent('#bankLine');assert.match(bl,/0\.40% من التكلفة الأساسية قبل الرسوم/,bl);assert.match(bl,/1,996\.94 ج\/حاوية/);assert.match(bl,/92\.20 ج\/طن/);assert.match(bl,/23,143\.06/);
  assert.strictEqual((await pg.textContent('#sum .egp')).replace(/[^\d.]/g,''),'23050.85','الأساسي ما اتغيرش');
  /* تعديل لـ 1% = التكلفة × 1% */
  await pg.fill('input[data-k="bank"]','1');await pg.locator('input[data-k="bank"]').blur();await pg.waitForTimeout(200);bl=await pg.textContent('#bankLine');assert.match(bl,/1\.00%/);assert.match(bl,/4,992\.35 ج\/حاوية/,bl);
